@@ -440,7 +440,7 @@ wss.on('connection', (ws) => {
       {/* Header & Status Indicator */}
       <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-100">
         <div className="flex items-center gap-2">
-          <Usb className="w-4 h-4 text-sky-600" />
+          <Usb className="w-4 h-4 text-signal-600" />
           <h3 className="text-sm font-semibold text-slate-800">
             Hardware Glove Serial Interface
           </h3>
@@ -452,8 +452,8 @@ wss.on('connection', (ws) => {
               USB Connected (9600 bps)
             </span>
           ) : wsStatus === 'connected' ? (
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200 text-xs font-medium">
-              <Radio className="w-3.5 h-3.5 text-indigo-600 animate-pulse" />
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-ink-50 text-ink-700 border border-ink-200 text-xs font-medium">
+              <Radio className="w-3.5 h-3.5 text-ink-600 animate-pulse" />
               Bridge Connected
             </span>
           ) : (
@@ -483,7 +483,7 @@ wss.on('connection', (ws) => {
               : 'text-slate-600 hover:text-slate-900'
           }`}
         >
-          <Usb className="w-3.5 h-3.5 text-sky-600" />
+          <Usb className="w-3.5 h-3.5 text-signal-600" />
           Web Serial (USB)
         </button>
         <button
@@ -494,7 +494,7 @@ wss.on('connection', (ws) => {
               : 'text-slate-600 hover:text-slate-900'
           }`}
         >
-          <Radio className="w-3.5 h-3.5 text-indigo-600" />
+          <Radio className="w-3.5 h-3.5 text-ink-600" />
           Local Bridge (Iframe Fix)
         </button>
         <button
@@ -560,7 +560,7 @@ wss.on('connection', (ws) => {
       {activeMode === 'webserial' && (
         <div className="space-y-3">
           <p className="text-xs text-slate-500 leading-relaxed">
-            Connect your physical Arduino glove running <code className="bg-slate-100 px-1 py-0.5 rounded text-sky-700 font-mono text-[11px]">Serial.begin(9600)</code> via USB to stream live ASL signals into this applet.
+            Connect your physical Arduino glove running <code className="bg-slate-100 px-1 py-0.5 rounded text-signal-700 font-mono text-[11px]">Serial.begin(9600)</code> via USB to stream live ASL signals into this applet.
           </p>
 
           <div className="flex flex-wrap items-center gap-2">
@@ -575,7 +575,7 @@ wss.on('connection', (ws) => {
               <button
                 onClick={connectSerial}
                 disabled={!status.isSupported}
-                className="flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold bg-sky-600 text-white hover:bg-sky-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors cursor-pointer shadow-xs"
+                className="flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold bg-signal-600 text-white hover:bg-signal-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors cursor-pointer shadow-xs"
               >
                 <Usb className="w-3.5 h-3.5" />
                 Connect Arduino Glove via USB
@@ -604,12 +604,12 @@ wss.on('connection', (ws) => {
       {/* MODE 2: LOCAL WEBSOCKET BRIDGE */}
       {activeMode === 'bridge' && (
         <div className="space-y-3">
-          <div className="text-xs text-slate-600 leading-relaxed bg-indigo-50/60 border border-indigo-100 p-3 rounded-xl space-y-1.5">
-            <div className="flex items-center gap-1.5 font-bold text-indigo-950">
-              <Radio className="w-4 h-4 text-indigo-600" />
+          <div className="text-xs text-slate-600 leading-relaxed bg-ink-50/60 border border-ink-100 p-3 rounded-xl space-y-1.5">
+            <div className="flex items-center gap-1.5 font-bold text-ink-950">
+              <Radio className="w-4 h-4 text-ink-600" />
               Universal Local Bridge (Bypasses Iframe Permissions Policy)
             </div>
-            <p className="text-[11px] text-indigo-900/80">
+            <p className="text-[11px] text-ink-900/80">
               Stream data from your Arduino COM port directly into this preview iframe using a tiny local script. No browser permission hurdles!
             </p>
           </div>
@@ -620,7 +620,7 @@ wss.on('connection', (ws) => {
               value={wsUrl}
               onChange={(e) => setWsUrl(e.target.value)}
               placeholder="ws://127.0.0.1:8765"
-              className="px-3 py-1.5 text-xs bg-slate-50 border border-slate-300 rounded-xl font-mono text-slate-800 focus:bg-white focus:ring-1 focus:ring-indigo-500 w-48"
+              className="px-3 py-1.5 text-xs bg-slate-50 border border-slate-300 rounded-xl font-mono text-slate-800 focus:bg-white focus:ring-1 focus:ring-ink-500 w-48"
             />
 
             {wsStatus === 'connected' ? (
@@ -634,7 +634,7 @@ wss.on('connection', (ws) => {
               <button
                 onClick={connectWebSocketBridge}
                 disabled={wsStatus === 'connecting'}
-                className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-indigo-600 text-white hover:bg-indigo-700 disabled:opacity-50 transition-colors cursor-pointer shadow-xs"
+                className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-ink-600 text-white hover:bg-ink-700 disabled:opacity-50 transition-colors cursor-pointer shadow-xs"
               >
                 <RefreshCw className={`w-3.5 h-3.5 ${wsStatus === 'connecting' ? 'animate-spin' : ''}`} />
                 {wsStatus === 'connecting' ? 'Connecting...' : 'Connect Local Bridge'}
@@ -685,7 +685,7 @@ wss.on('connection', (ws) => {
                   addLog(`Simulated RX: "${char}"`);
                   onLetterReceived(char, 'simulator');
                 }}
-                className="w-8 h-8 rounded-lg bg-slate-100 hover:bg-sky-100 text-slate-800 hover:text-sky-700 font-bold text-xs border border-slate-200 transition-colors uppercase cursor-pointer"
+                className="w-8 h-8 rounded-lg bg-slate-100 hover:bg-signal-100 text-slate-800 hover:text-signal-700 font-bold text-xs border border-slate-200 transition-colors uppercase cursor-pointer"
               >
                 {char}
               </button>
@@ -698,7 +698,7 @@ wss.on('connection', (ws) => {
                   setTimeout(() => onLetterReceived(c, 'simulator'), idx * 300);
                 });
               }}
-              className="px-2.5 py-1 text-xs font-bold rounded-lg bg-sky-50 text-sky-700 border border-sky-200 hover:bg-sky-100 transition-colors cursor-pointer"
+              className="px-2.5 py-1 text-xs font-bold rounded-lg bg-signal-50 text-signal-700 border border-signal-200 hover:bg-signal-100 transition-colors cursor-pointer"
             >
               Stream "HELLO"
             </button>
@@ -726,7 +726,7 @@ wss.on('connection', (ws) => {
             value={manualInput}
             onChange={(e) => setManualInput(e.target.value)}
             placeholder="Type serial output (e.g. 'a', 'b', or '850,950,950,950,950') to inject..."
-            className="w-full px-3 py-1.5 text-xs bg-slate-50 border border-slate-300 rounded-xl font-mono text-slate-800 focus:bg-white focus:ring-1 focus:ring-sky-500"
+            className="w-full px-3 py-1.5 text-xs bg-slate-50 border border-slate-300 rounded-xl font-mono text-slate-800 focus:bg-white focus:ring-1 focus:ring-signal-500"
           />
         </div>
         <button
@@ -760,7 +760,7 @@ wss.on('connection', (ws) => {
               <strong>Close Arduino IDE Serial Monitor:</strong> USB COM ports are exclusive. If Arduino IDE's Serial Monitor, Cura, or PuTTY is open, the browser cannot open the port. Close them and retry.
             </li>
             <li>
-              <strong>Baud Rate:</strong> Confirm your Arduino code initializes at 9600 baud: <code className="font-mono bg-white px-1 py-0.5 rounded text-sky-700">Serial.begin(9600);</code>
+              <strong>Baud Rate:</strong> Confirm your Arduino code initializes at 9600 baud: <code className="font-mono bg-white px-1 py-0.5 rounded text-signal-700">Serial.begin(9600);</code>
             </li>
             <li>
               <strong>Local Bridge Alternative:</strong> If you prefer staying in the iframe, switch to the <em>"Local Bridge"</em> tab and run the 1-line Python bridge.

@@ -62,7 +62,7 @@ export const ArduinoCodeViewer: React.FC<ArduinoCodeViewerProps> = ({
       </div>
 
       <div className="text-xs text-slate-400">
-        Live variables: <code className="text-sky-400 font-mono">a={sensors.a}</code> (thumb),{' '}
+        Live variables: <code className="text-signal-400 font-mono">a={sensors.a}</code> (thumb),{' '}
         <code className="text-teal-400 font-mono">c={sensors.c}</code> (index),{' '}
         <code className="text-emerald-400 font-mono">d={sensors.d}</code> (middle),{' '}
         <code className="text-amber-400 font-mono">b={sensors.b}</code> (ring),{' '}
@@ -88,7 +88,7 @@ export const ArduinoCodeViewer: React.FC<ArduinoCodeViewerProps> = ({
                       if ({rule.conditionCode}) &#123;
                     </span>
                     {rule.isCustom && (
-                      <span className="px-1.5 py-0.2 rounded text-[10px] font-bold bg-indigo-500/30 text-indigo-300 border border-indigo-500/40">
+                      <span className="px-1.5 py-0.2 rounded text-[10px] font-bold bg-ink-500/30 text-ink-300 border border-ink-500/40">
                         CUSTOM
                       </span>
                     )}

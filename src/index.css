@@ -517,6 +517,18 @@ body {
   cursor: pointer;
 }
 
+/* Microphone button while listening: a soft orange pulse */
+.mic-live {
+  animation: mic-live 1.4s ease-in-out infinite;
+}
+@keyframes mic-live {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(255, 91, 46, 0.45); }
+  50% { box-shadow: 0 0 0 10px rgba(255, 91, 46, 0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mic-live { animation: none; }
+}
+
 /* Dialogs ease in */
 .dialog-in {
   animation: dialog-in 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
