@@ -69,6 +69,12 @@ const EVERYDAY_WORDS: { word: string; hint: string }[] = [
   { word: 'stop', hint: 'Flat hand, fingers together (B shape), chopping the other palm.' },
   { word: 'friend', hint: 'Hooked index finger (X shape), linking with the other hand.' },
   { word: 'ok', hint: 'Thumb and index touching in a circle, other fingers up (F shape).' },
+  // Phrases are several signs in ASL; record any hand shape you like as a shortcut for them.
+  { word: 'nice to meet you', hint: 'A phrase: pick any hand shape you like as its shortcut.' },
+  { word: 'how are you', hint: 'A phrase: pick any hand shape you like as its shortcut.' },
+  { word: 'see you later', hint: 'A phrase: pick any hand shape you like as its shortcut.' },
+  { word: 'i need help', hint: 'A phrase: pick any hand shape you like as its shortcut.' },
+  { word: 'where is the bathroom', hint: 'A phrase: pick any hand shape you like as its shortcut.' },
 ];
 
 interface FingerCalibration {
@@ -497,9 +503,10 @@ export const SensorCalibrationStudio: React.FC<SensorCalibrationStudioProps> = (
         {/* Everyday words: pick one to name the sign you're about to record */}
         <div className="rounded-2xl bg-slate-950/60 border border-slate-800 p-3">
           <div className="text-[12px] font-semibold text-slate-200 mb-2">
-            Everyday words to record{' '}
+            Everyday words and phrases to record{' '}
             <span className="font-normal text-slate-400">
-              — pick one, make its hand shape, then capture. The glove reads finger bends only, not movement.
+              — pick one, make its hand shape, then capture. The glove reads finger bends only, not movement, so a
+              phrase gets one hand shape of your choice as its shortcut.
             </span>
           </div>
           <div className="flex flex-wrap gap-1.5">
@@ -582,15 +589,30 @@ export const SensorCalibrationStudio: React.FC<SensorCalibrationStudioProps> = (
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div>
-                <label className="text-[11px] font-semibold text-slate-300 block mb-1">
-                  Gesture Key / Letter
+                <label
+                  htmlFor="gesture-token"
+                  className="text-[11px] font-semibold text-slate-300 flex items-center justify-between mb-1"
+                >
+                  <span>Letter, word or phrase</span>
+                  <span className="font-normal text-slate-500 tabular-nums">{gestureToken.length}/40</span>
                 </label>
                 <input
+                  id="gesture-token"
                   type="text"
-                  maxLength={10}
+                  maxLength={40}
                   value={gestureToken}
-                  onChange={(e) => setGestureToken(e.target.value.toUpperCase())}
-                  placeholder="e.g. ILY, CH, OK, HELLO"
+                  // Letters, numbers, spaces and simple punctuation only: the name is also used in
+                  // the glove sketch's Serial.println("...") and as the cloud sync key.
+                  onChange={(e) =>
+                    setGestureToken(
+                      e.target.value
+                        .toUpperCase()
+                        .replace(/[^A-Z0-9 '!?.,-]/g, '')
+                        .replace(/\s{2,}/g, ' ')
+                        .slice(0, 40)
+                    )
+                  }
+                  placeholder="e.g. HELLO, NICE TO MEET YOU"
                   className="w-full px-3 py-2 bg-slate-900 border border-slate-700 rounded-xl text-xs font-bold font-mono text-signal-400 focus:outline-hidden focus:border-signal-500"
                 />
               </div>

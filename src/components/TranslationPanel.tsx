@@ -3,7 +3,7 @@ import { TranslationToken, SensorReading } from '../types.ts';
 import { ASL_RULES } from '../utils/aslRules.ts';
 import { ASLHandShapeGraphic } from './ASLHandShapeGraphic.tsx';
 import { soundFx } from '../utils/soundEffects.ts';
-import { currentPartialWord, suggestWords } from '../utils/wordSuggest.ts';
+import { currentPartialWord, suggestForText } from '../utils/wordSuggest.ts';
 import {
   Volume2,
   VolumeX,
@@ -40,8 +40,8 @@ interface TranslationPanelProps {
   onBackspace: () => void;
   onClear: () => void;
   onAddLetter: (letter: string) => void;
-  /** Replace the last `replaceCount` letters with `word` and a space. */
-  onCompleteWord?: (replaceCount: number, word: string) => void;
+  /** Replace the last `replaceChars` characters of the sentence with `text` and a space. */
+  onCompleteWord?: (replaceChars: number, text: string) => void;
 }
 
 interface SavedTranslation {
@@ -71,7 +71,7 @@ export const TranslationPanel: React.FC<TranslationPanelProps> = ({
   // Compute full assembled text from token history
   const assembledText = tokenHistory.map((t) => t.letter).join('');
   const partialWord = currentPartialWord(assembledText);
-  const suggestions = onCompleteWord ? suggestWords(partialWord) : [];
+  const suggestions = onCompleteWord ? suggestForText(assembledText) : [];
 
   // Voice speech synthesis
   const speakText = (textToSpeak: string) => {
@@ -343,27 +343,35 @@ export const TranslationPanel: React.FC<TranslationPanelProps> = ({
         </div>
 
         {/* Word suggestions: look-alike letters (U/H/R/V and others) count as the same */}
-        {partialWord && (
+        {(partialWord || suggestions.length > 0) && (
           <div className="flex flex-wrap items-center gap-2" aria-live="polite">
             <span className="text-[13px] text-[#5b6372] inline-flex items-center gap-1.5">
               <Lightbulb className="w-4 h-4 text-signal-600" aria-hidden="true" />
               {suggestions.length ? 'Did you mean' : 'No suggestions for'}
               {!suggestions.length && <strong className="font-mono">{partialWord.toUpperCase()}</strong>}
             </span>
-            {suggestions.map((w) => (
-              <button
-                key={w}
-                onClick={() => {
-                  onCompleteWord?.(partialWord.length, w);
-                  soundFx.playLetterBlip();
-                }}
-                className="px-3 py-1.5 rounded-xl text-sm font-semibold bg-white border border-[#d9dde3] text-[#0d1321] hover:border-signal-400 hover:bg-signal-50 transition-colors cursor-pointer"
-                title={`Finish the word as "${w}" and add a space`}
-              >
-                <span className="text-signal-600">{w.slice(0, partialWord.length)}</span>
-                {w.slice(partialWord.length)}
-              </button>
-            ))}
+            {suggestions.map((s) => {
+              const isPhrase = s.text.includes(' ');
+              const typedLen = s.typed.trimEnd().length;
+              return (
+                <button
+                  key={s.text}
+                  onClick={() => {
+                    onCompleteWord?.(s.replaceChars, s.text);
+                    soundFx.playLetterBlip();
+                  }}
+                  className={`px-3 py-1.5 rounded-xl text-sm font-semibold border transition-colors cursor-pointer ${
+                    isPhrase
+                      ? 'bg-[#fff6f2] border-[#ffd9cc] text-[#0d1321] hover:border-signal-400'
+                      : 'bg-white border-[#d9dde3] text-[#0d1321] hover:border-signal-400 hover:bg-signal-50'
+                  }`}
+                  title={`Finish as "${s.text}" and add a space`}
+                >
+                  <span className="text-signal-600">{s.text.slice(0, typedLen)}</span>
+                  {s.text.slice(typedLen)}
+                </button>
+              );
+            })}
           </div>
         )}
 

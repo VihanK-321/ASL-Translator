@@ -63,10 +63,66 @@ export function currentPartialWord(text: string): string {
 function matchesPrefix(word: string, typed: string): boolean {
   if (word.length < typed.length) return false;
   for (let i = 0; i < typed.length; i++) {
+    // Spaces have no look-alikes, so a finished word must end where the target's word ends.
     const set = LOOK_ALIKES[typed[i]];
     if (set ? !set.has(word[i]) : word[i] !== typed[i]) return false;
   }
   return true;
+}
+
+// Everyday phrases, offered once the last few words you signed match their start.
+const PHRASES = `how are you|i am fine|i am good|nice to meet you|thank you|thank you very much|you are welcome
+|what is your name|my name is|see you later|see you tomorrow|see you soon|good morning|good afternoon
+|good evening|good night|excuse me|i am sorry|i love you|i need help|can you help me|please help me
+|where is the bathroom|i do not understand|can you repeat that|please slow down|i am deaf
+|i use sign language|how much is it|what time is it|i am hungry|i am thirsty|i am tired|call for help
+|have a nice day|happy birthday|no problem|of course|let us go|i miss you|take care|be right back
+|i have a question|what does that mean|how was your day|i am happy|i feel sick|i need water`
+  .split('|')
+  .map((p) => p.trim())
+  .filter(Boolean);
+
+export interface Suggestion {
+  /** What the chip finishes the text as. */
+  text: string;
+  /** How many characters at the end of the sentence it replaces. */
+  replaceChars: number;
+  /** The part already signed, for highlighting. */
+  typed: string;
+}
+
+/**
+ * Phrase and word suggestions for the sentence so far. Phrases come first: they match
+ * the last one to four words (and any word being spelled). Look-alike letters count.
+ */
+export function suggestForText(fullText: string, limit = 4): Suggestion[] {
+  const lower = fullText.toLowerCase();
+  const out: Suggestion[] = [];
+  const seen = new Set<string>();
+  const add = (s: Suggestion) => {
+    if (seen.has(s.text) || out.length >= limit) return;
+    seen.add(s.text);
+    out.push(s);
+  };
+
+  const words = [...lower.matchAll(/\S+/g)];
+  let phraseCount = 0;
+  for (let k = Math.min(4, words.length); k >= 1 && phraseCount < 2; k--) {
+    const start = words[words.length - k].index ?? 0;
+    const typed = lower.slice(start).replace(/\s+/g, ' ');
+    if (typed.trim().length < 2) continue;
+    for (const p of PHRASES) {
+      if (phraseCount >= 2) break;
+      if (p.length > typed.length && matchesPrefix(p, typed) && !seen.has(p)) {
+        add({ text: p, replaceChars: lower.length - start, typed });
+        phraseCount++;
+      }
+    }
+  }
+
+  const partial = currentPartialWord(lower);
+  for (const w of suggestWords(partial, limit)) add({ text: w, replaceChars: partial.length, typed: partial });
+  return out;
 }
 
 /** Up to `limit` words that the letters signed so far could be the start of. */

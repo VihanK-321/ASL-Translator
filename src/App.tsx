@@ -293,12 +293,22 @@ function ASLTranslatorApp() {
     setLastEmittedLetter(null);
   };
 
-  // Word suggestion picked: swap the partly spelled word for the full word, then a space.
-  const handleCompleteWord = (replaceCount: number, word: string) => {
+  // Suggestion picked: swap the last `replaceChars` characters of the sentence for the
+  // full word or phrase, then a space. Tokens can hold whole words (word signs), so trim
+  // whole tokens and put back any part of the last one that should stay.
+  const handleCompleteWord = (replaceChars: number, text: string) => {
     const snap = { ...sensors };
     setTokens((prev) => {
-      const kept = prev.slice(0, prev.length - replaceCount);
-      const added = [...word, ' '].map((ch, i) => ({
+      const full = prev.map((t) => t.letter).join('');
+      const keepLen = Math.max(0, full.length - replaceChars);
+      const kept = [...prev];
+      let len = full.length;
+      while (kept.length && len > keepLen) {
+        len -= kept[kept.length - 1].letter.length;
+        kept.pop();
+      }
+      const restore = full.slice(len, keepLen);
+      const added = [...restore, ...text, ' '].map((ch, i) => ({
         id: `${Date.now()}-${i}-${Math.random()}`,
         letter: ch,
         timestamp: new Date(),
