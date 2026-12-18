@@ -20,6 +20,7 @@ import {
 
 import { serial as usbSerialPolyfill } from 'web-serial-polyfill';
 import { getAllActiveRules } from '../utils/aslRules.ts';
+import { readingsToSensors } from '../utils/pinMap.ts';
 
 /**
  * Which serial API to use. Desktop Chrome/Edge have Web Serial built in. Android Chrome has
@@ -360,13 +361,8 @@ export const WebSerialConnector: React.FC<WebSerialConnectorProps> = ({
         .split(',')
         .map((p) => parseInt(p.trim(), 10));
       if (parts.length === 5 && parts.every((n) => !isNaN(n)) && onSensorsReceived) {
-        onSensorsReceived({
-          a: parts[0],
-          c: parts[1],
-          d: parts[2],
-          b: parts[3],
-          e: parts[4],
-        });
+        // Pin order is turned into fingers using the wiring from Finger check (Tune).
+        onSensorsReceived(readingsToSensors(parts));
       }
     } else if (
       getAllActiveRules().some((r) => r.letter.length > 1 && r.letter.toLowerCase() === trimmed.toLowerCase())

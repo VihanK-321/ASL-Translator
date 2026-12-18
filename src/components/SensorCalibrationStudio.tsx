@@ -1,4 +1,6 @@
 import React, { useState, useEffect } from 'react';
+import { FingerCheck } from './FingerCheck.tsx';
+import { usePinMap, type FingerKey } from '../utils/pinMap.ts';
 import {
   Sliders,
   Download,
@@ -92,6 +94,7 @@ export const SensorCalibrationStudio: React.FC<SensorCalibrationStudioProps> = (
   onRulesUpdated,
 }) => {
   const { user } = useAuth();
+  const pinMap = usePinMap();
 
   // Calibration baseline
   const [calibration, setCalibration] = useState<Record<string, FingerCalibration>>({
@@ -455,6 +458,9 @@ export const SensorCalibrationStudio: React.FC<SensorCalibrationStudioProps> = (
         </div>
       </div>
 
+      {/* Finger check: which sensor is on which pin */}
+      <FingerCheck currentSensors={currentSensors} />
+
       {/* ========================================================================= */}
       {/* SECTION 1: RECORD CUSTOM GESTURE (FEATURE PROMINENTLY POSITIONED) */}
       {/* ========================================================================= */}
@@ -543,7 +549,7 @@ export const SensorCalibrationStudio: React.FC<SensorCalibrationStudioProps> = (
               <div key={k} className="p-2.5 rounded-xl bg-slate-900/90 border border-slate-800 text-center space-y-1">
                 <div className="flex items-center justify-between text-[11px]">
                   <span className="font-bold text-slate-300">{f.name}</span>
-                  <span className="font-mono text-signal-400 font-semibold">{f.pin}</span>
+                  <span className="font-mono text-signal-400 font-semibold">A{pinMap.indexOf(k as FingerKey)}</span>
                 </div>
                 <div className="text-xl font-black font-mono text-white"><AnimatedNumber value={liveVal} /></div>
                 {capturedVal !== null && (
