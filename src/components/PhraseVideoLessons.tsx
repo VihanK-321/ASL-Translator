@@ -33,12 +33,12 @@ export const PHRASE_VIDEOS: PhraseVideo[] = [
     how: 'A V-hand moves from your eyes toward the person (SEE YOU), then an L-hand tips forward on its thumb (LATER).' },
 
   { group: 'Polite words', phrase: 'Thank you', gloss: 'THANK-YOU', youtubeId: 'IvRwNLNR4_w',
-    how: 'Fingertips of a flat hand touch the chin, then the hand moves forward and down toward the person, ending palm up.' },
+    how: 'Fingertips of a flat hand touch your chin or lips, then the hand moves forward and down toward the person, ending palm up.' },
   { group: 'Polite words', phrase: 'Please', gloss: 'PLEASE', youtubeId: 'rnb9FxPO7is',
     how: 'Flat hand on your chest, rubbing in a small circle.' },
   { group: 'Polite words', phrase: 'Sorry', gloss: 'SORRY', youtubeId: 'jRHDjxWJma0',
     how: 'A closed fist (A-hand) on your chest, rubbing in a small circle. Your face shows you mean it.' },
-  { group: 'Polite words', phrase: 'Excuse me', gloss: 'EXCUSE-ME', youtubeId: 'NOgft1H3hRg',
+  { group: 'Polite words', phrase: 'Excuse me', gloss: 'EXCUSE-ME', youtubeId: 'wgb7pcdTIy8',
     how: 'Fingertips of one hand brush forward across the other flat palm, a couple of times.' },
   { group: 'Polite words', phrase: 'I love you', gloss: 'I-LOVE-YOU', youtubeId: 'gDpF6Kk3920',
     how: 'Thumb, index and little finger up, middle and ring fingers down, palm toward the person. Your glove reads this one too.' },
@@ -86,9 +86,35 @@ export const PhraseVideoLessons: React.FC = () => {
       'https://www.youtube-nocookie.com'
     );
   };
+  // The player reports its state once we say we're listening. Whenever it reports a speed other
+  // than the chosen one (a freshly loaded clip starts at normal speed), set it again.
   useEffect(() => {
-    sendRate(slow ? 0.5 : 1);
-  }, [slow]);
+    const want = slow ? 0.5 : 1;
+    const onMessage = (e: MessageEvent) => {
+      if (e.source !== frameRef.current?.contentWindow || typeof e.data !== 'string') return;
+      try {
+        const rate = JSON.parse(e.data)?.info?.playbackRate;
+        if (typeof rate === 'number' && rate !== want) sendRate(want);
+      } catch {
+        /* not a player message */
+      }
+    };
+    window.addEventListener('message', onMessage);
+    sendRate(want);
+    // Keep asking for updates for a few seconds while the clip loads.
+    let tries = 0;
+    const ping = window.setInterval(() => {
+      frameRef.current?.contentWindow?.postMessage(
+        JSON.stringify({ event: 'listening', id: 'phrase-video' }),
+        'https://www.youtube-nocookie.com'
+      );
+      if (++tries > 12) window.clearInterval(ping);
+    }, 500);
+    return () => {
+      window.removeEventListener('message', onMessage);
+      window.clearInterval(ping);
+    };
+  }, [slow, video.youtubeId]);
 
   const go = (step: number) => setIndex((i) => (i + step + PHRASE_VIDEOS.length) % PHRASE_VIDEOS.length);
 
@@ -125,7 +151,12 @@ export const PhraseVideoLessons: React.FC = () => {
                 allow="autoplay; encrypted-media; picture-in-picture"
                 allowFullScreen
                 referrerPolicy="strict-origin-when-cross-origin"
-                onLoad={() => window.setTimeout(() => sendRate(slow ? 0.5 : 1), 800)}
+                onLoad={() =>
+                  frameRef.current?.contentWindow?.postMessage(
+                    JSON.stringify({ event: 'listening', id: 'phrase-video' }),
+                    'https://www.youtube-nocookie.com'
+                  )
+                }
               />
             ) : (
               <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 text-center p-6 text-slate-200">
