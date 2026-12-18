@@ -1004,23 +1004,16 @@ export const Hand3DVisualizer: React.FC<Hand3DVisualizerProps> = ({
   const getPct = (val: number) => Math.min(100, Math.max(0, Math.round((val / 1023) * 100)));
 
   return (
-    <div className="bg-slate-900 text-slate-100 rounded-3xl border border-slate-800 shadow-xl flex flex-col overflow-hidden">
+    <div className="panel-dark flex flex-col overflow-hidden">
       {/* 3D Model Header */}
-      <div className="px-5 py-3.5 bg-slate-900/90 border-b border-slate-800 flex items-center justify-between gap-3">
-        <div className="flex items-center gap-2.5">
-          <div className="w-8 h-8 rounded-xl bg-signal-500/10 border border-signal-500/30 text-signal-400 flex items-center justify-center">
-            <Compass className="w-4 h-4 text-signal-400" />
+      <div className="panel-head px-5 pt-4 !pb-4 flex items-center justify-between gap-3">
+        <div className="flex items-center gap-3">
+          <div className="panel-icon" aria-hidden="true">
+            <Compass />
           </div>
           <div>
-            <div className="flex items-center gap-2">
-              <h3 className="text-sm font-bold text-white tracking-wide">
-                3D ASL Kinematic Glove
-              </h3>
-              <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-signal-500/20 text-signal-300 border border-signal-500/30">
-                Smooth Skeletal Morphing
-              </span>
-            </div>
-            <p className="text-[11px] text-slate-400">
+            <h3 className="panel-title">3D ASL Kinematic Glove</h3>
+            <p className="panel-sub">
               Drag to rotate in 3D • Scroll to zoom • Real-time finger transition
             </p>
           </div>

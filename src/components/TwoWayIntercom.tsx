@@ -215,18 +215,18 @@ export const TwoWayIntercom: React.FC<TwoWayIntercomProps> = ({ onFingerspellLet
   };
 
   return (
-    <div className="bg-white rounded-3xl border border-[#e3e6eb] shadow-sm p-5 sm:p-6 space-y-5">
+    <div className="panel panel-pad space-y-5">
       {/* Header */}
-      <div className="flex items-center justify-between border-b border-[#eef0f3] pb-4">
+      <div className="panel-head">
         <div className="flex items-center gap-3">
-          <div className="w-11 h-11 rounded-2xl bg-[#ff5b2e] text-white flex items-center justify-center shrink-0">
+          <div className="panel-icon">
             <MessageSquare className="w-5 h-5" aria-hidden="true" />
           </div>
           <div>
-            <h2 className="font-display text-lg font-bold text-[#0d1321] leading-tight">
+            <h2 className="panel-title">
               Two-Way Intercom (Speech &rarr; 3D ASL Sign)
             </h2>
-            <p className="text-[13px] text-[#5b6372] mt-0.5">
+            <p className="panel-sub">
               Speak or type, and the 3D hand fingerspells it for a Deaf person to read
             </p>
           </div>

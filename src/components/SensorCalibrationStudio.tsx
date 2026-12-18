@@ -393,18 +393,16 @@ export const SensorCalibrationStudio: React.FC<SensorCalibrationStudioProps> = (
   const fingerKeys = ['a', 'c', 'd', 'b', 'e'] as const;
 
   return (
-    <div className="bg-white rounded-3xl border border-slate-200 shadow-sm p-5 space-y-6">
+    <div className="panel panel-pad space-y-6">
       {/* Header with Cross-Device Sync Badge */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-100 pb-4">
+      <div className="panel-head">
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-2xl bg-ink-100 text-ink-700 flex items-center justify-center">
-            <Sliders className="w-5 h-5" />
+          <div className="panel-icon" aria-hidden="true">
+            <Sliders />
           </div>
           <div>
-            <div className="flex items-center gap-2">
-              <h2 className="text-base font-bold text-slate-900">
-                Sensor Calibration &amp; Gesture Studio
-              </h2>
+            <div className="flex flex-wrap items-center gap-2">
+              <h2 className="panel-title">Sensor Calibration &amp; Gesture Studio</h2>
               {user && !user.isLocalMode && (
                 <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">
                   <Cloud className="w-3 h-3 text-emerald-600" />
@@ -412,7 +410,7 @@ export const SensorCalibrationStudio: React.FC<SensorCalibrationStudioProps> = (
                 </span>
               )}
             </div>
-            <p className="text-xs text-slate-500">
+            <p className="panel-sub">
               Record custom glove signs, tune analog flex thresholds, and sync rules across all your devices
             </p>
           </div>

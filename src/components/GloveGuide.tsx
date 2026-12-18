@@ -1,0 +1,436 @@
+import React, { useMemo, useState } from 'react';
+import {
+  Hand,
+  Cpu,
+  Usb,
+  Smartphone,
+  Laptop,
+  Radio,
+  Play,
+  Timer,
+  Cable,
+  AlertTriangle,
+  CheckCircle2,
+  ArrowRight,
+  Wrench,
+  BookOpen,
+} from 'lucide-react';
+import { STANDARD_ASL_RULES, STRAIGHT_MAX, BENT_MIN, bendLevel, BendLevel } from '../utils/aslRules.ts';
+import { SensorReading } from '../types.ts';
+
+/**
+ * The Guide page: how the glove turns finger bends into English letters.
+ * Letter lists and thresholds come straight from the rule table, so this page stays
+ * correct if the rules change.
+ */
+
+const FINGERS: { name: string; pin: string; variable: keyof SensorReading }[] = [
+  { name: 'Thumb', pin: 'A0', variable: 'a' },
+  { name: 'Index', pin: 'A1', variable: 'c' },
+  { name: 'Middle', pin: 'A2', variable: 'd' },
+  { name: 'Ring', pin: 'A3', variable: 'b' },
+  { name: 'Little', pin: 'A4', variable: 'e' },
+];
+
+const ZONE: Record<BendLevel, { label: string; color: string; soft: string; text: string }> = {
+  S: { label: 'Straight', color: '#3ddc97', soft: '#e6f9f0', text: '#0f7a4f' },
+  C: { label: 'Curved', color: '#ffc24b', soft: '#fff6e0', text: '#8a5a00' },
+  B: { label: 'Bent', color: '#ff5b2e', soft: '#fff3ee', text: '#c2361a' },
+};
+
+const FLOW = [
+  { icon: Hand, title: 'Bend', text: 'You make a letter shape. Each finger bends its flex sensor.' },
+  { icon: Cpu, title: 'Read', text: 'The Arduino reads all five sensors as numbers from 0 to 1023.' },
+  { icon: BookOpen, title: 'Match', text: 'Each finger is sorted into straight, curved or bent, and the five together are matched to a letter.' },
+  { icon: Timer, title: 'Hold', text: 'Hold the sign steady and the letter counts.' },
+  { icon: ArrowRight, title: 'English', text: 'Letters build words on screen, and can be spoken aloud.' },
+];
+
+interface Props {
+  holdMs: number;
+  repeatMs: number;
+  /** Show a letter's shape in the app: sets the simulated sensors and opens Translate. */
+  onTryLetter: (sensors: SensorReading) => void;
+}
+
+const Section: React.FC<{
+  icon: React.ComponentType<{ className?: string }>;
+  title: string;
+  sub: string;
+  children: React.ReactNode;
+}> = ({ icon: Icon, title, sub, children }) => (
+  <section className="panel panel-pad space-y-5">
+    <div className="panel-head">
+      <div className="flex items-center gap-3">
+        <div className="panel-icon" aria-hidden="true">
+          <Icon />
+        </div>
+        <div>
+          <h2 className="panel-title">{title}</h2>
+          <p className="panel-sub">{sub}</p>
+        </div>
+      </div>
+    </div>
+    {children}
+  </section>
+);
+
+const PatternPills: React.FC<{ pattern: string }> = ({ pattern }) => (
+  <span className="flex gap-1" aria-label={pattern.split('').map((l, i) => `${FINGERS[i].name} ${ZONE[l as BendLevel].label}`).join(', ')}>
+    {pattern.split('').map((l, i) => (
+      <span
+        key={i}
+        className="w-5 h-7 rounded-md text-[11px] font-bold flex items-center justify-center"
+        style={{ background: ZONE[l as BendLevel].soft, color: ZONE[l as BendLevel].text }}
+        title={`${FINGERS[i].name}: ${ZONE[l as BendLevel].label}`}
+        aria-hidden="true"
+      >
+        {l}
+      </span>
+    ))}
+  </span>
+);
+
+export const GloveGuide: React.FC<Props> = ({ holdMs, repeatMs, onTryLetter }) => {
+  const [demoValue, setDemoValue] = useState(900);
+  const demoZone = ZONE[bendLevel(demoValue)];
+
+  const detectable = useMemo(() => STANDARD_ASL_RULES.filter((r) => !r.appOnly), []);
+  const notDetectable = useMemo(() => STANDARD_ASL_RULES.filter((r) => r.appOnly), []);
+  const [picked, setPicked] = useState(detectable[0]?.letter ?? 'a');
+  const pickedRule = detectable.find((r) => r.letter === picked) ?? detectable[0];
+
+  // Position (0..100%) of a reading on the 800–1000 scale used by the meter.
+  const pos = (v: number) => Math.max(0, Math.min(100, ((v - 800) / 200) * 100));
+
+  return (
+    <div className="space-y-6">
+      {/* Overview */}
+      <section className="stage-band text-white rounded-3xl p-6 sm:p-8 overflow-hidden" aria-labelledby="guide-overview">
+        <h2 id="guide-overview" className="font-display text-3xl sm:text-4xl font-bold leading-tight max-w-2xl">
+          How the glove reads your hand
+        </h2>
+        <p className="text-white/70 mt-2 max-w-2xl text-[15px]">
+          Five flex sensors, one on each finger, measure how far each finger bends. The app turns those
+          five bends into an ASL fingerspelled letter, and the letters into English.
+        </p>
+        <ol className="mt-6 grid gap-3 sm:grid-cols-5">
+          {FLOW.map((step, i) => {
+            const Icon = step.icon;
+            return (
+              <li key={step.title} className="relative rounded-2xl bg-white/6 border border-white/8 p-4">
+                <div className="flex items-center gap-2">
+                  <span className="w-7 h-7 rounded-full bg-[#ff5b2e] text-white text-[13px] font-bold flex items-center justify-center">
+                    {i + 1}
+                  </span>
+                  <Icon className="w-4 h-4 text-[#ff9e7d]" aria-hidden="true" />
+                  <span className="font-display font-bold">{step.title}</span>
+                </div>
+                <p className="text-[13px] text-white/70 mt-2 leading-snug">{step.text}</p>
+              </li>
+            );
+          })}
+        </ol>
+      </section>
+
+      <div className="grid gap-6 lg:grid-cols-2">
+        {/* The five sensors */}
+        <Section icon={Hand} title="The five sensors" sub="Which finger is wired to which Arduino pin">
+          <ul className="space-y-2">
+            {FINGERS.map((f) => (
+              <li
+                key={f.pin}
+                className="flex items-center justify-between gap-3 p-3 rounded-2xl bg-[#f6f7f9] border border-[#eef0f3]"
+              >
+                <span className="font-semibold">{f.name}</span>
+                <span className="flex items-center gap-2 text-[13px] text-[#5b6372]">
+                  pin
+                  <code className="px-2 py-0.5 rounded-lg bg-[#0d1321] text-white font-mono text-[13px]">{f.pin}</code>
+                  variable
+                  <code className="px-2 py-0.5 rounded-lg bg-white border border-[#d9dde3] font-mono text-[13px]">{f.variable}</code>
+                </span>
+              </li>
+            ))}
+          </ul>
+          <p className="text-[13px] text-[#5b6372]">
+            A flex sensor's resistance rises as it bends, so a straight finger reads about 850 and a fully bent one
+            about 950.
+          </p>
+        </Section>
+
+        {/* Straight, curved, bent */}
+        <Section icon={Radio} title="Straight, curved or bent" sub="How a reading becomes one of three bend zones">
+          <div>
+            <div className="relative h-4 rounded-full overflow-hidden flex" aria-hidden="true">
+              <div style={{ width: `${pos(STRAIGHT_MAX)}%`, background: ZONE.S.color }} />
+              <div style={{ width: `${pos(BENT_MIN) - pos(STRAIGHT_MAX)}%`, background: ZONE.C.color }} />
+              <div className="flex-1" style={{ background: ZONE.B.color }} />
+            </div>
+            <div className="relative h-5 text-[12px] text-[#5b6372] mt-1" aria-hidden="true">
+              <span className="absolute left-0">800</span>
+              <span className="absolute -translate-x-1/2" style={{ left: `${pos(STRAIGHT_MAX)}%` }}>
+                {STRAIGHT_MAX}
+              </span>
+              <span className="absolute -translate-x-1/2" style={{ left: `${pos(BENT_MIN)}%` }}>
+                {BENT_MIN}
+              </span>
+              <span className="absolute right-0">1000</span>
+            </div>
+          </div>
+          <ul className="grid grid-cols-3 gap-2 text-center">
+            {(['S', 'C', 'B'] as BendLevel[]).map((l) => (
+              <li key={l} className="rounded-2xl p-3" style={{ background: ZONE[l].soft, color: ZONE[l].text }}>
+                <div className="font-display font-bold">{ZONE[l].label}</div>
+                <div className="text-[12px] mt-0.5">
+                  {l === 'S' ? `under ${STRAIGHT_MAX}` : l === 'C' ? `${STRAIGHT_MAX}–${BENT_MIN}` : `over ${BENT_MIN}`}
+                </div>
+              </li>
+            ))}
+          </ul>
+          <div className="rounded-2xl border border-[#eef0f3] p-4">
+            <label htmlFor="zone-demo" className="flex items-center justify-between text-[14px] font-semibold">
+              <span>Try it: move a reading</span>
+              <span className="flex items-center gap-2">
+                <span className="font-mono tabular-nums">{demoValue}</span>
+                <span
+                  className="px-2.5 py-0.5 rounded-full text-[12px] font-bold"
+                  style={{ background: demoZone.soft, color: demoZone.text }}
+                >
+                  {demoZone.label}
+                </span>
+              </span>
+            </label>
+            <input
+              id="zone-demo"
+              type="range"
+              min={800}
+              max={1000}
+              value={demoValue}
+              onChange={(e) => setDemoValue(Number(e.target.value))}
+              className="volume-range w-full mt-2"
+              aria-valuetext={`${demoValue}, ${demoZone.label}`}
+            />
+            <p className="text-[13px] text-[#5b6372] mt-1">
+              You can move these lines for your own glove on the <strong>Tune</strong> page.
+            </p>
+          </div>
+        </Section>
+      </div>
+
+      {/* Bends to letters */}
+      <Section
+        icon={BookOpen}
+        title="From five bends to a letter"
+        sub="Each detectable letter has its own pattern, read thumb → little finger"
+      >
+        <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+          <div>
+            <h4 className="font-semibold text-[15px] mb-2">
+              {detectable.length} letters the glove can detect
+            </h4>
+            <div className="flex flex-wrap gap-2" role="group" aria-label="Pick a letter to see its pattern">
+              {detectable.map((r) => (
+                <button
+                  key={r.letter}
+                  onClick={() => setPicked(r.letter)}
+                  aria-pressed={picked === r.letter}
+                  className={`w-11 h-11 rounded-xl font-display text-lg font-bold cursor-pointer transition-colors ${
+                    picked === r.letter
+                      ? 'bg-[#ff5b2e] text-white'
+                      : 'bg-[#f6f7f9] border border-[#e3e6eb] text-[#0d1321] hover:border-[#ff9e7d]'
+                  }`}
+                >
+                  {r.letter.toUpperCase()}
+                </button>
+              ))}
+            </div>
+            <p className="text-[13px] text-[#5b6372] mt-3">
+              S = straight, C = curved, B = bent. Two letters never share a pattern, so a hand shape can only ever
+              mean one letter.
+            </p>
+          </div>
+
+          {pickedRule && (
+            <div className="rounded-2xl bg-[#0d1321] text-white p-5" aria-live="polite">
+              <div className="flex items-start justify-between gap-4">
+                <span className="font-display text-6xl font-bold leading-none">{pickedRule.letter.toUpperCase()}</span>
+                <button
+                  onClick={() => onTryLetter(pickedRule.sampleSensors)}
+                  className="h-10 px-3 rounded-xl bg-[#ff5b2e] hover:bg-[#ec4a1d] text-white text-[13px] font-semibold flex items-center gap-1.5 cursor-pointer shrink-0"
+                >
+                  <Play className="w-3.5 h-3.5" aria-hidden="true" />
+                  Show on the 3D hand
+                </button>
+              </div>
+              <p className="text-[14px] text-white/75 mt-3">{pickedRule.description}</p>
+              <ul className="grid grid-cols-5 gap-2 mt-4">
+                {pickedRule.pattern.split('').map((l, i) => (
+                  <li key={i} className="text-center">
+                    <div
+                      className="h-14 rounded-xl flex items-center justify-center font-bold"
+                      style={{ background: ZONE[l as BendLevel].color, color: '#0d1321' }}
+                    >
+                      {l}
+                    </div>
+                    <div className="text-[12px] text-white/70 mt-1">{FINGERS[i].name}</div>
+                    <div className="text-[11px] text-white/45">{ZONE[l as BendLevel].label}</div>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </div>
+
+        {notDetectable.length > 0 && (
+          <div className="rounded-2xl bg-[#fff6e0] border border-[#ffe1a1] p-4">
+            <h4 className="font-semibold text-[15px] flex items-center gap-2 text-[#5c3d00]">
+              <AlertTriangle className="w-4 h-4" aria-hidden="true" />
+              {notDetectable.length} letters the glove can't tell apart
+            </h4>
+            <p className="text-[13px] text-[#5c3d00] mt-1">
+              These have the same finger bends as another letter. They differ in things flex sensors can't feel: which
+              way the hand points (G, Q vs L; H vs U; P vs K), fingers crossing or spreading (R, V), where the thumb
+              tucks (M, N, T vs S), or movement (J vs I). You can still learn them on the <strong>Learn</strong> page.
+            </p>
+            <div className="flex flex-wrap gap-2 mt-3">
+              {notDetectable.map((r) => (
+                <span
+                  key={r.letter}
+                  className="flex items-center gap-2 pl-3 pr-2 py-1.5 rounded-xl bg-white border border-[#ffe1a1]"
+                >
+                  <span className="font-display font-bold">{r.letter.toUpperCase()}</span>
+                  <PatternPills pattern={r.pattern} />
+                </span>
+              ))}
+            </div>
+          </div>
+        )}
+      </Section>
+
+      <div className="grid gap-6 lg:grid-cols-2">
+        {/* Hold to count */}
+        <Section icon={Timer} title="Hold to count" sub="Why letters don't appear the instant your hand moves">
+          <div className="flex items-center gap-5">
+            <svg viewBox="0 0 100 100" className="w-24 h-24 -rotate-90 shrink-0" aria-hidden="true">
+              <circle cx="50" cy="50" r="44" fill="none" stroke="#eef0f3" strokeWidth="8" />
+              <circle
+                cx="50"
+                cy="50"
+                r="44"
+                fill="none"
+                stroke="#ff5b2e"
+                strokeWidth="8"
+                strokeLinecap="round"
+                pathLength={100}
+                className="demo-ring"
+              />
+            </svg>
+            <ul className="space-y-2 text-[14px]">
+              <li>
+                <strong>Hold a sign for {(holdMs / 1000).toFixed(1)} s</strong> and the ring around the letter closes,
+                then the letter counts.
+              </li>
+              <li>Moving between signs passes through other shapes; the hold stops those from becoming stray letters.</li>
+              <li>Keep holding and the same letter repeats every {(repeatMs / 1000).toFixed(1)} s, for double letters.</li>
+            </ul>
+          </div>
+        </Section>
+
+        {/* Wiring */}
+        <Section icon={Cable} title="Wiring each sensor" sub="A voltage divider per finger, so bending raises the reading">
+          <div
+            className="rounded-2xl bg-[#0d1321] text-white p-4 font-mono text-[13px] leading-relaxed overflow-x-auto"
+            role="img"
+            aria-label="5 volts to a 10 to 47 kilo-ohm resistor, to the analog pin, then through the flex sensor to ground"
+          >
+            <div>
+              <span className="text-[#ffc24b]">5V</span> ── resistor (10k–47k) ──┬── <span className="text-[#ff9e7d]">A0…A4</span>
+            </div>
+            <div>{'                                  '}└── flex sensor ── <span className="text-[#3ddc97]">GND</span></div>
+          </div>
+          <ul className="space-y-2 text-[14px]">
+            <li className="flex gap-2">
+              <CheckCircle2 className="w-4 h-4 mt-0.5 text-[#1fb57a] shrink-0" aria-hidden="true" />
+              <span>The flex sensor goes on the <strong>ground</strong> side, so its reading goes up as you bend.</span>
+            </li>
+            <li className="flex gap-2">
+              <Wrench className="w-4 h-4 mt-0.5 text-[#c2361a] shrink-0" aria-hidden="true" />
+              <span>A reading that goes <strong>down</strong> when you bend means the sensor and resistor are swapped.</span>
+            </li>
+            <li className="flex gap-2">
+              <Wrench className="w-4 h-4 mt-0.5 text-[#c2361a] shrink-0" aria-hidden="true" />
+              <span>Stuck near 0 or 1023 means a loose wire or a missing resistor.</span>
+            </li>
+          </ul>
+          <p className="text-[13px] text-[#5b6372]">
+            To check, upload the <strong>wiring test</strong> sketch (arduino/asl_glove_sensor_test) and bend one finger
+            at a time: only that finger's bar should move.
+          </p>
+        </Section>
+      </div>
+
+      {/* Connecting */}
+      <Section icon={Usb} title="Connecting the glove" sub="Plug in by USB, then press Connect on the Translate page">
+        <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
+          {[
+            {
+              icon: Laptop,
+              title: 'Computer',
+              ok: true,
+              text: 'Chrome or Edge. Plug the glove in by USB, press Connect Arduino Glove via USB and pick the board. Runs at 9600 baud.',
+            },
+            {
+              icon: Smartphone,
+              title: 'Android phone',
+              ok: true,
+              text: 'Chrome with a USB OTG adapter. Works with boards that have native USB serial ("USB Serial Device"); CH340 or FTDI clone boards don\u2019t.',
+            },
+            {
+              icon: Smartphone,
+              title: 'iPhone and iPad',
+              ok: false,
+              text: 'Not possible: iPhone and iPad browsers don\u2019t let websites open USB devices.',
+            },
+            {
+              icon: Play,
+              title: 'No glove?',
+              ok: true,
+              text: 'Use the simulator on the Translate page, or the sliders under Analog Flex Sensor Inputs, to try every letter.',
+            },
+          ].map((c) => {
+            const Icon = c.icon;
+            return (
+              <div key={c.title} className="rounded-2xl bg-[#f6f7f9] border border-[#eef0f3] p-4">
+                <div className="flex items-center gap-2">
+                  <Icon className="w-5 h-5 text-[#0d1321]" aria-hidden="true" />
+                  <h4 className="font-display font-bold">{c.title}</h4>
+                  <span
+                    className="ml-auto text-[11px] font-bold px-2 py-0.5 rounded-full"
+                    style={c.ok ? { background: '#e6f9f0', color: '#0f7a4f' } : { background: '#fff3ee', color: '#c2361a' }}
+                  >
+                    {c.ok ? 'Works' : 'Not supported'}
+                  </span>
+                </div>
+                <p className="text-[13px] text-[#3a4150] mt-2 leading-snug">{c.text}</p>
+              </div>
+            );
+          })}
+        </div>
+        <div className="rounded-2xl border border-[#eef0f3] p-4 text-[14px] space-y-1.5">
+          <h4 className="font-semibold">Two glove sketches</h4>
+          <p>
+            <strong>asl_glove_standard</strong>: the glove matches the letter itself and sends it once you've held the
+            sign. Use this one normally.
+          </p>
+          <p>
+            <strong>asl_glove_sensor_test</strong>: sends the five raw readings ten times a second, so the bars and 3D
+            hand move live and the app does the matching. Use it to check wiring.
+          </p>
+          <p className="text-[13px] text-[#5b6372]">
+            Close the Arduino IDE's Serial Monitor before connecting: only one program can use the port at a time.
+          </p>
+        </div>
+      </Section>
+    </div>
+  );
+};

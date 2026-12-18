@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useAuth } from '../context/AuthContext.tsx';
 import { Lock, Mail, User, ShieldCheck, ArrowRight, AlertCircle, Play, Hand } from 'lucide-react';
+import { DemoGlove } from './DemoGlove.tsx';
 
 export const LoginScreen: React.FC = () => {
   const {
@@ -129,8 +130,9 @@ export const LoginScreen: React.FC = () => {
           </p>
         </div>
 
-        <div className="hidden sm:flex items-end gap-6" aria-hidden="true">
-          <div className="relative w-28 h-28 shrink-0">
+        <div className="flex items-end gap-4 sm:gap-6" aria-hidden="true">
+          <DemoGlove className="w-28 h-36 sm:w-44 sm:h-60 shrink-0 -mb-2 drop-shadow-[0_12px_30px_rgba(255,91,46,0.18)]" />
+          <div className="relative w-24 h-24 sm:w-28 sm:h-28 shrink-0">
             <svg viewBox="0 0 100 100" className="absolute inset-0 w-full h-full -rotate-90">
               <circle cx="50" cy="50" r="46" fill="none" stroke="rgba(255,255,255,0.08)" strokeWidth="4" />
               <circle cx="50" cy="50" r="46" fill="none" stroke="#ff5b2e" strokeWidth="4" strokeLinecap="round"
@@ -138,14 +140,14 @@ export const LoginScreen: React.FC = () => {
             </svg>
             <span className="demo-letter absolute inset-0 flex items-center justify-center font-display text-6xl font-bold" />
           </div>
-          <div className="flex items-end gap-2 h-24">
+          <div className="hidden sm:flex items-end gap-2 h-24">
             {[46, 78, 86, 80, 64].map((h, i) => (
               <div key={i} className="w-6 rounded-full bg-white/8 relative overflow-hidden" style={{ height: `${h}px` }}>
                 <div className={`demo-bar demo-bar-${i} absolute bottom-0 inset-x-0 rounded-full`} />
               </div>
             ))}
           </div>
-          <div className="caption-strip rounded-2xl px-4 py-3 font-display text-2xl font-bold min-w-0">
+          <div className="caption-strip rounded-2xl px-4 py-3 font-display text-2xl font-bold min-w-0 hidden md:block">
             <span className="demo-caption" />
             <span className="caret" />
           </div>

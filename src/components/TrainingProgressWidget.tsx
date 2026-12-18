@@ -84,23 +84,16 @@ export const TrainingProgressWidget: React.FC<TrainingProgressWidgetProps> = ({
     : 0;
 
   return (
-    <div className="bg-white rounded-3xl border border-slate-200 shadow-sm p-5 space-y-6">
+    <div className="panel panel-pad space-y-6">
       {/* Widget Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-100 pb-4">
+      <div className="panel-head">
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-2xl bg-ink-100 text-ink-700 flex items-center justify-center">
-            <TrendingUp className="w-5 h-5 text-ink-600" />
+          <div className="panel-icon" aria-hidden="true">
+            <TrendingUp />
           </div>
           <div>
-            <div className="flex items-center gap-2">
-              <h3 className="text-base font-bold text-slate-900">
-                Training Progress &amp; Reflex Analytics
-              </h3>
-              <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-ink-100 text-ink-800 border border-ink-200">
-                Recharts Realtime
-              </span>
-            </div>
-            <p className="text-xs text-slate-500">
+            <h3 className="panel-title">Training Progress &amp; Reflex Analytics</h3>
+            <p className="panel-sub">
               Track signing accuracy progression and reflex latency improvements over recent sessions
             </p>
           </div>

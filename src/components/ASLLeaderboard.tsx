@@ -221,23 +221,16 @@ export const ASLLeaderboard: React.FC<ASLLeaderboardProps> = ({
   });
 
   return (
-    <div className="bg-white rounded-3xl border border-slate-200 p-6 space-y-6 shadow-xs">
+    <div className="panel panel-pad space-y-6">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-100 pb-4">
+      <div className="panel-head">
         <div className="flex items-center gap-3">
-          <div className="w-12 h-12 rounded-2xl bg-signal-500 text-white flex items-center justify-center shadow-md shadow-signal-500/20">
-            <Trophy className="w-6 h-6" />
+          <div className="panel-icon" aria-hidden="true">
+            <Trophy />
           </div>
           <div>
-            <div className="flex items-center gap-2">
-              <h3 className="text-lg font-black text-slate-900 tracking-tight">
-                ASL Learning Studio Leaderboard
-              </h3>
-              <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-signal-100 text-signal-800 border border-signal-200">
-                Hall of Fame
-              </span>
-            </div>
-            <p className="text-xs text-slate-500">
+            <h3 className="panel-title">ASL Learning Studio Leaderboard</h3>
+            <p className="panel-sub">
               Top fingerspelling performers ranked by score, streak length, accuracy, and reflex latency
             </p>
           </div>

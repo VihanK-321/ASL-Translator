@@ -678,18 +678,16 @@ export const ASLTrainer: React.FC<ASLTrainerProps> = ({
   const timedProgressPercent = Math.max(0, Math.min(100, (timedMsLeft / 5000) * 100));
 
   return (
-    <div className="bg-white rounded-3xl border border-slate-200 shadow-sm p-5 space-y-6">
+    <div className="panel panel-pad space-y-6">
       {/* Top Header & Mode Tabs */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-100 pb-4">
+      <div className="panel-head">
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-2xl bg-signal-100 text-signal-700 flex items-center justify-center">
-            <Trophy className="w-5 h-5 text-signal-600" />
+          <div className="panel-icon" aria-hidden="true">
+            <Trophy />
           </div>
           <div>
-            <h2 className="text-base font-bold text-slate-900">
-              Interactive ASL Learning &amp; Trainer Studio
-            </h2>
-            <p className="text-xs text-slate-500">
+            <h2 className="panel-title">Interactive ASL Learning &amp; Trainer Studio</h2>
+            <p className="panel-sub">
               Practice fingerspelling accuracy, test your speed, and master sign vocabulary
             </p>
           </div>
@@ -1247,14 +1245,14 @@ export const ASLTrainer: React.FC<ASLTrainerProps> = ({
               <div className="flex flex-col items-center justify-center py-4 text-center relative z-20">
                 {/* Floating Points Awarded Pill on Hit */}
                 {timedRoundFeedback === 'hit' && lastEarnedPoints && (
-                  <div className="absolute -top-3 px-5 py-2 rounded-full bg-linear-to-r from-emerald-500 to-teal-500 text-white font-black text-sm shadow-xl shadow-emerald-500/50 animate-bounce z-30 flex items-center gap-1.5 border border-emerald-300">
+                  <div className="absolute -top-3 px-5 py-2 rounded-full bg-[#1fb57a] text-white font-black text-sm shadow-xl shadow-emerald-500/50 animate-bounce z-30 flex items-center gap-1.5 border border-emerald-300">
                     <Sparkles className="w-4 h-4 text-emerald-100" />
                     <span>CORRECT SIGN! +{lastEarnedPoints} PTS</span>
                   </div>
                 )}
 
                 {timedRoundFeedback === 'miss' && (
-                  <div className="absolute -top-3 px-5 py-2 rounded-full bg-linear-to-r from-rose-600 to-red-600 text-white font-black text-xs shadow-xl shadow-rose-600/50 animate-bounce z-30 flex items-center gap-1.5 border border-rose-300">
+                  <div className="absolute -top-3 px-5 py-2 rounded-full bg-[#c2361a] text-white font-black text-xs shadow-xl shadow-rose-600/50 animate-bounce z-30 flex items-center gap-1.5 border border-rose-300">
                     <XCircle className="w-4 h-4 text-rose-100" />
                     <span>TIME EXPIRED! (0 PTS)</span>
                   </div>

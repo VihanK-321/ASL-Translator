@@ -436,14 +436,17 @@ wss.on('connection', (ws) => {
 });`;
 
   return (
-    <div className="bg-white rounded-2xl p-5 border border-slate-200 shadow-xs flex flex-col gap-4">
+    <div className="panel panel-pad flex flex-col gap-4">
       {/* Header & Status Indicator */}
-      <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-100">
-        <div className="flex items-center gap-2">
-          <Usb className="w-4 h-4 text-signal-600" />
-          <h3 className="text-sm font-semibold text-slate-800">
-            Hardware Glove Serial Interface
-          </h3>
+      <div className="panel-head">
+        <div className="flex items-center gap-3">
+          <div className="panel-icon" aria-hidden="true">
+            <Usb />
+          </div>
+          <div>
+            <h3 className="panel-title">Hardware Glove Serial Interface</h3>
+            <p className="panel-sub">Connect the glove by USB, a local bridge, or try the simulator</p>
+          </div>
         </div>
         <div className="flex items-center gap-2">
           {status.connected ? (
@@ -512,7 +515,7 @@ wss.on('connection', (ws) => {
 
       {/* Permissions Policy Alert Callout (If blocked or inside iframe) */}
       {(permissionsPolicyBlocked || (isInIframe && activeMode === 'webserial')) && (
-        <div className="p-3.5 bg-gradient-to-r from-amber-50 to-orange-50 border border-amber-200/80 rounded-xl space-y-2.5">
+        <div className="p-3.5 bg-amber-50 border border-amber-200/80 rounded-xl space-y-2.5">
           <div className="flex items-start gap-2.5">
             <AlertCircle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
             <div className="space-y-1">

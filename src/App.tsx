@@ -13,6 +13,7 @@ import { SignalStage } from './components/SignalStage.tsx';
 import { ScrollMotion } from './components/ScrollMotion.tsx';
 import { AccessibilityPanel } from './components/AccessibilityPanel.tsx';
 import { JumpMenu, BackToTop } from './components/PageNav.tsx';
+import { GloveGuide } from './components/GloveGuide.tsx';
 import { useA11y } from './utils/a11y.ts';
 import { soundFx } from './utils/soundEffects.ts';
 import { SensorReading, TranslationToken, ASLRule } from './types.ts';
@@ -42,15 +43,17 @@ import {
   MessageCircle,
   GraduationCap,
   Accessibility,
+  BookOpen,
 } from 'lucide-react';
 
-type Tab = 'glove' | 'intercom' | 'trainer' | 'calibration';
+type Tab = 'glove' | 'intercom' | 'trainer' | 'calibration' | 'guide';
 
 const MODES: { id: Tab; label: string; hint: string; icon: React.ComponentType<{ className?: string }> }[] = [
   { id: 'glove', label: 'Translate', hint: 'Glove to English', icon: Hand },
   { id: 'intercom', label: 'Talk', hint: 'Voice and sign', icon: MessageCircle },
   { id: 'trainer', label: 'Learn', hint: 'Practice letters', icon: GraduationCap },
   { id: 'calibration', label: 'Tune', hint: 'Calibrate and record', icon: Sliders },
+  { id: 'guide', label: 'Guide', hint: 'How the glove works', icon: BookOpen },
 ];
 
 function ASLTranslatorApp() {
@@ -60,7 +63,6 @@ function ASLTranslatorApp() {
   const [studyLetter, setStudyLetter] = useState<string>('A');
   const [tokens, setTokens] = useState<TranslationToken[]>([]);
   const [lastEmittedLetter, setLastEmittedLetter] = useState<string | null>(null);
-  const [showGuideModal, setShowGuideModal] = useState(false);
   const [dismissedNotice, setDismissedNotice] = useState(false);
   const [activeTab, setActiveTab] = useState<Tab>('glove');
   const [soundEnabled, setSoundEnabled] = useState(true);
@@ -105,18 +107,14 @@ function ASLTranslatorApp() {
     requestAnimationFrame(() => document.getElementById('page-title')?.focus({ preventScroll: true }));
   }, []);
 
-  // Keyboard shortcuts: 1–4 switch modes, Esc closes the help guide.
+  // Keyboard shortcuts: 1–5 switch modes.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        setShowGuideModal(false);
-        return;
-      }
       if (e.ctrlKey || e.metaKey || e.altKey) return;
       const t = e.target as HTMLElement | null;
       if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
       if (document.querySelector('[role="dialog"][aria-modal="true"]')) return;
-      const i = ['1', '2', '3', '4'].indexOf(e.key);
+      const i = ['1', '2', '3', '4', '5'].indexOf(e.key);
       if (i >= 0) {
         e.preventDefault();
         switchMode(MODES[i].id);
@@ -417,10 +415,10 @@ function ASLTranslatorApp() {
                 <Accessibility className="w-5 h-5" />
               </button>
               <button
-                onClick={() => setShowGuideModal(true)}
+                onClick={() => switchMode('guide')}
                 className="icon-btn"
-                title="How it works"
-                aria-label="How it works"
+                title="How the glove works (press 5)"
+                aria-label="How the glove works"
               >
                 <HelpCircle className="w-5 h-5" />
               </button>
@@ -568,66 +566,26 @@ function ASLTranslatorApp() {
             </div>
           </main>
         )}
+
+        {/* GUIDE */}
+        {activeTab === 'guide' && (
+          <main className="mode-enter flex-1 max-w-[1240px] w-full mx-auto px-4 sm:px-6 py-6">
+            <GloveGuide
+              holdMs={HOLD_MS}
+              repeatMs={REPEAT_MS}
+              onTryLetter={(s) => {
+                updateSensors(s);
+                switchMode('glove');
+              }}
+            />
+          </main>
+        )}
         </div>
       </div>
 
       <BackToTop />
       <AccessibilityPanel open={showA11y} onClose={() => setShowA11y(false)} volume={volume} onVolume={setVolume} />
 
-      {/* Help / Guide Modal */}
-      {showGuideModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs">
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="guide-title"
-            className="dialog-in bg-white rounded-3xl p-6 max-w-md w-full border border-slate-200 shadow-2xl space-y-4"
-          >
-            <div className="flex items-center justify-between pb-2 border-b border-slate-100">
-              <h3 id="guide-title" className="font-bold text-slate-900 text-base flex items-center gap-2">
-                <Sparkles className="w-4 h-4 text-sky-600" />
-                How the ASL Translator Works
-              </h3>
-              <button
-                onClick={() => setShowGuideModal(false)}
-                className="icon-btn text-slate-500 hover:text-slate-800"
-                aria-label="Close guide"
-                autoFocus
-              >
-                ✕
-              </button>
-            </div>
-            <div className="text-xs text-slate-600 space-y-3 leading-relaxed">
-              <p>
-                <strong>1. Pin Mapping:</strong> The Arduino loop reads five flex analog inputs:
-                <br />
-                <code className="text-sky-700 font-mono">A0</code> (Thumb / a),{' '}
-                <code className="text-teal-700 font-mono">A1</code> (Index / c),{' '}
-                <code className="text-emerald-700 font-mono">A2</code> (Middle / d),{' '}
-                <code className="text-amber-700 font-mono">A3</code> (Ring / b),{' '}
-                <code className="text-purple-700 font-mono">A4</code> (Pinky / e).
-              </p>
-              <p>
-                <strong>2. Real Hardware &amp; USB Serial:</strong> Click <em>"Connect Arduino Glove via USB"</em> to pipe live serial prints into written English directly using the Web Serial API at 9600 baud.
-                <br />
-                <span className="text-amber-700 bg-amber-50 px-1.5 py-0.5 rounded font-medium mt-1 inline-block">
-                  Note on "Permissions policy disallowed" error:
-                </span>{' '}
-                Inside embedded preview iframes, browsers sandbox Web Serial access. Simply click the <strong>"Direct Tab"</strong> button in the top header (or inside the glove panel) to run full-screen where Chrome/Edge allows USB COM ports, or use the <strong>"Local Bridge"</strong> mode.
-              </p>
-              <p>
-                <strong>3. Simulator &amp; Presets:</strong> Click any letter button (A–Z) or custom sign (e.g. ILY) to immediately set the calibrated ADC flex resistance and test the translation.
-              </p>
-              <p>
-                <strong>4. Record Custom Signs:</strong> Open the <em>"Calibration &amp; Custom Gestures"</em> tab to capture custom handshapes and save them to your dictionary.
-              </p>
-              <p>
-                <strong>5. Cross-Device Sync:</strong> Sign in with Google to automatically synchronize your calibration thresholds, custom gestures, and translation history across all devices.
-              </p>
-            </div>
-          </div>
-        </div>
-      )}
     </div>
   );
 }

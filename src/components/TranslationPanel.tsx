@@ -14,6 +14,7 @@ import {
   Check,
   History,
   Sparkles,
+  Languages,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext.tsx';
 import {
@@ -212,12 +213,17 @@ export const TranslationPanel: React.FC<TranslationPanelProps> = ({
     : null;
 
   return (
-    <div className="bg-white rounded-2xl p-5 border border-slate-200 shadow-xs flex flex-col gap-5">
-      <div className="-mb-1">
-        <h2 className="text-sm font-semibold text-slate-800">Translation &amp; Live Recognition</h2>
-        <p className="text-xs text-slate-500">
-          The letter being read now, your sentence so far, speech and saved translations
-        </p>
+    <div className="panel panel-pad flex flex-col gap-5">
+      <div className="panel-head">
+        <div className="flex items-center gap-3">
+          <div className="panel-icon" aria-hidden="true">
+            <Languages />
+          </div>
+          <div>
+            <h2 className="panel-title">Translation &amp; Live Recognition</h2>
+            <p className="panel-sub">The letter being read now, your sentence so far, speech and saved translations</p>
+          </div>
+        </div>
       </div>
       {/* Top Header: Active Real-time ASL Signal */}
       <div className="grid grid-cols-1 md:grid-cols-12 gap-4 pb-4 border-b border-slate-100">

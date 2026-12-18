@@ -2,7 +2,8 @@ import React, { useState, useEffect, useRef } from 'react';
 import { SensorReading, FingerKey, ASLRule } from '../types.ts';
 import { AnimatedNumber } from './AnimatedNumber.tsx';
 import { getAllActiveRules, subscribeToRulesChange, zoneName, STRAIGHT_MAX, BENT_MIN } from '../utils/aslRules.ts';
-import { Play, Pause, RotateCcw, Sparkles } from 'lucide-react';
+import { Play, Pause, RotateCcw, Sparkles,   SlidersHorizontal,
+} from 'lucide-react';
 
 interface SensorControlPanelProps {
   sensors: SensorReading;
@@ -139,17 +140,22 @@ export const SensorControlPanel: React.FC<SensorControlPanelProps> = ({
   };
 
   return (
-    <div className="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-xs flex flex-col gap-4">
-      <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-        <div>
-          <h2 className="text-sm font-semibold text-slate-800">Analog Flex Sensor Inputs</h2>
-          <p className="text-xs text-slate-500">
+    <div className="panel panel-pad flex flex-col gap-4">
+      <div className="panel-head">
+        <div className="flex items-center gap-3">
+          <div className="panel-icon" aria-hidden="true">
+            <SlidersHorizontal />
+          </div>
+          <div>
+          <h2 className="panel-title">Analog Flex Sensor Inputs</h2>
+          <p className="panel-sub">
             Simulate 10-bit ADC values (0–1023) or monitor live Arduino hardware
           </p>
+          </div>
         </div>
         <button
           onClick={resetSensors}
-          className="inline-flex items-center gap-1.5 text-xs text-slate-500 hover:text-slate-800 px-2.5 py-1 rounded-lg border border-slate-200 hover:bg-slate-50 transition-colors cursor-pointer"
+          className="panel-btn"
         >
           <RotateCcw className="w-3.5 h-3.5" />
           Reset Defaults
@@ -162,7 +168,7 @@ export const SensorControlPanel: React.FC<SensorControlPanelProps> = ({
           const val = sensors[f.key];
           const zone = zoneName(val);
           return (
-            <div key={f.key} className="flex flex-col gap-1.5 p-3 rounded-xl bg-slate-50/70 border border-slate-100">
+            <div key={f.key} className="flex flex-col gap-1.5 p-3 rounded-2xl bg-[#f6f7f9] border border-[#eef0f3]">
               <div className="flex items-center justify-between">
                 <span className="text-xs font-semibold text-slate-700">{f.label}</span>
                 <span className="text-[11px] font-mono font-medium px-1.5 py-0.5 rounded bg-signal-100 text-signal-800">

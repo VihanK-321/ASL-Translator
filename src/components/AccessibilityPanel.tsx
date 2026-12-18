@@ -171,7 +171,7 @@ export const AccessibilityPanel: React.FC<Props> = ({ open, onClose, volume, onV
           <h3 className="font-semibold text-[15px] mb-2">Keyboard shortcuts</h3>
           <ul className="text-[14px] space-y-1.5 text-[#3a4150]">
             <li>
-              <kbd className="kbd">1</kbd>–<kbd className="kbd">4</kbd> Switch between Translate, Talk, Learn and Tune
+              <kbd className="kbd">1</kbd>–<kbd className="kbd">5</kbd> Switch between Translate, Talk, Learn, Tune and Guide
             </li>
             <li>
               <kbd className="kbd">Tab</kbd> at the top of the page shows <strong>Skip to content</strong>

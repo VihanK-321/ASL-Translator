@@ -36,24 +36,30 @@ export const ArduinoCodeViewer: React.FC<ArduinoCodeViewerProps> = ({
   };
 
   return (
-    <div className="bg-slate-950 text-slate-200 rounded-2xl p-5 border border-slate-800 shadow-xs flex flex-col gap-3">
-      <div className="flex items-center justify-between pb-3 border-b border-slate-800">
-        <div className="flex items-center gap-2">
-          <Code2 className="w-4 h-4 text-emerald-400" />
-          <h3 className="text-sm font-semibold text-slate-100">
-            Source Code Logic &amp; Real-Time Match Inspector ({rules.length} Rules Active)
-          </h3>
+    <div className="panel-dark panel-pad flex flex-col gap-3 text-slate-200">
+      <div className="panel-head">
+        <div className="flex items-center gap-3">
+          <div className="panel-icon" aria-hidden="true">
+            <Code2 />
+          </div>
+          <div>
+            <h3 className="panel-title" data-jump-label="Source Code Logic &amp; Match Inspector">
+              Source Code Logic &amp; Real-Time Match Inspector
+            </h3>
+            <p className="panel-sub">{rules.length} rules active Â· the C++ the glove runs, with live matches highlighted</p>
+          </div>
         </div>
         <div className="flex items-center gap-2">
           <button
             onClick={() => setCollapsed(!collapsed)}
-            className="text-xs text-slate-400 hover:text-slate-200 px-2 py-1 rounded bg-slate-900 border border-slate-800 cursor-pointer"
+            className="panel-btn"
+            aria-expanded={!collapsed}
           >
             {collapsed ? 'Expand Code' : 'Collapse'}
           </button>
           <button
             onClick={handleCopyCode}
-            className="inline-flex items-center gap-1 text-xs text-slate-300 hover:text-white px-2.5 py-1 rounded bg-slate-900 border border-slate-800 transition-colors cursor-pointer"
+            className="panel-btn"
           >
             {copied ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
             {copied ? 'Copied' : 'Copy C++'}
