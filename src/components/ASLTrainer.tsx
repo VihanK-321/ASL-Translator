@@ -682,8 +682,8 @@ export const ASLTrainer: React.FC<ASLTrainerProps> = ({
       {/* Top Header & Mode Tabs */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-100 pb-4">
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-2xl bg-amber-100 text-amber-700 flex items-center justify-center">
-            <Trophy className="w-5 h-5 text-amber-600" />
+          <div className="w-10 h-10 rounded-2xl bg-signal-100 text-signal-700 flex items-center justify-center">
+            <Trophy className="w-5 h-5 text-signal-600" />
           </div>
           <div>
             <h2 className="text-base font-bold text-slate-900">
@@ -711,8 +711,8 @@ export const ASLTrainer: React.FC<ASLTrainerProps> = ({
             onClick={() => setTrainerMode('timed')}
             className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-colors flex items-center gap-1.5 whitespace-nowrap cursor-pointer ${
               trainerMode === 'timed'
-                ? 'bg-amber-500 text-white shadow-xs'
-                : 'text-amber-700 hover:text-amber-900 hover:bg-amber-100/60'
+                ? 'bg-signal-500 text-white shadow-xs'
+                : 'text-signal-700 hover:text-signal-900 hover:bg-signal-100/60'
             }`}
           >
             <Timer className="w-3.5 h-3.5" />
@@ -742,8 +742,8 @@ export const ASLTrainer: React.FC<ASLTrainerProps> = ({
             onClick={() => setTrainerMode('analytics')}
             className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 whitespace-nowrap cursor-pointer ${
               trainerMode === 'analytics'
-                ? 'bg-indigo-600 text-white shadow-xs'
-                : 'text-indigo-700 hover:text-indigo-900 hover:bg-indigo-100/60'
+                ? 'bg-ink-600 text-white shadow-xs'
+                : 'text-ink-700 hover:text-ink-900 hover:bg-ink-100/60'
             }`}
           >
             <TrendingUp className="w-3.5 h-3.5" />
@@ -753,8 +753,8 @@ export const ASLTrainer: React.FC<ASLTrainerProps> = ({
             onClick={() => setTrainerMode('leaderboard')}
             className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 whitespace-nowrap cursor-pointer ${
               trainerMode === 'leaderboard'
-                ? 'bg-amber-500 text-white shadow-xs'
-                : 'text-amber-700 hover:text-amber-900 hover:bg-amber-100/60'
+                ? 'bg-signal-500 text-white shadow-xs'
+                : 'text-signal-700 hover:text-signal-900 hover:bg-signal-100/60'
             }`}
           >
             <Trophy className="w-3.5 h-3.5" />
@@ -788,7 +788,7 @@ export const ASLTrainer: React.FC<ASLTrainerProps> = ({
                     onClick={() => setSelectedCardLetter(char)}
                     className={`min-w-[34px] h-9 rounded-xl font-bold text-xs flex items-center justify-center transition-all cursor-pointer ${
                       isSelected
-                        ? 'bg-sky-600 text-white shadow-md scale-105 ring-2 ring-sky-300'
+                        ? 'bg-signal-600 text-white shadow-md scale-105 ring-2 ring-signal-300'
                         : isMastered
                         ? 'bg-emerald-50 text-emerald-700 border border-emerald-300 hover:bg-emerald-100'
                         : 'bg-slate-100 text-slate-700 hover:bg-slate-200 border border-slate-200'
@@ -827,16 +827,16 @@ export const ASLTrainer: React.FC<ASLTrainerProps> = ({
             {/* Right Instructions & Live Sensor Match Status */}
             <div className="md:col-span-8 flex flex-col justify-between space-y-4">
               {/* Technique Tip Card for currently selected letter */}
-              <div className="bg-white rounded-2xl border border-amber-200/90 p-4 shadow-xs space-y-3 bg-gradient-to-br from-amber-50/40 via-white to-orange-50/25">
-                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-amber-100/80 pb-2.5">
+              <div className="bg-white rounded-2xl border border-signal-200/90 p-4 shadow-xs space-y-3 bg-gradient-to-br from-signal-50/40 via-white to-signal-50/25">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-signal-100/80 pb-2.5">
                   <div className="flex items-center gap-2.5">
-                    <div className="w-8 h-8 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center shadow-xs">
-                      <Lightbulb className="w-4 h-4 text-amber-600" />
+                    <div className="w-8 h-8 rounded-xl bg-signal-100 text-signal-700 flex items-center justify-center shadow-xs">
+                      <Lightbulb className="w-4 h-4 text-signal-600" />
                     </div>
                     <div>
-                      <div className="text-xs font-black uppercase tracking-wider text-amber-800 flex items-center gap-1.5">
+                      <div className="text-xs font-black uppercase tracking-wider text-signal-800 flex items-center gap-1.5">
                         Technique Tip
-                        <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-200/70 text-amber-900 normal-case">
+                        <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-signal-200/70 text-signal-900 normal-case">
                           Letter "{selectedCardLetter}"
                         </span>
                       </div>
@@ -859,27 +859,27 @@ export const ASLTrainer: React.FC<ASLTrainerProps> = ({
                 </div>
 
                 {/* Hand Posture Brief Summary */}
-                <div className="p-2.5 bg-white/90 rounded-xl border border-amber-100/90 text-xs text-slate-800 leading-relaxed font-medium">
+                <div className="p-2.5 bg-white/90 rounded-xl border border-signal-100/90 text-xs text-slate-800 leading-relaxed font-medium">
                   {techniqueTip.posture}
                 </div>
 
                 {/* Step-by-Step Physical Finger Guidance */}
                 <div className="space-y-1.5">
                   <div className="text-[10px] font-bold text-slate-600 uppercase tracking-wider flex items-center gap-1.5">
-                    <span className="w-1.5 h-1.5 rounded-full bg-amber-500"></span>
+                    <span className="w-1.5 h-1.5 rounded-full bg-signal-500"></span>
                     <span>Physical Finger Placement:</span>
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                     {techniqueTip.steps.map((step, idx) => (
                       <div
                         key={idx}
-                        className="p-2.5 bg-amber-50/40 rounded-xl border border-amber-100/80 text-xs text-slate-700 flex flex-col justify-start"
+                        className="p-2.5 bg-signal-50/40 rounded-xl border border-signal-100/80 text-xs text-slate-700 flex flex-col justify-start"
                       >
                         <div className="flex items-center gap-1.5 mb-1">
-                          <span className="w-4 h-4 rounded-full bg-amber-500 text-white text-[10px] font-black flex items-center justify-center shrink-0">
+                          <span className="w-4 h-4 rounded-full bg-signal-500 text-white text-[10px] font-black flex items-center justify-center shrink-0">
                             {idx + 1}
                           </span>
-                          <span className="text-[10px] font-bold uppercase text-amber-800 tracking-wider">
+                          <span className="text-[10px] font-bold uppercase text-signal-800 tracking-wider">
                             Step {idx + 1}
                           </span>
                         </div>
@@ -916,11 +916,11 @@ export const ASLTrainer: React.FC<ASLTrainerProps> = ({
 
                 {/* Contrast / Common Pitfall Note */}
                 {techniqueTip.contrastTip && (
-                  <div className="flex items-start gap-2 p-2 bg-amber-100/60 rounded-xl border border-amber-200/70 text-xs text-amber-950">
-                    <Info className="w-4 h-4 text-amber-700 shrink-0 mt-0.5" />
+                  <div className="flex items-start gap-2 p-2 bg-signal-100/60 rounded-xl border border-signal-200/70 text-xs text-signal-950">
+                    <Info className="w-4 h-4 text-signal-700 shrink-0 mt-0.5" />
                     <div>
-                      <span className="font-bold text-amber-900">Technique Key: </span>
-                      <span className="text-amber-800 text-[11px] leading-relaxed">
+                      <span className="font-bold text-signal-900">Technique Key: </span>
+                      <span className="text-signal-800 text-[11px] leading-relaxed">
                         {techniqueTip.contrastTip}
                       </span>
                     </div>
@@ -931,7 +931,7 @@ export const ASLTrainer: React.FC<ASLTrainerProps> = ({
               {/* Hardware Condition & Live Sensor Match Status */}
               <div className="bg-white p-3 rounded-2xl border border-slate-200 text-xs text-slate-700 space-y-1.5">
                 <div className="font-semibold text-slate-900">Arduino Hardware Rule:</div>
-                <div className="font-mono text-[11px] text-sky-800 bg-sky-50 p-2 rounded-xl border border-sky-100">
+                <div className="font-mono text-[11px] text-signal-800 bg-signal-50 p-2 rounded-xl border border-signal-100">
                   {activeRule?.conditionCode || 'Custom rule configuration'}
                 </div>
               </div>
@@ -944,7 +944,7 @@ export const ASLTrainer: React.FC<ASLTrainerProps> = ({
                   </div>
                   <div className="text-sm font-bold text-slate-900 flex items-center gap-2 mt-0.5">
                     {currentDetectedLetter ? (
-                      <span className="text-sky-600">
+                      <span className="text-signal-600">
                         Detecting: "{currentDetectedLetter.toUpperCase()}"
                       </span>
                     ) : (
@@ -976,7 +976,7 @@ export const ASLTrainer: React.FC<ASLTrainerProps> = ({
         <div className="space-y-5">
           {!timedGameActive ? (
             <div className="p-8 text-center bg-radial from-slate-50 to-slate-100 rounded-3xl border border-slate-200 space-y-6">
-              <div className="w-16 h-16 rounded-3xl bg-amber-500 text-white flex items-center justify-center mx-auto shadow-md">
+              <div className="w-16 h-16 rounded-3xl bg-signal-500 text-white flex items-center justify-center mx-auto shadow-md">
                 <Timer className="w-8 h-8" />
               </div>
 
@@ -997,7 +997,7 @@ export const ASLTrainer: React.FC<ASLTrainerProps> = ({
                   onClick={() => setTimedGameType('sprint')}
                   className={`px-3.5 py-2 rounded-2xl text-xs font-bold border transition-all cursor-pointer ${
                     timedGameType === 'sprint'
-                      ? 'bg-amber-500 text-white border-amber-600 shadow-xs'
+                      ? 'bg-signal-500 text-white border-signal-600 shadow-xs'
                       : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
                   }`}
                 >
@@ -1017,7 +1017,7 @@ export const ASLTrainer: React.FC<ASLTrainerProps> = ({
                   onClick={() => setTimedGameType('endless')}
                   className={`px-3.5 py-2 rounded-2xl text-xs font-bold border transition-all cursor-pointer ${
                     timedGameType === 'endless'
-                      ? 'bg-sky-600 text-white border-sky-700 shadow-xs'
+                      ? 'bg-signal-600 text-white border-signal-700 shadow-xs'
                       : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
                   }`}
                 >
@@ -1029,22 +1029,22 @@ export const ASLTrainer: React.FC<ASLTrainerProps> = ({
               <div className="grid grid-cols-3 max-w-md mx-auto gap-4 py-2">
                 <div className="p-3 bg-white rounded-2xl border border-slate-200 text-center shadow-2xs">
                   <div className="text-[10px] uppercase font-bold text-slate-400">High Score</div>
-                  <div className="text-xl font-black text-amber-600 flex items-center justify-center gap-1 mt-0.5">
-                    <Trophy className="w-4 h-4 text-amber-500" />
+                  <div className="text-xl font-black text-signal-600 flex items-center justify-center gap-1 mt-0.5">
+                    <Trophy className="w-4 h-4 text-signal-500" />
                     {timedHighScore}
                   </div>
                 </div>
                 <div className="p-3 bg-white rounded-2xl border border-slate-200 text-center shadow-2xs">
                   <div className="text-[10px] uppercase font-bold text-slate-400">Best Streak</div>
                   <div className="text-xl font-black text-slate-800 flex items-center justify-center gap-1 mt-0.5">
-                    <Flame className="w-4 h-4 text-orange-500" />
+                    <Flame className="w-4 h-4 text-signal-500" />
                     {timedBestStreak}
                   </div>
                 </div>
                 <div className="p-3 bg-white rounded-2xl border border-slate-200 text-center shadow-2xs">
                   <div className="text-[10px] uppercase font-bold text-slate-400">Time / Letter</div>
-                  <div className="text-xl font-black text-sky-600 flex items-center justify-center gap-1 mt-0.5">
-                    <Clock className="w-4 h-4 text-sky-500" />
+                  <div className="text-xl font-black text-signal-600 flex items-center justify-center gap-1 mt-0.5">
+                    <Clock className="w-4 h-4 text-signal-500" />
                     5.0s
                   </div>
                 </div>
@@ -1052,13 +1052,13 @@ export const ASLTrainer: React.FC<ASLTrainerProps> = ({
 
               {/* Recent Results Recap if game was just finished */}
               {timedGameOver && (
-                <div className="max-w-md mx-auto p-4 bg-white rounded-2xl border border-amber-200 shadow-xs text-left space-y-3">
+                <div className="max-w-md mx-auto p-4 bg-white rounded-2xl border border-signal-200 shadow-xs text-left space-y-3">
                   <div className="flex items-center justify-between border-b border-slate-100 pb-2">
                     <span className="font-bold text-slate-900 text-sm flex items-center gap-1.5">
-                      <Medal className="w-4 h-4 text-amber-500" />
+                      <Medal className="w-4 h-4 text-signal-500" />
                       Round Summary
                     </span>
-                    <span className="text-xs font-black text-amber-600">
+                    <span className="text-xs font-black text-signal-600">
                       Final Score: {timedScore} pts
                     </span>
                   </div>
@@ -1102,7 +1102,7 @@ export const ASLTrainer: React.FC<ASLTrainerProps> = ({
               <div className="pt-2">
                 <button
                   onClick={() => startTimedGame()}
-                  className="px-8 py-3.5 rounded-2xl font-bold text-sm bg-linear-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white shadow-lg shadow-amber-500/20 transition-all cursor-pointer inline-flex items-center gap-2 transform active:scale-95"
+                  className="px-8 py-3.5 rounded-2xl font-bold text-sm bg-linear-to-r from-signal-500 to-signal-500 hover:from-signal-600 hover:to-signal-600 text-white shadow-lg shadow-signal-500/20 transition-all cursor-pointer inline-flex items-center gap-2 transform active:scale-95"
                 >
                   <Play className="w-4 h-4 fill-white" />
                   {timedGameOver ? 'Play Challenge Again' : 'Start 5-Second Timed Challenge'}
@@ -1130,12 +1130,12 @@ export const ASLTrainer: React.FC<ASLTrainerProps> = ({
               {/* Top HUD with Score, Streak, Mode, Timer */}
               <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 pb-4 relative z-10">
                 <div className="flex items-center gap-3">
-                  <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-500/20 text-amber-300 border border-amber-500/30 text-xs font-bold">
-                    <Flame className="w-4 h-4 text-amber-400" />
+                  <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-signal-500/20 text-signal-300 border border-signal-500/30 text-xs font-bold">
+                    <Flame className="w-4 h-4 text-signal-400" />
                     Streak: {timedStreak}
                   </div>
                   <div className="text-xs font-bold text-slate-300">
-                    Score: <span className="text-amber-400 font-mono text-sm">{timedScore}</span>
+                    Score: <span className="text-signal-400 font-mono text-sm">{timedScore}</span>
                   </div>
                   {timedGameType === 'survival' && (
                     <div className="flex items-center gap-1 text-xs pl-2 border-l border-slate-800">
@@ -1199,7 +1199,7 @@ export const ASLTrainer: React.FC<ASLTrainerProps> = ({
                         timedMsLeft <= 1500
                           ? 'text-rose-400 animate-bounce'
                           : timedMsLeft <= 3000
-                          ? 'text-amber-400'
+                          ? 'text-signal-400'
                           : 'text-emerald-400'
                       }`}
                     />
@@ -1212,7 +1212,7 @@ export const ASLTrainer: React.FC<ASLTrainerProps> = ({
                       timedMsLeft <= 1500
                         ? 'text-rose-400 animate-pulse'
                         : timedMsLeft <= 3000
-                        ? 'text-amber-300'
+                        ? 'text-signal-300'
                         : 'text-emerald-400'
                     }`}
                   >
@@ -1232,7 +1232,7 @@ export const ASLTrainer: React.FC<ASLTrainerProps> = ({
                       timedMsLeft <= 1500
                         ? 'bg-rose-500 shadow-md shadow-rose-500/50'
                         : timedMsLeft <= 3000
-                        ? 'bg-amber-400 shadow-md shadow-amber-400/50'
+                        ? 'bg-signal-400 shadow-md shadow-signal-400/50'
                         : 'bg-emerald-500 shadow-md shadow-emerald-500/50'
                     }`}
                     style={{ width: `${timedProgressPercent}%` }}
@@ -1275,7 +1275,7 @@ export const ASLTrainer: React.FC<ASLTrainerProps> = ({
                         ? 'animate-shake-red border-rose-500 text-rose-400 ring-4 ring-rose-500/60 shadow-[0_0_50px_rgba(239,68,68,0.7)] bg-rose-950/40'
                         : timedMsLeft <= 1500
                         ? 'border-rose-500 text-rose-300 animate-pulse'
-                        : 'border-amber-400 text-amber-300 shadow-amber-400/20'
+                        : 'border-signal-400 text-signal-300 shadow-signal-400/20'
                     }`}
                   >
                     {timedTargetLetter}
@@ -1290,7 +1290,7 @@ export const ASLTrainer: React.FC<ASLTrainerProps> = ({
                       className={`px-2.5 py-1 rounded-xl font-bold flex items-center gap-1.5 ${
                         currentDetectedLetter.toUpperCase() === timedTargetLetter.toUpperCase()
                           ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/40'
-                          : 'bg-sky-500/20 text-sky-400 border border-sky-500/40'
+                          : 'bg-signal-500/20 text-signal-400 border border-signal-500/40'
                       }`}
                     >
                       "{currentDetectedLetter.toUpperCase()}"
@@ -1309,7 +1309,7 @@ export const ASLTrainer: React.FC<ASLTrainerProps> = ({
                   className="mt-3 px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold transition-all border border-slate-700 cursor-pointer flex items-center gap-1.5 active:scale-95 shadow-xs"
                   title="Simulate with Glove: inject the calibrated flex sensor resistance for this letter immediately"
                 >
-                  <Zap className="w-3.5 h-3.5 text-amber-400" />
+                  <Zap className="w-3.5 h-3.5 text-signal-400" />
                   <span>Auto-Simulate Pose with Glove</span>
                 </button>
 
@@ -1320,7 +1320,7 @@ export const ASLTrainer: React.FC<ASLTrainerProps> = ({
                       <ASLHandShapeGraphic letter={timedTargetLetter} size={56} />
                     </div>
                     <div className="flex-1">
-                      <div className="font-bold text-amber-300 text-[11px] uppercase tracking-wider flex items-center justify-between">
+                      <div className="font-bold text-signal-300 text-[11px] uppercase tracking-wider flex items-center justify-between">
                         <span>Technique Hint • Letter "{timedTargetLetter}"</span>
                         <span className="text-[10px] text-slate-400 normal-case">
                           {getTechniqueTip(timedTargetLetter).palmOrientation}
@@ -1345,7 +1345,7 @@ export const ASLTrainer: React.FC<ASLTrainerProps> = ({
         <div className="space-y-5">
           {!speedGameActive ? (
             <div className="p-8 text-center bg-radial from-slate-50 to-slate-100 rounded-3xl border border-slate-200 space-y-4">
-              <div className="w-16 h-16 rounded-3xl bg-amber-100 text-amber-600 flex items-center justify-center mx-auto shadow-xs">
+              <div className="w-16 h-16 rounded-3xl bg-signal-100 text-signal-600 flex items-center justify-center mx-auto shadow-xs">
                 <Zap className="w-8 h-8" />
               </div>
               <div>
@@ -1365,13 +1365,13 @@ export const ASLTrainer: React.FC<ASLTrainerProps> = ({
                 </div>
                 <div className="text-center">
                   <div className="text-xs text-slate-400 font-medium">High Score</div>
-                  <div className="text-xl font-black text-amber-600">{speedScore}</div>
+                  <div className="text-xl font-black text-signal-600">{speedScore}</div>
                 </div>
               </div>
 
               <button
                 onClick={startSpeedGame}
-                className="px-6 py-3 rounded-2xl font-bold text-sm bg-amber-500 hover:bg-amber-600 text-white shadow-md transition-all cursor-pointer inline-flex items-center gap-2"
+                className="px-6 py-3 rounded-2xl font-bold text-sm bg-signal-500 hover:bg-signal-600 text-white shadow-md transition-all cursor-pointer inline-flex items-center gap-2"
               >
                 <Zap className="w-4 h-4" />
                 Start Challenge
@@ -1382,15 +1382,15 @@ export const ASLTrainer: React.FC<ASLTrainerProps> = ({
               {/* Top HUD */}
               <div className="flex items-center justify-between border-b border-slate-800 pb-3">
                 <div className="flex items-center gap-4">
-                  <div className="flex items-center gap-1.5 text-amber-400 font-bold text-sm">
-                    <Flame className="w-4 h-4 text-amber-500" />
+                  <div className="flex items-center gap-1.5 text-signal-400 font-bold text-sm">
+                    <Flame className="w-4 h-4 text-signal-500" />
                     Streak: {speedStreak}
                   </div>
                   <div className="text-xs text-slate-400">Score: {speedScore}</div>
                 </div>
 
                 <div className="flex items-center gap-3">
-                  <div className="text-xs font-mono font-bold text-sky-400 px-3 py-1 bg-slate-800 rounded-xl">
+                  <div className="text-xs font-mono font-bold text-signal-400 px-3 py-1 bg-slate-800 rounded-xl">
                     ⏱ {timeLeft}s remaining
                   </div>
                   <button
@@ -1413,7 +1413,7 @@ export const ASLTrainer: React.FC<ASLTrainerProps> = ({
                       ? 'border-emerald-500 text-emerald-400 scale-110'
                       : speedRoundFeedback === 'miss'
                       ? 'border-rose-500 text-rose-400'
-                      : 'border-amber-400 text-amber-300 animate-pulse'
+                      : 'border-signal-400 text-signal-300 animate-pulse'
                   }`}
                 >
                   {speedTargetLetter}
@@ -1424,7 +1424,7 @@ export const ASLTrainer: React.FC<ASLTrainerProps> = ({
                   {currentDetectedLetter ? (
                     <span>
                       Currently detecting:{' '}
-                      <strong className="text-sky-400">
+                      <strong className="text-signal-400">
                         "{currentDetectedLetter.toUpperCase()}"
                       </strong>
                     </span>
@@ -1435,9 +1435,9 @@ export const ASLTrainer: React.FC<ASLTrainerProps> = ({
 
                 {/* Compact Technique Tip for Active Speed Target */}
                 <div className="mt-4 max-w-md w-full p-3 rounded-2xl bg-slate-800/90 border border-slate-700 text-xs text-left flex items-start gap-2.5 shadow-inner">
-                  <Lightbulb className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
+                  <Lightbulb className="w-4 h-4 text-signal-400 shrink-0 mt-0.5" />
                   <div>
-                    <div className="font-bold text-amber-300 text-[11px] uppercase tracking-wider flex items-center gap-1.5">
+                    <div className="font-bold text-signal-300 text-[11px] uppercase tracking-wider flex items-center gap-1.5">
                       Technique Tip • Letter {speedTargetLetter}: {getTechniqueTip(speedTargetLetter).title}
                     </div>
                     <div className="text-[11px] text-slate-300 mt-0.5 leading-snug">
@@ -1459,7 +1459,7 @@ export const ASLTrainer: React.FC<ASLTrainerProps> = ({
           <div className="p-6 bg-slate-50 rounded-3xl border border-slate-200 space-y-4">
             <div className="flex items-center justify-between">
               <div>
-                <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-sky-100 text-sky-800 uppercase">
+                <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-signal-100 text-signal-800 uppercase">
                   {currentChallenge.level} Challenge
                 </span>
                 <h3 className="text-base font-bold text-slate-900 mt-1">
@@ -1483,7 +1483,7 @@ export const ASLTrainer: React.FC<ASLTrainerProps> = ({
                       isCompleted
                         ? 'bg-emerald-500 text-white shadow-emerald-200'
                         : isTarget
-                        ? 'bg-sky-600 text-white ring-4 ring-sky-200 scale-105 animate-pulse'
+                        ? 'bg-signal-600 text-white ring-4 ring-signal-200 scale-105 animate-pulse'
                         : 'bg-white text-slate-400 border border-slate-200'
                     }`}
                   >
@@ -1501,13 +1501,13 @@ export const ASLTrainer: React.FC<ASLTrainerProps> = ({
               const targetChar = currentChallenge.word[charInWordIndex] || 'A';
               const charTip = getTechniqueTip(targetChar);
               return (
-                <div className="p-3 bg-amber-50/80 rounded-2xl border border-amber-200/80 text-xs text-amber-950 flex items-start gap-2.5 max-w-lg mx-auto shadow-2xs">
-                  <Lightbulb className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+                <div className="p-3 bg-signal-50/80 rounded-2xl border border-signal-200/80 text-xs text-signal-950 flex items-start gap-2.5 max-w-lg mx-auto shadow-2xs">
+                  <Lightbulb className="w-4 h-4 text-signal-600 shrink-0 mt-0.5" />
                   <div>
-                    <div className="font-bold text-amber-950 text-[11px] uppercase tracking-wider flex items-center gap-1.5">
+                    <div className="font-bold text-signal-950 text-[11px] uppercase tracking-wider flex items-center gap-1.5">
                       Technique Tip • Letter '{targetChar}': {charTip.title}
                     </div>
-                    <div className="text-[11px] text-amber-900/90 mt-0.5 leading-snug">
+                    <div className="text-[11px] text-signal-900/90 mt-0.5 leading-snug">
                       {charTip.posture}
                     </div>
                   </div>
@@ -1518,7 +1518,7 @@ export const ASLTrainer: React.FC<ASLTrainerProps> = ({
             {/* Instructions */}
             <div className="text-center text-xs text-slate-600">
               Target next sign:{' '}
-              <strong className="text-sky-600 text-sm">
+              <strong className="text-signal-600 text-sm">
                 "{currentChallenge.word[charInWordIndex]}"
               </strong>
               . Sign it on your glove or adjust the simulator sliders!

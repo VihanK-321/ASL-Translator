@@ -54,7 +54,7 @@ export const SignalStage: React.FC<Props> = ({
   const letter = (holdingLetter ?? detectedLetter)?.toUpperCase() ?? null;
 
   return (
-    <section className="stage-band text-white">
+    <section className="stage-band stage-live text-white">
       <div className="max-w-[1240px] mx-auto px-4 sm:px-6 py-6 grid gap-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] items-stretch">
         <div className="min-w-0">{hand}</div>
 
@@ -81,8 +81,13 @@ export const SignalStage: React.FC<Props> = ({
                     />
                   )}
                 </svg>
+                {/* Glow burst each time a letter counts */}
+                {tokens.length > 0 && <span key={`glow-${tokens.length}`} className="match-glow" aria-hidden="true" />}
                 <div className="absolute inset-0 flex flex-col items-center justify-center">
-                  <span className="font-display text-7xl sm:text-8xl font-bold leading-none">
+                  <span
+                    key={`${letter}-${tokens.length}`}
+                    className="letter-pop font-display text-7xl sm:text-8xl font-bold leading-none"
+                  >
                     {letter ?? '·'}
                   </span>
                 </div>
@@ -136,7 +141,9 @@ export const SignalStage: React.FC<Props> = ({
                 <>
                   {sentence.length > shown.length && <span className="text-white/30">…</span>}
                   <span className="text-white/85">{shown.slice(0, -1)}</span>
-                  <span className="text-[#ff5b2e]">{shown.slice(-1)}</span>
+                  <span key={tokens.length} className="caption-new text-[#ff5b2e]">
+                    {shown.slice(-1)}
+                  </span>
                 </>
               ) : (
                 <span className="text-white/30">Your words appear here</span>

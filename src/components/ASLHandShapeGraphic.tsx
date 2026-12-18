@@ -388,7 +388,7 @@ export const ASLHandShapeGraphic: React.FC<ASLHandShapeProps> = ({
       default:
         return (
           <div
-            className="flex items-center justify-center font-bold text-sky-700 bg-sky-50 rounded-2xl border-2 border-sky-300"
+            className="flex items-center justify-center font-bold text-signal-700 bg-signal-50 rounded-2xl border-2 border-signal-300"
             style={{ width: size, height: size }}
           >
             <span className="text-4xl uppercase tracking-wider">{letter}</span>

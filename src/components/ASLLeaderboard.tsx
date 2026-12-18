@@ -225,7 +225,7 @@ export const ASLLeaderboard: React.FC<ASLLeaderboardProps> = ({
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-100 pb-4">
         <div className="flex items-center gap-3">
-          <div className="w-12 h-12 rounded-2xl bg-amber-500 text-white flex items-center justify-center shadow-md shadow-amber-500/20">
+          <div className="w-12 h-12 rounded-2xl bg-signal-500 text-white flex items-center justify-center shadow-md shadow-signal-500/20">
             <Trophy className="w-6 h-6" />
           </div>
           <div>
@@ -233,7 +233,7 @@ export const ASLLeaderboard: React.FC<ASLLeaderboardProps> = ({
               <h3 className="text-lg font-black text-slate-900 tracking-tight">
                 ASL Learning Studio Leaderboard
               </h3>
-              <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800 border border-amber-200">
+              <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-signal-100 text-signal-800 border border-signal-200">
                 Hall of Fame
               </span>
             </div>
@@ -247,7 +247,7 @@ export const ASLLeaderboard: React.FC<ASLLeaderboardProps> = ({
         {currentScore > 0 && !submittedCurrent && (
           <button
             onClick={handleSubmitScore}
-            className="px-4 py-2 bg-linear-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white font-bold text-xs rounded-xl shadow-md transition-all flex items-center gap-2 cursor-pointer"
+            className="px-4 py-2 bg-linear-to-r from-signal-500 to-signal-500 hover:from-signal-600 hover:to-signal-600 text-white font-bold text-xs rounded-xl shadow-md transition-all flex items-center gap-2 cursor-pointer"
           >
             <Sparkles className="w-4 h-4" />
             <span>Submit Your {currentScore} pts to Leaderboard</span>
@@ -272,7 +272,7 @@ export const ASLLeaderboard: React.FC<ASLLeaderboardProps> = ({
             onClick={() => setSelectedFilter('sprint')}
             className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
               selectedFilter === 'sprint'
-                ? 'bg-amber-500 text-white shadow-xs'
+                ? 'bg-signal-500 text-white shadow-xs'
                 : 'text-slate-600 hover:text-slate-900'
             }`}
           >
@@ -292,7 +292,7 @@ export const ASLLeaderboard: React.FC<ASLLeaderboardProps> = ({
             onClick={() => setSelectedFilter('speed')}
             className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
               selectedFilter === 'speed'
-                ? 'bg-sky-600 text-white shadow-xs'
+                ? 'bg-signal-600 text-white shadow-xs'
                 : 'text-slate-600 hover:text-slate-900'
             }`}
           >
@@ -307,7 +307,7 @@ export const ASLLeaderboard: React.FC<ASLLeaderboardProps> = ({
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Search signers..."
-            className="w-full pl-9 pr-3 py-1.5 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-amber-400"
+            className="w-full pl-9 pr-3 py-1.5 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-signal-400"
           />
         </div>
       </div>
@@ -316,9 +316,9 @@ export const ASLLeaderboard: React.FC<ASLLeaderboardProps> = ({
       <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
         {filteredEntries.slice(0, 3).map((podium, index) => {
           const medals = [
-            { border: 'border-amber-300', bg: 'bg-radial from-amber-50 to-amber-100/60', text: 'text-amber-600', badge: '🥇 1st Place' },
+            { border: 'border-signal-300', bg: 'bg-radial from-signal-50 to-signal-100/60', text: 'text-signal-600', badge: '🥇 1st Place' },
             { border: 'border-slate-300', bg: 'bg-radial from-slate-50 to-slate-100/60', text: 'text-slate-600', badge: '🥈 2nd Place' },
-            { border: 'border-orange-300', bg: 'bg-radial from-orange-50 to-orange-100/60', text: 'text-orange-600', badge: '🥉 3rd Place' },
+            { border: 'border-signal-300', bg: 'bg-radial from-signal-50 to-signal-100/60', text: 'text-signal-600', badge: '🥉 3rd Place' },
           ];
           const style = medals[index] || medals[0];
 
@@ -390,11 +390,11 @@ export const ASLLeaderboard: React.FC<ASLLeaderboardProps> = ({
                 <span
                   className={`w-7 h-7 rounded-xl font-black text-xs flex items-center justify-center shrink-0 ${
                     idx === 0
-                      ? 'bg-amber-100 text-amber-800 border border-amber-300'
+                      ? 'bg-signal-100 text-signal-800 border border-signal-300'
                       : idx === 1
                       ? 'bg-slate-200 text-slate-800'
                       : idx === 2
-                      ? 'bg-orange-100 text-orange-800 border border-orange-300'
+                      ? 'bg-signal-100 text-signal-800 border border-signal-300'
                       : 'bg-white text-slate-600 border border-slate-200'
                   }`}
                 >
@@ -418,7 +418,7 @@ export const ASLLeaderboard: React.FC<ASLLeaderboardProps> = ({
 
               <div className="flex items-center gap-8 text-right font-medium">
                 <div className="w-12 text-slate-700 flex items-center justify-end gap-1">
-                  <Flame className="w-3.5 h-3.5 text-orange-500" />
+                  <Flame className="w-3.5 h-3.5 text-signal-500" />
                   <strong>{entry.bestStreak}</strong>
                 </div>
 
@@ -428,11 +428,11 @@ export const ASLLeaderboard: React.FC<ASLLeaderboardProps> = ({
                 </div>
 
                 <div className="w-14 text-slate-700 flex items-center justify-end gap-1 font-mono text-[11px]">
-                  <Clock className="w-3.5 h-3.5 text-sky-600" />
+                  <Clock className="w-3.5 h-3.5 text-signal-600" />
                   {entry.avgReactionTime}s
                 </div>
 
-                <div className="w-16 font-black text-sm text-amber-600 text-right">
+                <div className="w-16 font-black text-sm text-signal-600 text-right">
                   {entry.score}
                 </div>
               </div>

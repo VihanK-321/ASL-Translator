@@ -396,7 +396,7 @@ export const SensorCalibrationStudio: React.FC<SensorCalibrationStudioProps> = (
       {/* Header with Cross-Device Sync Badge */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-100 pb-4">
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-2xl bg-indigo-100 text-indigo-700 flex items-center justify-center">
+          <div className="w-10 h-10 rounded-2xl bg-ink-100 text-ink-700 flex items-center justify-center">
             <Sliders className="w-5 h-5" />
           </div>
           <div>
@@ -404,7 +404,7 @@ export const SensorCalibrationStudio: React.FC<SensorCalibrationStudioProps> = (
               <h2 className="text-base font-bold text-slate-900">
                 Sensor Calibration &amp; Gesture Studio
               </h2>
-              {user && (
+              {user && !user.isLocalMode && (
                 <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">
                   <Cloud className="w-3 h-3 text-emerald-600" />
                   Cloud Sync Active ({user.displayName || 'Google User'})
@@ -431,17 +431,17 @@ export const SensorCalibrationStudio: React.FC<SensorCalibrationStudioProps> = (
       {/* ========================================================================= */}
       {/* SECTION 1: RECORD CUSTOM GESTURE (FEATURE PROMINENTLY POSITIONED) */}
       {/* ========================================================================= */}
-      <div className="bg-linear-to-br from-indigo-900 via-slate-900 to-sky-950 text-white rounded-3xl p-5 sm:p-6 shadow-md border border-indigo-800/60 space-y-6">
+      <div className="bg-linear-to-br from-ink-900 via-slate-900 to-signal-950 text-white rounded-3xl p-5 sm:p-6 shadow-md border border-ink-800/60 space-y-6">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
             <div className="flex items-center gap-2">
-              <div className="w-8 h-8 rounded-xl bg-sky-500/20 text-sky-400 flex items-center justify-center border border-sky-500/30">
-                <Sparkles className="w-4 h-4 text-sky-300 animate-pulse" />
+              <div className="w-8 h-8 rounded-xl bg-signal-500/20 text-signal-400 flex items-center justify-center border border-signal-500/30">
+                <Sparkles className="w-4 h-4 text-signal-300 animate-pulse" />
               </div>
               <h3 className="text-base font-bold text-white tracking-tight">
                 Record Custom Glove Gesture
               </h3>
-              <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-sky-500/20 text-sky-300 border border-sky-400/30">
+              <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-signal-500/20 text-signal-300 border border-signal-400/30">
                 ASL_RULES Dictionary
               </span>
             </div>
@@ -456,14 +456,14 @@ export const SensorCalibrationStudio: React.FC<SensorCalibrationStudioProps> = (
               onClick={handleInstantCapture}
               className="px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-800 hover:bg-slate-700 text-slate-100 border border-slate-700 transition-colors flex items-center gap-1.5 cursor-pointer shadow-xs"
             >
-              <Hand className="w-4 h-4 text-sky-400" />
+              <Hand className="w-4 h-4 text-signal-400" />
               <span>Snapshot Current Pose</span>
             </button>
 
             <button
               onClick={handleTimedRecord}
               disabled={isRecording}
-              className="px-4 py-2 rounded-xl text-xs font-bold bg-sky-600 hover:bg-sky-500 text-white transition-all flex items-center gap-2 cursor-pointer shadow-md disabled:opacity-50"
+              className="px-4 py-2 rounded-xl text-xs font-bold bg-signal-600 hover:bg-signal-500 text-white transition-all flex items-center gap-2 cursor-pointer shadow-md disabled:opacity-50"
             >
               <Radio className={`w-4 h-4 ${isRecording ? 'animate-ping' : ''}`} />
               <span>
@@ -485,18 +485,18 @@ export const SensorCalibrationStudio: React.FC<SensorCalibrationStudioProps> = (
               <div key={k} className="p-2.5 rounded-xl bg-slate-900/90 border border-slate-800 text-center space-y-1">
                 <div className="flex items-center justify-between text-[11px]">
                   <span className="font-bold text-slate-300">{f.name}</span>
-                  <span className="font-mono text-sky-400 font-semibold">{f.pin}</span>
+                  <span className="font-mono text-signal-400 font-semibold">{f.pin}</span>
                 </div>
                 <div className="text-xl font-black font-mono text-white">{liveVal}</div>
                 {capturedVal !== null && (
-                  <div className="text-[10px] text-sky-300 font-mono">
+                  <div className="text-[10px] text-signal-300 font-mono">
                     Target: <strong>{capturedVal}</strong>
                   </div>
                 )}
                 <div
                   className={`text-[9px] font-bold px-1.5 py-0.5 rounded-md ${
                     isFlexed
-                      ? 'bg-amber-500/20 text-amber-300 border border-amber-500/30'
+                      ? 'bg-signal-500/20 text-signal-300 border border-signal-500/30'
                       : 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'
                   }`}
                 >
@@ -509,9 +509,9 @@ export const SensorCalibrationStudio: React.FC<SensorCalibrationStudioProps> = (
 
         {/* Recording Config & Match Testing */}
         {capturedSnapshot ? (
-          <div className="bg-slate-950/80 rounded-2xl p-4 border border-indigo-500/40 space-y-4">
+          <div className="bg-slate-950/80 rounded-2xl p-4 border border-ink-500/40 space-y-4">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-800 pb-3">
-              <div className="flex items-center gap-2 text-xs font-bold text-sky-400">
+              <div className="flex items-center gap-2 text-xs font-bold text-signal-400">
                 <CheckCircle2 className="w-4 h-4 text-emerald-400" />
                 <span>Pose Captured! Configure Your ASL_RULES Dictionary Entry:</span>
               </div>
@@ -540,7 +540,7 @@ export const SensorCalibrationStudio: React.FC<SensorCalibrationStudioProps> = (
                   value={gestureToken}
                   onChange={(e) => setGestureToken(e.target.value.toUpperCase())}
                   placeholder="e.g. ILY, CH, OK, HELLO"
-                  className="w-full px-3 py-2 bg-slate-900 border border-slate-700 rounded-xl text-xs font-bold font-mono text-sky-400 focus:outline-hidden focus:border-sky-500"
+                  className="w-full px-3 py-2 bg-slate-900 border border-slate-700 rounded-xl text-xs font-bold font-mono text-signal-400 focus:outline-hidden focus:border-signal-500"
                 />
               </div>
 
@@ -553,7 +553,7 @@ export const SensorCalibrationStudio: React.FC<SensorCalibrationStudioProps> = (
                   value={gestureTitle}
                   onChange={(e) => setGestureTitle(e.target.value)}
                   placeholder="e.g. I Love You Sign"
-                  className="w-full px-3 py-2 bg-slate-900 border border-slate-700 rounded-xl text-xs text-white focus:outline-hidden focus:border-sky-500"
+                  className="w-full px-3 py-2 bg-slate-900 border border-slate-700 rounded-xl text-xs text-white focus:outline-hidden focus:border-signal-500"
                 />
               </div>
 
@@ -566,7 +566,7 @@ export const SensorCalibrationStudio: React.FC<SensorCalibrationStudioProps> = (
                   value={gestureDescription}
                   onChange={(e) => setGestureDescription(e.target.value)}
                   placeholder="e.g. Thumb & pinky wide, index straight"
-                  className="w-full px-3 py-2 bg-slate-900 border border-slate-700 rounded-xl text-xs text-white focus:outline-hidden focus:border-sky-500"
+                  className="w-full px-3 py-2 bg-slate-900 border border-slate-700 rounded-xl text-xs text-white focus:outline-hidden focus:border-signal-500"
                 />
               </div>
             </div>
@@ -579,7 +579,7 @@ export const SensorCalibrationStudio: React.FC<SensorCalibrationStudioProps> = (
                   className={`font-bold font-mono px-2 py-0.5 rounded-full text-[10px] ${
                     liveMatchStatus.matches
                       ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40'
-                      : 'bg-amber-500/20 text-amber-300 border border-amber-500/40'
+                      : 'bg-signal-500/20 text-signal-300 border border-signal-500/40'
                   }`}
                 >
                   {liveMatchStatus.matches
@@ -591,7 +591,7 @@ export const SensorCalibrationStudio: React.FC<SensorCalibrationStudioProps> = (
               <div className="w-full bg-slate-800 rounded-full h-2 overflow-hidden">
                 <div
                   className={`h-full transition-all duration-300 ${
-                    liveMatchStatus.matches ? 'bg-emerald-400' : 'bg-amber-400'
+                    liveMatchStatus.matches ? 'bg-emerald-400' : 'bg-signal-400'
                   }`}
                   style={{ width: `${liveMatchStatus.matchPercent}%` }}
                 />
@@ -618,7 +618,7 @@ export const SensorCalibrationStudio: React.FC<SensorCalibrationStudioProps> = (
               <span className="text-[10px] font-semibold text-slate-400 uppercase tracking-wider">
                 Generated Arduino Condition Code:
               </span>
-              <pre className="p-2.5 bg-slate-950 rounded-xl text-[11px] font-mono text-sky-300 border border-slate-800 overflow-x-auto">
+              <pre className="p-2.5 bg-slate-950 rounded-xl text-[11px] font-mono text-signal-300 border border-slate-800 overflow-x-auto">
                 if ({generateConditionCode(capturedSnapshot, tolerance)}) {'{'}
                 {'\n'}  Serial.println("{gestureToken.trim().toLowerCase()}");{'\n'}{'}'}
               </pre>
@@ -667,12 +667,12 @@ export const SensorCalibrationStudio: React.FC<SensorCalibrationStudioProps> = (
       <div className="space-y-4">
         <div className="flex items-center justify-between border-b border-slate-100 pb-3">
           <div className="flex items-center gap-2">
-            <Layers className="w-4 h-4 text-indigo-600" />
+            <Layers className="w-4 h-4 text-ink-600" />
             <h3 className="text-sm font-bold text-slate-900">
               Your Custom ASL Gestures ({customRulesList.length})
             </h3>
             {customRulesList.length > 0 && (
-              <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-100 text-indigo-800">
+              <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-ink-100 text-ink-800">
                 Active in Translator &amp; 3D Model
               </span>
             )}
@@ -702,11 +702,11 @@ export const SensorCalibrationStudio: React.FC<SensorCalibrationStudioProps> = (
               return (
                 <div
                   key={rule.letter}
-                  className="p-4 rounded-2xl bg-slate-50 border border-slate-200 hover:border-indigo-300 transition-all space-y-3 shadow-2xs"
+                  className="p-4 rounded-2xl bg-slate-50 border border-slate-200 hover:border-ink-300 transition-all space-y-3 shadow-2xs"
                 >
                   <div className="flex items-start justify-between">
                     <div>
-                      <span className="px-2.5 py-1 rounded-lg text-xs font-black font-mono bg-indigo-600 text-white uppercase">
+                      <span className="px-2.5 py-1 rounded-lg text-xs font-black font-mono bg-ink-600 text-white uppercase">
                         {rule.letter}
                       </span>
                       <h4 className="text-xs font-bold text-slate-900 mt-1.5">
@@ -741,9 +741,9 @@ export const SensorCalibrationStudio: React.FC<SensorCalibrationStudioProps> = (
 
                   <button
                     onClick={() => handleApplyToSimulator(rule)}
-                    className="w-full py-1.5 px-3 rounded-xl text-xs font-semibold bg-white hover:bg-indigo-50 text-indigo-700 border border-indigo-200 transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
+                    className="w-full py-1.5 px-3 rounded-xl text-xs font-semibold bg-white hover:bg-ink-50 text-ink-700 border border-ink-200 transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
                   >
-                    <Play className="w-3 h-3 text-indigo-600 fill-indigo-600" />
+                    <Play className="w-3 h-3 text-ink-600 fill-ink-600" />
                     <span>Test Pose in 3D Hand</span>
                   </button>
                 </div>
@@ -771,12 +771,12 @@ export const SensorCalibrationStudio: React.FC<SensorCalibrationStudioProps> = (
           <div
             className={`p-5 rounded-3xl border transition-all ${
               calibStep === 'flat'
-                ? 'bg-sky-50/70 border-sky-300 ring-2 ring-sky-200 shadow-sm'
+                ? 'bg-signal-50/70 border-signal-300 ring-2 ring-signal-200 shadow-sm'
                 : 'bg-slate-50 border-slate-200 opacity-80'
             }`}
           >
             <div className="flex items-center justify-between mb-3">
-              <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-sky-100 text-sky-800 uppercase">
+              <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-signal-100 text-signal-800 uppercase">
                 Step 1: Open Hand Baseline
               </span>
               {calibStep !== 'flat' && <CheckCircle2 className="w-4 h-4 text-emerald-600" />}
@@ -789,7 +789,7 @@ export const SensorCalibrationStudio: React.FC<SensorCalibrationStudioProps> = (
 
             <button
               onClick={handleCaptureFlat}
-              className="w-full py-2.5 px-4 rounded-xl font-bold text-xs bg-sky-600 hover:bg-sky-700 text-white shadow-xs transition-colors flex items-center justify-center gap-2 cursor-pointer"
+              className="w-full py-2.5 px-4 rounded-xl font-bold text-xs bg-signal-600 hover:bg-signal-700 text-white shadow-xs transition-colors flex items-center justify-center gap-2 cursor-pointer"
             >
               <Hand className="w-4 h-4" />
               Capture Open Hand Readings
@@ -800,14 +800,14 @@ export const SensorCalibrationStudio: React.FC<SensorCalibrationStudioProps> = (
           <div
             className={`p-5 rounded-3xl border transition-all ${
               calibStep === 'fist'
-                ? 'bg-indigo-50/70 border-indigo-300 ring-2 ring-indigo-200 shadow-sm'
+                ? 'bg-ink-50/70 border-ink-300 ring-2 ring-ink-200 shadow-sm'
                 : calibStep === 'done'
                 ? 'bg-slate-50 border-slate-200'
                 : 'bg-slate-50/50 border-slate-200 opacity-60'
             }`}
           >
             <div className="flex items-center justify-between mb-3">
-              <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-indigo-100 text-indigo-800 uppercase">
+              <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-ink-100 text-ink-800 uppercase">
                 Step 2: Tight Fist Max Bend
               </span>
               {calibStep === 'done' && <CheckCircle2 className="w-4 h-4 text-emerald-600" />}
@@ -821,7 +821,7 @@ export const SensorCalibrationStudio: React.FC<SensorCalibrationStudioProps> = (
             <button
               onClick={handleCaptureFist}
               disabled={calibStep === 'flat'}
-              className="w-full py-2.5 px-4 rounded-xl font-bold text-xs bg-indigo-600 hover:bg-indigo-700 disabled:opacity-40 text-white shadow-xs transition-colors flex items-center justify-center gap-2 cursor-pointer"
+              className="w-full py-2.5 px-4 rounded-xl font-bold text-xs bg-ink-600 hover:bg-ink-700 disabled:opacity-40 text-white shadow-xs transition-colors flex items-center justify-center gap-2 cursor-pointer"
             >
               <Activity className="w-4 h-4" />
               Capture Fist Readings &amp; Calculate Thresholds
@@ -837,14 +837,14 @@ export const SensorCalibrationStudio: React.FC<SensorCalibrationStudioProps> = (
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
             <div className="flex items-center gap-2">
-              <FileCode className="w-5 h-5 text-sky-400" />
+              <FileCode className="w-5 h-5 text-signal-400" />
               <h3 className="text-sm font-bold text-white">
                 Export Calibrated Arduino Code (.ino)
               </h3>
             </div>
             <p className="text-xs text-slate-400 mt-0.5">
               Includes calibrated thresholds, authentic ASL alphabet rules, and your{' '}
-              <strong className="text-sky-300">{customRulesList.length} custom gesture(s)</strong>.
+              <strong className="text-signal-300">{customRulesList.length} custom gesture(s)</strong>.
             </p>
           </div>
 
@@ -858,7 +858,7 @@ export const SensorCalibrationStudio: React.FC<SensorCalibrationStudioProps> = (
             </button>
             <button
               onClick={handleDownloadIno}
-              className="px-4 py-2 rounded-xl text-xs font-bold bg-sky-600 hover:bg-sky-500 text-white shadow-xs transition-colors flex items-center gap-1.5 cursor-pointer"
+              className="px-4 py-2 rounded-xl text-xs font-bold bg-signal-600 hover:bg-signal-500 text-white shadow-xs transition-colors flex items-center gap-1.5 cursor-pointer"
             >
               <Download className="w-3.5 h-3.5" />
               <span>Download .ino</span>

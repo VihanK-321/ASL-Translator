@@ -6,6 +6,39 @@
 @theme {
   --font-sans: "Inter Variable", system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-display: "Space Grotesk Variable", "Inter Variable", system-ui, sans-serif;
+
+  /* Signal orange accent and ink neutrals, used by bg-signal-500, text-ink-900, etc. */
+  --color-signal-50: #fff3ee;
+  --color-signal-100: #ffe3d8;
+  --color-signal-200: #ffc4ae;
+  --color-signal-300: #ff9e7d;
+  --color-signal-400: #ff7a52;
+  --color-signal-500: #ff5b2e;
+  --color-signal-600: #ec4a1d;
+  --color-signal-700: #c2361a;
+  --color-signal-800: #9a2c18;
+  --color-signal-900: #7c2717;
+  --color-signal-950: #431109;
+
+  --color-ink-50: #eef0f3;
+  --color-ink-100: #d9dde3;
+  --color-ink-200: #b6bdc8;
+  --color-ink-300: #8a93a3;
+  --color-ink-400: #5b6372;
+  --color-ink-500: #3a4150;
+  --color-ink-600: #273042;
+  --color-ink-700: #1c2539;
+  --color-ink-800: #161e30;
+  --color-ink-900: #0d1321;
+  --color-ink-950: #070b14;
+}
+
+/* Panel headings use the display face everywhere */
+main h2,
+main h3,
+main h4 {
+  font-family: var(--font-display);
+  letter-spacing: -0.01em;
 }
 
 html {
@@ -92,6 +125,88 @@ body {
   50% {
     opacity: 0;
   }
+}
+
+/* ---------- Motion ---------- */
+
+/* Each mode slides in, its panels arriving one after another */
+.mode-enter > * {
+  animation: rise-in 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.mode-enter > *:nth-child(2) { animation-delay: 0.06s; }
+.mode-enter > *:nth-child(3) { animation-delay: 0.12s; }
+.mode-enter > *:nth-child(4) { animation-delay: 0.18s; }
+@keyframes rise-in {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: none; }
+}
+
+/* Slow glow drifting across the live stage */
+.stage-live {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+}
+.stage-live::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  width: 60vw;
+  height: 60vw;
+  max-width: 900px;
+  max-height: 900px;
+  left: 40%;
+  top: -40%;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(255, 91, 46, 0.22), transparent);
+  animation: stage-drift 18s ease-in-out infinite alternate;
+  pointer-events: none;
+}
+@keyframes stage-drift {
+  from { transform: translate(-18%, 0) scale(1); }
+  to { transform: translate(14%, 18%) scale(1.15); }
+}
+
+/* Letter pops in; a glow bursts when it counts */
+.letter-pop {
+  animation: letter-pop 0.42s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+@keyframes letter-pop {
+  from { opacity: 0.2; transform: scale(0.7); }
+  to { opacity: 1; transform: none; }
+}
+.match-glow {
+  position: absolute;
+  inset: 8%;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(255, 91, 46, 0.55), transparent);
+  animation: match-glow 0.8s ease-out both;
+  pointer-events: none;
+}
+@keyframes match-glow {
+  from { opacity: 1; transform: scale(0.6); }
+  to { opacity: 0; transform: scale(1.5); }
+}
+
+/* Newest caption letter rises into place */
+.caption-new {
+  display: inline-block;
+  animation: caption-new 0.35s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@keyframes caption-new {
+  from { opacity: 0; transform: translateY(0.35em); }
+  to { opacity: 1; transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mode-enter > *,
+  .stage-live::before,
+  .letter-pop,
+  .match-glow,
+  .caption-new {
+    animation: none !important;
+  }
+  .match-glow { display: none; }
 }
 
 /* ---------- Sign-in screen ---------- */

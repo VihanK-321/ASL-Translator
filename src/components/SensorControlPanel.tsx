@@ -164,7 +164,7 @@ export const SensorControlPanel: React.FC<SensorControlPanelProps> = ({
             <div key={f.key} className="flex flex-col gap-1.5 p-3 rounded-xl bg-slate-50/70 border border-slate-100">
               <div className="flex items-center justify-between">
                 <span className="text-xs font-semibold text-slate-700">{f.label}</span>
-                <span className="text-[11px] font-mono font-medium px-1.5 py-0.5 rounded bg-sky-100 text-sky-800">
+                <span className="text-[11px] font-mono font-medium px-1.5 py-0.5 rounded bg-signal-100 text-signal-800">
                   {f.pin}
                 </span>
               </div>
@@ -173,7 +173,7 @@ export const SensorControlPanel: React.FC<SensorControlPanelProps> = ({
                 <span className="text-lg font-bold font-mono text-slate-900">{val}</span>
                 <span
                   className={`text-[10px] font-semibold uppercase ${
-                    zone === 'Bent' ? 'text-amber-600' : zone === 'Curved' ? 'text-sky-600' : 'text-emerald-600'
+                    zone === 'Bent' ? 'text-amber-600' : zone === 'Curved' ? 'text-signal-600' : 'text-emerald-600'
                   }`}
                 >
                   {zone === 'Bent' ? `Bent (>${BENT_MIN})` : zone === 'Curved' ? 'Curved' : `Straight (<${STRAIGHT_MAX})`}
@@ -187,7 +187,7 @@ export const SensorControlPanel: React.FC<SensorControlPanelProps> = ({
                   max="1023"
                   value={val}
                   onChange={(e) => handleSliderChange(f.key, parseInt(e.target.value, 10))}
-                  className="w-full h-2 bg-slate-200 rounded-lg appearance-none cursor-pointer accent-sky-600 focus:outline-hidden"
+                  className="w-full h-2 bg-slate-200 rounded-lg appearance-none cursor-pointer accent-signal-600 focus:outline-hidden"
                 />
                 {/* Zone markers: straight | curved | bent */}
                 {[STRAIGHT_MAX, BENT_MIN].map((t) => (
@@ -221,15 +221,15 @@ export const SensorControlPanel: React.FC<SensorControlPanelProps> = ({
                 onClick={() => applyRulePreset(rule.letter)}
                 className={`py-1.5 px-2.5 rounded-lg text-xs font-mono font-bold transition-all cursor-pointer ${
                   isCurrent
-                    ? 'bg-sky-600 text-white shadow-xs scale-105 ring-2 ring-sky-300'
+                    ? 'bg-signal-600 text-white shadow-xs scale-105 ring-2 ring-signal-300'
                     : rule.isCustom
-                    ? 'bg-indigo-50 text-indigo-700 border border-indigo-200 hover:bg-indigo-100'
-                    : 'bg-slate-100 text-slate-700 hover:bg-sky-50 hover:text-sky-700 border border-slate-200/80'
+                    ? 'bg-ink-50 text-ink-700 border border-ink-200 hover:bg-ink-100'
+                    : 'bg-slate-100 text-slate-700 hover:bg-signal-50 hover:text-signal-700 border border-slate-200/80'
                 }`}
                 title={`${rule.title || rule.letter.toUpperCase()}: ${rule.description}`}
               >
                 {rule.letter.toUpperCase()}
-                {rule.isCustom && <span className="ml-1 text-[9px] text-indigo-500">★</span>}
+                {rule.isCustom && <span className="ml-1 text-[9px] text-ink-500">★</span>}
               </button>
             );
           })}
@@ -249,7 +249,7 @@ export const SensorControlPanel: React.FC<SensorControlPanelProps> = ({
               onChange={(e) => setSequenceText(e.target.value.toUpperCase())}
               placeholder="e.g. HELLO"
               maxLength={20}
-              className="w-full sm:w-36 px-2.5 py-1 text-xs uppercase font-mono font-bold border border-slate-300 rounded-lg bg-white text-slate-800 focus:ring-1 focus:ring-sky-500"
+              className="w-full sm:w-36 px-2.5 py-1 text-xs uppercase font-mono font-bold border border-slate-300 rounded-lg bg-white text-slate-800 focus:ring-1 focus:ring-signal-500"
             />
             <select
               value={streamDelayMs}
@@ -268,7 +268,7 @@ export const SensorControlPanel: React.FC<SensorControlPanelProps> = ({
           className={`w-full sm:w-auto flex items-center justify-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold transition-colors cursor-pointer ${
             isPlayingSequence
               ? 'bg-amber-600 text-white hover:bg-amber-700'
-              : 'bg-sky-600 text-white hover:bg-sky-700'
+              : 'bg-signal-600 text-white hover:bg-signal-700'
           }`}
         >
           {isPlayingSequence ? (

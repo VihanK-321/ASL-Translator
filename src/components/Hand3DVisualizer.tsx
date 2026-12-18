@@ -1007,15 +1007,15 @@ export const Hand3DVisualizer: React.FC<Hand3DVisualizerProps> = ({
       {/* 3D Model Header */}
       <div className="px-5 py-3.5 bg-slate-900/90 border-b border-slate-800 flex items-center justify-between gap-3">
         <div className="flex items-center gap-2.5">
-          <div className="w-8 h-8 rounded-xl bg-sky-500/10 border border-sky-500/30 text-sky-400 flex items-center justify-center">
-            <Compass className="w-4 h-4 text-sky-400" />
+          <div className="w-8 h-8 rounded-xl bg-signal-500/10 border border-signal-500/30 text-signal-400 flex items-center justify-center">
+            <Compass className="w-4 h-4 text-signal-400" />
           </div>
           <div>
             <div className="flex items-center gap-2">
               <h3 className="text-sm font-bold text-white tracking-wide">
                 3D ASL Kinematic Glove
               </h3>
-              <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-sky-500/20 text-sky-300 border border-sky-500/30">
+              <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-signal-500/20 text-signal-300 border border-signal-500/30">
                 Smooth Skeletal Morphing
               </span>
             </div>
@@ -1031,7 +1031,7 @@ export const Hand3DVisualizer: React.FC<Hand3DVisualizerProps> = ({
             onClick={() => setAutoRotate(!autoRotate)}
             className={`p-1.5 rounded-xl text-xs font-medium border transition-colors ${
               autoRotate
-                ? 'bg-sky-600/20 text-sky-300 border-sky-500/50'
+                ? 'bg-signal-600/20 text-signal-300 border-signal-500/50'
                 : 'bg-slate-800/80 text-slate-400 hover:text-slate-200 border-slate-700'
             }`}
             title={autoRotate ? 'Pause 3D rotation' : 'Auto-rotate 3D hand'}
@@ -1056,12 +1056,12 @@ export const Hand3DVisualizer: React.FC<Hand3DVisualizerProps> = ({
         {/* Floating Active Letter Holographic Badge */}
         <div className="absolute top-3.5 left-4 pointer-events-none">
           {activeLetterDisplay ? (
-            <div className="bg-slate-950/80 backdrop-blur-md border border-sky-500/40 rounded-2xl p-3 shadow-lg flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-sky-500/20 border border-sky-400/40 flex items-center justify-center font-extrabold text-2xl text-sky-300">
+            <div className="bg-slate-950/80 backdrop-blur-md border border-signal-500/40 rounded-2xl p-3 shadow-lg flex items-center gap-3">
+              <div className="w-10 h-10 rounded-xl bg-signal-500/20 border border-signal-400/40 flex items-center justify-center font-extrabold text-2xl text-signal-300">
                 {activeLetterDisplay.toUpperCase()}
               </div>
               <div>
-                <div className="text-[10px] uppercase font-bold text-sky-400 tracking-wider">
+                <div className="text-[10px] uppercase font-bold text-signal-400 tracking-wider">
                   Target ASL Pose
                 </div>
                 <div className="text-xs font-semibold text-slate-200 line-clamp-1 max-w-[180px]">
@@ -1084,7 +1084,7 @@ export const Hand3DVisualizer: React.FC<Hand3DVisualizerProps> = ({
               onClick={() => setViewAngle(view)}
               className={`px-2 py-1 rounded-lg capitalize font-medium transition-colors ${
                 cameraView === view
-                  ? 'bg-sky-600 text-white shadow-xs'
+                  ? 'bg-signal-600 text-white shadow-xs'
                   : 'text-slate-400 hover:text-slate-200'
               }`}
             >
@@ -1103,7 +1103,7 @@ export const Hand3DVisualizer: React.FC<Hand3DVisualizerProps> = ({
       <div className="px-4 py-2.5 bg-slate-950/90 border-t border-slate-800/80">
         <div className="flex items-center justify-between gap-2 mb-1.5">
           <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
-            <Layers className="w-3.5 h-3.5 text-sky-400" />
+            <Layers className="w-3.5 h-3.5 text-signal-400" />
             Morph to ASL Letter Pose:
           </span>
           <span className="text-[10px] text-slate-500">
@@ -1120,7 +1120,7 @@ export const Hand3DVisualizer: React.FC<Hand3DVisualizerProps> = ({
                 onClick={() => handleQuickLetter(char)}
                 className={`min-w-[28px] h-7 px-1 rounded-lg text-xs font-bold transition-all shrink-0 cursor-pointer ${
                   isCurrent
-                    ? 'bg-sky-500 text-white ring-2 ring-sky-400 shadow-md scale-105'
+                    ? 'bg-signal-500 text-white ring-2 ring-signal-400 shadow-md scale-105'
                     : 'bg-slate-800/80 text-slate-300 hover:bg-slate-700 hover:text-white border border-slate-700/60'
                 }`}
               >

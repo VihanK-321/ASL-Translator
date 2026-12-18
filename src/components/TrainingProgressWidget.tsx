@@ -88,15 +88,15 @@ export const TrainingProgressWidget: React.FC<TrainingProgressWidgetProps> = ({
       {/* Widget Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-100 pb-4">
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-2xl bg-indigo-100 text-indigo-700 flex items-center justify-center">
-            <TrendingUp className="w-5 h-5 text-indigo-600" />
+          <div className="w-10 h-10 rounded-2xl bg-ink-100 text-ink-700 flex items-center justify-center">
+            <TrendingUp className="w-5 h-5 text-ink-600" />
           </div>
           <div>
             <div className="flex items-center gap-2">
               <h3 className="text-base font-bold text-slate-900">
                 Training Progress &amp; Reflex Analytics
               </h3>
-              <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-100 text-indigo-800 border border-indigo-200">
+              <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-ink-100 text-ink-800 border border-ink-200">
                 Recharts Realtime
               </span>
             </div>
@@ -112,7 +112,7 @@ export const TrainingProgressWidget: React.FC<TrainingProgressWidgetProps> = ({
             onClick={() => setViewMode('combined')}
             className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
               viewMode === 'combined'
-                ? 'bg-white text-indigo-700 shadow-xs'
+                ? 'bg-white text-ink-700 shadow-xs'
                 : 'text-slate-600 hover:text-slate-900'
             }`}
           >
@@ -132,7 +132,7 @@ export const TrainingProgressWidget: React.FC<TrainingProgressWidgetProps> = ({
             onClick={() => setViewMode('reaction')}
             className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
               viewMode === 'reaction'
-                ? 'bg-white text-sky-700 shadow-xs'
+                ? 'bg-white text-signal-700 shadow-xs'
                 : 'text-slate-600 hover:text-slate-900'
             }`}
           >
@@ -181,7 +181,7 @@ export const TrainingProgressWidget: React.FC<TrainingProgressWidgetProps> = ({
         <div className="p-3.5 bg-slate-50 rounded-2xl border border-slate-200/90 relative overflow-hidden">
           <div className="flex items-center justify-between text-xs text-slate-500 font-medium">
             <span>Reaction Latency</span>
-            <Zap className="w-4 h-4 text-amber-500" />
+            <Zap className="w-4 h-4 text-signal-500" />
           </div>
           <div className="mt-1 flex items-baseline gap-2">
             <span className="text-2xl font-black text-slate-900">
@@ -217,7 +217,7 @@ export const TrainingProgressWidget: React.FC<TrainingProgressWidgetProps> = ({
         <div className="p-3.5 bg-slate-50 rounded-2xl border border-slate-200/90 relative overflow-hidden">
           <div className="flex items-center justify-between text-xs text-slate-500 font-medium">
             <span>Peak Streak</span>
-            <Trophy className="w-4 h-4 text-orange-500" />
+            <Trophy className="w-4 h-4 text-signal-500" />
           </div>
           <div className="mt-1 flex items-baseline gap-1">
             <span className="text-2xl font-black text-slate-900">{maxStreakAcrossSessions}</span>
@@ -232,7 +232,7 @@ export const TrainingProgressWidget: React.FC<TrainingProgressWidgetProps> = ({
         <div className="p-3.5 bg-slate-50 rounded-2xl border border-slate-200/90 relative overflow-hidden">
           <div className="flex items-center justify-between text-xs text-slate-500 font-medium">
             <span>Recorded Sessions</span>
-            <History className="w-4 h-4 text-indigo-500" />
+            <History className="w-4 h-4 text-ink-500" />
           </div>
           <div className="mt-1 flex items-baseline gap-1">
             <span className="text-2xl font-black text-slate-900">{sessions.length}</span>
@@ -248,7 +248,7 @@ export const TrainingProgressWidget: React.FC<TrainingProgressWidgetProps> = ({
       <div className="bg-slate-900 text-white p-4 sm:p-5 rounded-3xl border border-slate-800 shadow-inner space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800/80 pb-3">
           <div className="flex items-center gap-2">
-            <BarChart2 className="w-4 h-4 text-indigo-400" />
+            <BarChart2 className="w-4 h-4 text-ink-400" />
             <span className="text-xs font-bold text-slate-200 uppercase tracking-wider">
               {viewMode === 'combined' && 'Dual Improvement Curve (Accuracy % vs Reflex Speed)'}
               {viewMode === 'accuracy' && 'Accuracy Progression Curve (%)'}
@@ -261,7 +261,7 @@ export const TrainingProgressWidget: React.FC<TrainingProgressWidgetProps> = ({
               <span>Accuracy (%) [Left Axis]</span>
             </div>
             <div className="flex items-center gap-1.5">
-              <span className="w-2.5 h-2.5 rounded-full bg-amber-400 inline-block"></span>
+              <span className="w-2.5 h-2.5 rounded-full bg-signal-400 inline-block"></span>
               <span>Reaction Time (s) [Right Axis]</span>
             </div>
           </div>
@@ -279,7 +279,7 @@ export const TrainingProgressWidget: React.FC<TrainingProgressWidgetProps> = ({
             {onAddSampleSession && (
               <button
                 onClick={onAddSampleSession}
-                className="px-4 py-2 bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold rounded-xl transition-all cursor-pointer flex items-center gap-2"
+                className="px-4 py-2 bg-ink-600 hover:bg-ink-500 text-white text-xs font-bold rounded-xl transition-all cursor-pointer flex items-center gap-2"
               >
                 <Sparkles className="w-3.5 h-3.5" />
                 Add Sample Progress History
@@ -491,13 +491,13 @@ export const TrainingProgressWidget: React.FC<TrainingProgressWidgetProps> = ({
           <div className="flex items-center gap-2">
             <span className="text-emerald-400 font-semibold">Higher Accuracy is better ↑</span>
             <span>•</span>
-            <span className="text-amber-400 font-semibold">Lower Reaction Time is better ↓</span>
+            <span className="text-signal-400 font-semibold">Lower Reaction Time is better ↓</span>
           </div>
           <div className="flex items-center gap-2">
             {onAddSampleSession && (
               <button
                 onClick={onAddSampleSession}
-                className="text-[11px] text-indigo-400 hover:text-indigo-300 font-medium transition-colors cursor-pointer"
+                className="text-[11px] text-ink-400 hover:text-ink-300 font-medium transition-colors cursor-pointer"
                 title="Append a sample simulated session"
               >
                 + Add Sample Run
@@ -535,7 +535,7 @@ export const TrainingProgressWidget: React.FC<TrainingProgressWidgetProps> = ({
               className="p-2.5 bg-slate-50 hover:bg-slate-100/80 rounded-xl border border-slate-200/80 flex items-center justify-between text-xs transition-colors"
             >
               <div className="flex items-center gap-3">
-                <span className="w-6 h-6 rounded-lg bg-indigo-100 text-indigo-700 font-bold text-[11px] flex items-center justify-center shrink-0">
+                <span className="w-6 h-6 rounded-lg bg-ink-100 text-ink-700 font-bold text-[11px] flex items-center justify-center shrink-0">
                   #{sessions.length - idx}
                 </span>
                 <div>
@@ -555,7 +555,7 @@ export const TrainingProgressWidget: React.FC<TrainingProgressWidgetProps> = ({
                 <div>
                   <div
                     className={`font-black text-xs ${
-                      sess.accuracy >= 80 ? 'text-emerald-600' : 'text-amber-600'
+                      sess.accuracy >= 80 ? 'text-emerald-600' : 'text-signal-600'
                     }`}
                   >
                     {Math.round(sess.accuracy)}%
@@ -564,14 +564,14 @@ export const TrainingProgressWidget: React.FC<TrainingProgressWidgetProps> = ({
                 </div>
 
                 <div>
-                  <div className="font-black text-xs text-sky-600">
+                  <div className="font-black text-xs text-signal-600">
                     {sess.avgReactionTime.toFixed(2)}s
                   </div>
                   <div className="text-[10px] text-slate-400">Latency</div>
                 </div>
 
                 <div>
-                  <div className="font-black text-xs text-amber-600">
+                  <div className="font-black text-xs text-signal-600">
                     {sess.finalScore}
                   </div>
                   <div className="text-[10px] text-slate-400">Score</div>
@@ -592,7 +592,7 @@ const CustomTooltip = ({ active, payload, label }: any) => {
     return (
       <div className="bg-slate-900 border border-slate-700 text-white p-3 rounded-2xl shadow-xl text-xs space-y-1.5 z-50">
         <div className="flex items-center justify-between gap-4 border-b border-slate-800 pb-1 font-bold">
-          <span className="text-amber-300">
+          <span className="text-signal-300">
             Session {data.sessionIndex} • {data.mode}
           </span>
           <span className="text-[10px] text-slate-400">{data.date}</span>
@@ -606,15 +606,15 @@ const CustomTooltip = ({ active, payload, label }: any) => {
           </div>
           <div className="flex items-center justify-between gap-4">
             <span className="text-slate-400">Avg Reaction Time:</span>
-            <span className="font-black text-amber-300">{data.reactionTime}s</span>
+            <span className="font-black text-signal-300">{data.reactionTime}s</span>
           </div>
           <div className="flex items-center justify-between gap-4">
             <span className="text-slate-400">Best Streak:</span>
-            <span className="font-bold text-orange-400">{data.streak} in a row</span>
+            <span className="font-bold text-signal-400">{data.streak} in a row</span>
           </div>
           <div className="flex items-center justify-between gap-4">
             <span className="text-slate-400">Session Score:</span>
-            <span className="font-bold text-sky-300">{data.score} pts</span>
+            <span className="font-bold text-signal-300">{data.score} pts</span>
           </div>
         </div>
       </div>
