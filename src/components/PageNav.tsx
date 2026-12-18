@@ -15,8 +15,14 @@ export const JumpMenu: React.FC<{ modeKey: string }> = ({ modeKey }) => {
     const found: { id: string; label: string }[] = [];
     const used = new Set<string>();
     root.querySelectorAll<HTMLElement>('h2, h3').forEach((h, i) => {
-      const label = h.textContent?.replace(/\s+/g, ' ').trim();
-      if (!label || label.length > 60 || h.closest('[role="dialog"]') || h.offsetParent === null) return;
+      // A heading can set its own short menu name with data-jump-label; otherwise use its
+      // text without status badges like "(16 Rules Active)", shortened if still long.
+      let label = (h.dataset.jumpLabel || h.textContent || '')
+        .replace(/\s*\([^)]*\)\s*/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+      if (label.length > 48) label = label.slice(0, 46).trimEnd() + '…';
+      if (!label || h.closest('[role="dialog"]') || h.offsetParent === null) return;
       if (used.has(label)) return;
       used.add(label);
       if (!h.id) h.id = `section-${modeKey}-${i}`;
@@ -25,9 +31,20 @@ export const JumpMenu: React.FC<{ modeKey: string }> = ({ modeKey }) => {
     setSections(found);
   };
 
+  // Rescan when the mode changes and whenever the page content changes (inner tabs,
+  // sections opening), debounced so live sensor updates don't rescan constantly.
   useEffect(() => {
-    const t = window.setTimeout(scan, 400);
-    return () => window.clearTimeout(t);
+    let t = window.setTimeout(scan, 400);
+    const root = document.getElementById('main-content');
+    const watcher = new MutationObserver(() => {
+      window.clearTimeout(t);
+      t = window.setTimeout(scan, 300);
+    });
+    if (root) watcher.observe(root, { childList: true, subtree: true });
+    return () => {
+      window.clearTimeout(t);
+      watcher.disconnect();
+    };
   }, [modeKey]);
 
   if (sections.length < 2) return null;

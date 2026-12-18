@@ -213,12 +213,18 @@ export const TranslationPanel: React.FC<TranslationPanelProps> = ({
 
   return (
     <div className="bg-white rounded-2xl p-5 border border-slate-200 shadow-xs flex flex-col gap-5">
+      <div className="-mb-1">
+        <h2 className="text-sm font-semibold text-slate-800">Translation &amp; Live Recognition</h2>
+        <p className="text-xs text-slate-500">
+          The letter being read now, your sentence so far, speech and saved translations
+        </p>
+      </div>
       {/* Top Header: Active Real-time ASL Signal */}
       <div className="grid grid-cols-1 md:grid-cols-12 gap-4 pb-4 border-b border-slate-100">
         {/* Left: Big ASL Symbol Badge */}
         <div className="md:col-span-5 bg-slate-50 border border-slate-200/80 rounded-2xl p-4 flex items-center justify-between gap-4">
           <div className="flex-1">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-sky-700">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-signal-700">
               Live ASL Recognition
             </span>
             {currentLetter ? (
@@ -278,7 +284,7 @@ export const TranslationPanel: React.FC<TranslationPanelProps> = ({
 
           <div className="mt-2 flex items-center justify-between text-[11px] text-slate-400">
             <span>Sensors: a:{sensorSnapshot.a} c:{sensorSnapshot.c} d:{sensorSnapshot.d} b:{sensorSnapshot.b} e:{sensorSnapshot.e}</span>
-            <span className="text-sky-400">Sample Delay: 2500ms</span>
+            <span className="text-signal-400">Sample Delay: 2500ms</span>
           </div>
         </div>
       </div>
@@ -287,7 +293,7 @@ export const TranslationPanel: React.FC<TranslationPanelProps> = ({
       <div className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <label className="text-xs font-semibold uppercase tracking-wider text-slate-600 flex items-center gap-1.5">
-            <Sparkles className="w-3.5 h-3.5 text-sky-600" />
+            <Sparkles className="w-3.5 h-3.5 text-signal-600" />
             Translated Written English
           </label>
           <div className="flex items-center gap-2">
@@ -295,12 +301,12 @@ export const TranslationPanel: React.FC<TranslationPanelProps> = ({
               onClick={() => setAutoSpeak(!autoSpeak)}
               className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-medium transition-colors ${
                 autoSpeak
-                  ? 'bg-sky-100 text-sky-700 border border-sky-300 font-semibold'
+                  ? 'bg-signal-100 text-signal-700 border border-signal-300 font-semibold'
                   : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
               }`}
               title="Automatically speak completed words out loud"
             >
-              {autoSpeak ? <Volume2 className="w-3.5 h-3.5 text-sky-600" /> : <VolumeX className="w-3.5 h-3.5" />}
+              {autoSpeak ? <Volume2 className="w-3.5 h-3.5 text-signal-600" /> : <VolumeX className="w-3.5 h-3.5" />}
               Auto-Speech: {autoSpeak ? 'ON' : 'OFF'}
             </button>
             <button
@@ -382,7 +388,7 @@ export const TranslationPanel: React.FC<TranslationPanelProps> = ({
             <button
               onClick={() => speakText(assembledText)}
               disabled={!assembledText.trim()}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-sky-50 text-sky-700 border border-sky-200 hover:bg-sky-100 disabled:opacity-40 transition-colors"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-signal-50 text-signal-700 border border-signal-200 hover:bg-signal-100 disabled:opacity-40 transition-colors"
             >
               <Volume2 className="w-3.5 h-3.5" />
               Speak Aloud
@@ -400,7 +406,7 @@ export const TranslationPanel: React.FC<TranslationPanelProps> = ({
             <button
               onClick={handleSaveToFirebase}
               disabled={!assembledText.trim() || isSaving}
-              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-sky-600 text-white hover:bg-sky-700 disabled:opacity-40 transition-colors shadow-2xs"
+              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-signal-600 text-white hover:bg-signal-700 disabled:opacity-40 transition-colors shadow-2xs"
             >
               <Save className="w-3.5 h-3.5" />
               {savedSuccess ? 'Saved to Cloud!' : isSaving ? 'Saving...' : 'Save to Firebase'}
@@ -436,7 +442,7 @@ export const TranslationPanel: React.FC<TranslationPanelProps> = ({
                     <div className="font-medium text-slate-800 truncate mr-2">"{item.text}"</div>
                     <button
                       onClick={() => speakText(item.text)}
-                      className="p-1 rounded-lg text-sky-600 hover:bg-sky-50"
+                      className="p-1 rounded-lg text-signal-600 hover:bg-signal-50"
                       title="Speak"
                     >
                       <Volume2 className="w-3.5 h-3.5" />

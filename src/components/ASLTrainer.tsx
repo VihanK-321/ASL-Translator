@@ -771,9 +771,12 @@ export const ASLTrainer: React.FC<ASLTrainerProps> = ({
           {/* Alphabet Grid */}
           <div>
             <div className="flex items-center justify-between text-xs text-slate-500 mb-2">
-              <span className="font-semibold uppercase tracking-wider text-[11px] text-slate-400">
+              <h3
+                className="font-semibold uppercase tracking-wider text-[11px] text-slate-400"
+                data-jump-label="Alphabet flashcards"
+              >
                 Choose a letter to study:
-              </span>
+              </h3>
               <span className="font-medium text-emerald-600">
                 Mastered: {masteredLetters.size} / 26
               </span>
@@ -1462,7 +1465,7 @@ export const ASLTrainer: React.FC<ASLTrainerProps> = ({
                 <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-signal-100 text-signal-800 uppercase">
                   {currentChallenge.level} Challenge
                 </span>
-                <h3 className="text-base font-bold text-slate-900 mt-1">
+                <h3 className="text-base font-bold text-slate-900 mt-1" data-jump-label="Spell the word">
                   Spell the Word: "{currentChallenge.word}"
                 </h3>
               </div>
