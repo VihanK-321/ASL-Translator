@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight, ExternalLink, Gauge, PlayCircle, Repeat, WifiOff } from 'lucide-react';
 import { motionReduced } from '../utils/a11y.ts';
+import { soundFx } from '../utils/soundEffects.ts';
 
 // Real signers, not AI: short clips from Dr. Bill Vicars' ASL University ("Signs" channel,
 // youtube.com/@aslu, Lifeprint.com), played through YouTube's own embedded player.
@@ -61,12 +62,42 @@ export const PHRASE_VIDEOS: PhraseVideo[] = [
 
 const GROUPS: PhraseVideo['group'][] = ['Greetings', 'Polite words', 'Everyday needs'];
 
+interface QuizQuestion {
+  answer: number;
+  options: number[];
+  picked: number | null;
+}
+
+// A random clip and four choices: the right phrase and three others, in random order.
+function newQuestion(previous?: number): QuizQuestion {
+  let answer = Math.floor(Math.random() * PHRASE_VIDEOS.length);
+  if (answer === previous) answer = (answer + 1 + Math.floor(Math.random() * (PHRASE_VIDEOS.length - 1))) % PHRASE_VIDEOS.length;
+  const others = PHRASE_VIDEOS.map((_, i) => i)
+    .filter((i) => i !== answer)
+    .sort(() => Math.random() - 0.5)
+    .slice(0, 3);
+  const options = [answer, ...others].sort(() => Math.random() - 0.5);
+  return { answer, options, picked: null };
+}
+
 export const PhraseVideoLessons: React.FC = () => {
   const [index, setIndex] = useState(0);
   const [slow, setSlow] = useState(false);
   const [online, setOnline] = useState(typeof navigator === 'undefined' ? true : navigator.onLine);
+  const [quiz, setQuiz] = useState(false);
+  const [question, setQuestion] = useState<QuizQuestion>(() => newQuestion());
+  const [score, setScore] = useState({ right: 0, total: 0 });
   const frameRef = useRef<HTMLIFrameElement>(null);
-  const video = PHRASE_VIDEOS[index];
+  const video = PHRASE_VIDEOS[quiz ? question.answer : index];
+  // While a quiz answer is still open, the clip's name must not show anywhere.
+  const hideName = quiz && question.picked === null;
+
+  const pick = (i: number) => {
+    if (question.picked !== null) return;
+    setQuestion({ ...question, picked: i });
+    setScore((s) => ({ right: s.right + (i === question.answer ? 1 : 0), total: s.total + 1 }));
+    soundFx.playLetterBlip();
+  };
 
   useEffect(() => {
     const up = () => setOnline(true);
@@ -104,17 +135,22 @@ export const PhraseVideoLessons: React.FC = () => {
     // Keep asking for updates for a few seconds while the clip loads.
     let tries = 0;
     const ping = window.setInterval(() => {
-      frameRef.current?.contentWindow?.postMessage(
-        JSON.stringify({ event: 'listening', id: 'phrase-video' }),
-        'https://www.youtube-nocookie.com'
-      );
+      const win = frameRef.current?.contentWindow;
+      win?.postMessage(JSON.stringify({ event: 'listening', id: 'phrase-video' }), 'https://www.youtube-nocookie.com');
+      // Quiz: turn captions off too, since they would name the sign.
+      if (quiz) {
+        win?.postMessage(
+          JSON.stringify({ event: 'command', func: 'unloadModule', args: ['captions'] }),
+          'https://www.youtube-nocookie.com'
+        );
+      }
       if (++tries > 12) window.clearInterval(ping);
     }, 500);
     return () => {
       window.removeEventListener('message', onMessage);
       window.clearInterval(ping);
     };
-  }, [slow, video.youtubeId]);
+  }, [slow, video.youtubeId, quiz]);
 
   const go = (step: number) => setIndex((i) => (i + step + PHRASE_VIDEOS.length) % PHRASE_VIDEOS.length);
 
@@ -122,19 +158,42 @@ export const PhraseVideoLessons: React.FC = () => {
   const autoplay = motionReduced() ? 0 : 1;
   const src =
     `https://www.youtube-nocookie.com/embed/${video.youtubeId}` +
-    `?autoplay=${autoplay}&mute=1&loop=1&playlist=${video.youtubeId}&rel=0&playsinline=1` +
+    `?autoplay=${autoplay}&mute=1&loop=1&playlist=${video.youtubeId}&rel=0&playsinline=1&cc_load_policy=0` +
+    (quiz ? '&controls=0&disablekb=1' : '') +
     `&modestbranding=1&iv_load_policy=3&enablejsapi=1&origin=${encodeURIComponent(window.location.origin)}`;
 
   return (
     <div className="space-y-4">
-      <div>
-        <h3 className="text-base font-bold text-[#0d1321]" data-jump-label="Phrase videos">
-          Learn basic phrases from real signers
-        </h3>
-        <p className="text-[13px] text-[#5b6372]">
-          Pick a phrase, watch it loop, then copy it. Slow it down to see each hand shape. Your glove reads finger
-          bends, so it can't check movement: these videos are for learning the whole sign.
-        </p>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h3 className="text-base font-bold text-[#0d1321]" data-jump-label="Phrase videos">
+            Learn basic phrases from real signers
+          </h3>
+          <p className="text-[13px] text-[#5b6372] max-w-2xl">
+            Pick a phrase, watch it loop, then copy it. Slow it down to see each hand shape. Your glove reads finger
+            bends, so it can't check movement: these videos are for learning the whole sign.
+          </p>
+        </div>
+        <div className="flex p-1 bg-slate-100 rounded-2xl" role="group" aria-label="Phrase video mode">
+          {[
+            { on: false, label: 'Learn' },
+            { on: true, label: 'Quiz me' },
+          ].map((m) => (
+            <button
+              key={m.label}
+              onClick={() => {
+                if (m.on && !quiz) setQuestion((q) => newQuestion(q.answer));
+                setQuiz(m.on);
+              }}
+              aria-pressed={quiz === m.on}
+              className={`px-3 py-1.5 rounded-xl text-sm font-bold cursor-pointer ${
+                quiz === m.on ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              {m.label}
+            </button>
+          ))}
+        </div>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_280px] gap-4">
@@ -146,7 +205,7 @@ export const PhraseVideoLessons: React.FC = () => {
                 key={video.youtubeId}
                 ref={frameRef}
                 src={src}
-                title={`ASL sign for "${video.phrase}", signed by Dr. Bill Vicars`}
+                title={hideName ? 'ASL quiz clip, signed by Dr. Bill Vicars' : `ASL sign for "${video.phrase}", signed by Dr. Bill Vicars`}
                 className="absolute inset-0 w-full h-full"
                 allow="autoplay; encrypted-media; picture-in-picture"
                 allowFullScreen
@@ -165,9 +224,86 @@ export const PhraseVideoLessons: React.FC = () => {
                 <p className="text-sm text-slate-400">Everything else in the app keeps working offline.</p>
               </div>
             )}
+            {/* Quiz: cover the player's title bar, which names the sign */}
+            {online && hideName && (
+              <div className="absolute inset-x-0 top-0 h-[14%] bg-[#0d1321] flex items-center px-3 text-white font-bold text-xs sm:text-sm">
+                Which phrase is this?
+              </div>
+            )}
           </div>
 
-          <div className="rounded-2xl border border-[#e4e7ec] bg-white p-4">
+          {quiz && (
+            <div className="rounded-2xl border border-[#e4e7ec] bg-white p-4 space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="text-[15px] font-bold text-[#0d1321]">Watch the clip. Which phrase is it?</p>
+                <div className="flex items-center gap-2">
+                  <span className="text-[13px] font-semibold text-[#5b6372] tabular-nums" aria-live="polite">
+                    {score.right} of {score.total} right
+                  </span>
+                  <button
+                    onClick={() => setSlow((s) => !s)}
+                    aria-pressed={slow}
+                    className={`px-3 py-1.5 rounded-xl text-sm font-semibold border inline-flex items-center gap-1.5 cursor-pointer ${
+                      slow
+                        ? 'bg-signal-500 border-signal-500 text-white'
+                        : 'border-[#d9dde3] text-[#0d1321] hover:border-signal-400 hover:bg-signal-50'
+                    }`}
+                    title="Play the video at half speed"
+                  >
+                    <Gauge className="w-4 h-4" aria-hidden="true" />
+                    {slow ? 'Half speed' : 'Normal speed'}
+                  </button>
+                </div>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                {question.options.map((i) => {
+                  const done = question.picked !== null;
+                  const isAnswer = i === question.answer;
+                  const isPicked = i === question.picked;
+                  return (
+                    <button
+                      key={i}
+                      onClick={() => pick(i)}
+                      disabled={done}
+                      className={`px-3 py-2.5 rounded-xl text-[15px] font-semibold border text-left transition-colors ${
+                        !done
+                          ? 'bg-white border-[#d9dde3] text-[#0d1321] hover:border-signal-400 hover:bg-signal-50 cursor-pointer'
+                          : isAnswer
+                            ? 'bg-emerald-50 border-emerald-400 text-emerald-900'
+                            : isPicked
+                              ? 'bg-red-50 border-red-300 text-red-800'
+                              : 'bg-white border-[#e4e7ec] text-[#8a92a0]'
+                      }`}
+                    >
+                      {PHRASE_VIDEOS[i].phrase}
+                      {done && isAnswer && ' ✓'}
+                    </button>
+                  );
+                })}
+              </div>
+              {question.picked !== null && (
+                <div className="space-y-3" aria-live="polite">
+                  <p className="text-[15px] font-bold text-[#0d1321]">
+                    {question.picked === question.answer
+                      ? 'Right!'
+                      : `Not quite: it's "${PHRASE_VIDEOS[question.answer].phrase}".`}
+                  </p>
+                  <p className="text-[15px] text-[#26303f] leading-relaxed">
+                    <strong className="text-[#0d1321]">How to sign it: </strong>
+                    {PHRASE_VIDEOS[question.answer].how}
+                  </p>
+                  <button
+                    onClick={() => setQuestion(newQuestion(question.answer))}
+                    className="px-4 py-2 rounded-xl text-sm font-bold bg-signal-600 hover:bg-signal-500 text-white cursor-pointer inline-flex items-center gap-1.5"
+                  >
+                    Next clip <ChevronRight className="w-4 h-4" aria-hidden="true" />
+                  </button>
+                </div>
+              )}
+            </div>
+          )}
+
+          <div className={`rounded-2xl border border-[#e4e7ec] bg-white p-4 ${quiz ? 'hidden' : ''}`}>
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
                 <p className="text-[12px] font-semibold uppercase tracking-wide text-signal-600">{video.group}</p>
@@ -227,8 +363,20 @@ export const PhraseVideoLessons: React.FC = () => {
           </div>
         </div>
 
+        {quiz && (
+          <aside className="rounded-2xl border border-[#e4e7ec] bg-[#f7f8fa] p-4 space-y-2 text-[13px] text-[#5b6372] self-start">
+            <h4 className="text-[12px] font-bold uppercase tracking-wide text-[#5b6372]">How the quiz works</h4>
+            <p>A random clip from the {PHRASE_VIDEOS.length} phrases plays with its name hidden.</p>
+            <p>Watch the hand shape, where the hand is and how it moves, then pick the phrase.</p>
+            <p>Stuck? Turn on half speed, or switch back to Learn to study the list.</p>
+          </aside>
+        )}
+
         {/* Phrase list */}
-        <nav aria-label="Phrases" className="rounded-2xl border border-[#e4e7ec] bg-[#f7f8fa] p-3 space-y-3">
+        <nav
+          aria-label="Phrases"
+          className={`rounded-2xl border border-[#e4e7ec] bg-[#f7f8fa] p-3 space-y-3 ${quiz ? 'hidden' : ''}`}
+        >
           {GROUPS.map((g) => (
             <div key={g}>
               <h4 className="text-[12px] font-bold uppercase tracking-wide text-[#5b6372] mb-1.5">{g}</h4>
