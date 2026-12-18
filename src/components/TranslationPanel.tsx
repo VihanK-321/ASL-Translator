@@ -17,6 +17,7 @@ import {
   Sparkles,
   Languages,
   Lightbulb,
+  Download,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext.tsx';
 import {
@@ -241,6 +242,26 @@ export const TranslationPanel: React.FC<TranslationPanelProps> = ({
     setTimeout(() => setCopied(false), 2000);
   };
 
+  // Download the sentence, plus any saved translations, as a plain text file.
+  const handleDownload = () => {
+    const now = new Date();
+    const lines = [`ASL Signal Translator — ${now.toLocaleString()}`, ''];
+    if (assembledText.trim()) lines.push('Current sentence:', assembledText.trim(), '');
+    if (savedList.length) {
+      lines.push('Saved translations:');
+      savedList.forEach((s) => lines.push(`- ${s.text}`));
+    }
+    const blob = new Blob([lines.join('\n') + '\n'], { type: 'text/plain;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `asl-translation-${now.toISOString().slice(0, 10)}.txt`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  };
+
   // Find active rule details
   const activeRule = currentLetter
     ? ASL_RULES.find((r) => r.letter.toLowerCase() === currentLetter.toLowerCase())
@@ -396,6 +417,16 @@ export const TranslationPanel: React.FC<TranslationPanelProps> = ({
             >
               {copied ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5" />}
               {copied ? 'Copied' : 'Copy'}
+            </button>
+
+            <button
+              onClick={handleDownload}
+              disabled={!assembledText.trim() && savedList.length === 0}
+              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-medium bg-slate-100 text-slate-700 hover:bg-slate-200 disabled:opacity-40 transition-colors"
+              title="Download the sentence and saved translations as a text file"
+            >
+              <Download className="w-3.5 h-3.5" />
+              Download
             </button>
 
             <button
