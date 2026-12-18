@@ -19,6 +19,8 @@ interface Hand3DVisualizerProps {
   detectedLetter: string | null;
   targetLetter?: string | null;
   onLetterSelect?: (letter: string) => void;
+  /** Show the five finger readings under the hand. Off where the page already shows them. */
+  showReadings?: boolean;
 }
 
 // Finger joint configuration interface for target ASL poses
@@ -417,6 +419,7 @@ export const Hand3DVisualizer: React.FC<Hand3DVisualizerProps> = ({
   detectedLetter,
   targetLetter,
   onLetterSelect,
+  showReadings = true,
 }) => {
   const mountRef = useRef<HTMLDivElement>(null);
   const [autoRotate, setAutoRotate] = useState(false);
@@ -1126,7 +1129,7 @@ export const Hand3DVisualizer: React.FC<Hand3DVisualizerProps> = ({
       </div>
 
       {/* Hardware Telemetry Bar (A0–A4 flex pins) */}
-      <div className="grid grid-cols-5 gap-2 p-3 bg-slate-950 border-t border-slate-800/80 text-center">
+      {showReadings && <div className="grid grid-cols-5 gap-2 p-3 bg-slate-950 border-t border-slate-800/80 text-center">
         {[
           { id: 'thumb', name: 'Thumb', pin: 'A0', var: 'a', val: sensors.a, color: '#38bdf8' },
           { id: 'index', name: 'Index', pin: 'A1', var: 'c', val: sensors.c, color: '#2dd4bf' },
@@ -1157,7 +1160,7 @@ export const Hand3DVisualizer: React.FC<Hand3DVisualizerProps> = ({
             </div>
           );
         })}
-      </div>
+      </div>}
     </div>
   );
 };

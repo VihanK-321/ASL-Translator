@@ -46,7 +46,7 @@ export const ArduinoCodeViewer: React.FC<ArduinoCodeViewerProps> = ({
             <h3 className="panel-title" data-jump-label="Source Code Logic &amp; Match Inspector">
               Source Code Logic &amp; Real-Time Match Inspector
             </h3>
-            <p className="panel-sub">{rules.length} rules active Â· the C++ the glove runs, with live matches highlighted</p>
+            <p className="panel-sub">{rules.length} rules active · the C++ the glove runs, with live matches highlighted</p>
           </div>
         </div>
         <div className="flex items-center gap-2">

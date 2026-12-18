@@ -132,7 +132,7 @@ export const ASLTrainer: React.FC<ASLTrainerProps> = ({
   onSelectStudyLetter,
 }) => {
   const [trainerMode, setTrainerMode] = useState<
-    'cards' | 'timed' | 'speed' | 'words' | 'analytics' | 'leaderboard'
+    'cards' | 'timed' | 'words' | 'analytics' | 'leaderboard'
   >('timed');
 
   // Training Sessions History (Persistent for Recharts visualization)
@@ -185,16 +185,6 @@ export const ASLTrainer: React.FC<ASLTrainerProps> = ({
   const roundStartTimeRef = useRef<number>(0);
   const timedFeedbackTimerRef = useRef<NodeJS.Timeout | null>(null);
 
-
-  // Speed challenge state (Classic 12s)
-  const [speedTargetLetter, setSpeedTargetLetter] = useState('A');
-  const [speedScore, setSpeedScore] = useState(0);
-  const [speedStreak, setSpeedStreak] = useState(0);
-  const [speedBestStreak, setSpeedBestStreak] = useState(0);
-  const [timeLeft, setTimeLeft] = useState(12);
-  const [speedGameActive, setSpeedGameActive] = useState(false);
-  const [speedRoundFeedback, setSpeedRoundFeedback] = useState<'hit' | 'miss' | null>(null);
-  const speedTimerRef = useRef<NodeJS.Timeout | null>(null);
 
   // Word practice state
   const [activeWordIndex, setActiveWordIndex] = useState(0);
@@ -543,75 +533,6 @@ export const ASLTrainer: React.FC<ASLTrainerProps> = ({
   };
 
   // ----------------------------------------------------
-  // SPEED CHALLENGE (CLASSIC)
-  // ----------------------------------------------------
-  useEffect(() => {
-    if (trainerMode === 'speed' && speedGameActive) {
-      if (
-        currentDetectedLetter &&
-        currentDetectedLetter.toUpperCase() === speedTargetLetter.toUpperCase()
-      ) {
-        soundFx.playSuccessChime();
-        setSpeedRoundFeedback('hit');
-        setSpeedScore((s) => s + 100 + speedStreak * 20);
-        setSpeedStreak((str) => {
-          const next = str + 1;
-          if (next > speedBestStreak) setSpeedBestStreak(next);
-          return next;
-        });
-
-        setTimeout(() => {
-          setSpeedRoundFeedback(null);
-          setSpeedTargetLetter(getRandomLetter(speedTargetLetter));
-          setTimeLeft(12);
-        }, 400);
-      }
-    }
-  }, [currentDetectedLetter, speedTargetLetter, trainerMode, speedGameActive, speedStreak, speedBestStreak]);
-
-  useEffect(() => {
-    if (trainerMode === 'speed' && speedGameActive) {
-      speedTimerRef.current = setInterval(() => {
-        setTimeLeft((t) => {
-          if (t <= 1) {
-            setSpeedStreak(0);
-            setSpeedRoundFeedback('miss');
-            setTimeout(() => {
-              setSpeedRoundFeedback(null);
-              setSpeedTargetLetter(getRandomLetter(speedTargetLetter));
-              setTimeLeft(12);
-            }, 500);
-            return 12;
-          }
-          return t - 1;
-        });
-      }, 1000);
-    } else {
-      if (speedTimerRef.current) {
-        clearInterval(speedTimerRef.current);
-        speedTimerRef.current = null;
-      }
-    }
-
-    return () => {
-      if (speedTimerRef.current) clearInterval(speedTimerRef.current);
-    };
-  }, [trainerMode, speedGameActive, speedTargetLetter]);
-
-  const startSpeedGame = () => {
-    setSpeedScore(0);
-    setSpeedStreak(0);
-    setTimeLeft(12);
-    setSpeedTargetLetter(getRandomLetter());
-    setSpeedGameActive(true);
-    soundFx.playLetterBlip();
-  };
-
-  const stopSpeedGame = () => {
-    setSpeedGameActive(false);
-  };
-
-  // ----------------------------------------------------
   // WORD SPELLING MATCHING
   // ----------------------------------------------------
   useEffect(() => {
@@ -642,8 +563,6 @@ export const ASLTrainer: React.FC<ASLTrainerProps> = ({
       onSelectStudyLetter(selectedCardLetter);
     } else if (trainerMode === 'timed') {
       onSelectStudyLetter(timedTargetLetter);
-    } else if (trainerMode === 'speed') {
-      onSelectStudyLetter(speedTargetLetter);
     } else if (trainerMode === 'words' && currentChallenge) {
       const char = currentChallenge.word[charInWordIndex];
       if (char) onSelectStudyLetter(char);
@@ -652,7 +571,6 @@ export const ASLTrainer: React.FC<ASLTrainerProps> = ({
     trainerMode,
     selectedCardLetter,
     timedTargetLetter,
-    speedTargetLetter,
     charInWordIndex,
     currentChallenge,
     onSelectStudyLetter,
@@ -715,16 +633,6 @@ export const ASLTrainer: React.FC<ASLTrainerProps> = ({
           >
             <Timer className="w-3.5 h-3.5" />
             <span>Timed Challenge (5s)</span>
-          </button>
-          <button
-            onClick={() => setTrainerMode('speed')}
-            className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-colors whitespace-nowrap cursor-pointer ${
-              trainerMode === 'speed'
-                ? 'bg-white text-slate-900 shadow-xs'
-                : 'text-slate-600 hover:text-slate-900'
-            }`}
-          >
-            Speed Challenge
           </button>
           <button
             onClick={() => setTrainerMode('words')}
@@ -1333,119 +1241,6 @@ export const ASLTrainer: React.FC<ASLTrainerProps> = ({
                     </div>
                   </div>
                 )}
-              </div>
-            </div>
-          )}
-        </div>
-      )}
-
-      {/* ========================================================= */}
-      {/* MODE 3: CLASSIC SPEED CHALLENGE */}
-      {/* ========================================================= */}
-      {trainerMode === 'speed' && (
-        <div className="space-y-5">
-          {!speedGameActive ? (
-            <div className="p-8 text-center bg-radial from-slate-50 to-slate-100 rounded-3xl border border-slate-200 space-y-4">
-              <div className="w-16 h-16 rounded-3xl bg-signal-100 text-signal-600 flex items-center justify-center mx-auto shadow-xs">
-                <Zap className="w-8 h-8" />
-              </div>
-              <div>
-                <h3 className="text-lg font-bold text-slate-900">
-                  Speed Fingerspelling Challenge
-                </h3>
-                <p className="text-xs text-slate-500 max-w-md mx-auto mt-1">
-                  Random letters will flash on screen. Sign each letter using your Arduino glove or
-                  the simulator before the clock runs out to build your streak!
-                </p>
-              </div>
-
-              <div className="flex justify-center gap-6 py-2">
-                <div className="text-center">
-                  <div className="text-xs text-slate-400 font-medium">Best Streak</div>
-                  <div className="text-xl font-black text-slate-800">{speedBestStreak}</div>
-                </div>
-                <div className="text-center">
-                  <div className="text-xs text-slate-400 font-medium">High Score</div>
-                  <div className="text-xl font-black text-signal-600">{speedScore}</div>
-                </div>
-              </div>
-
-              <button
-                onClick={startSpeedGame}
-                className="px-6 py-3 rounded-2xl font-bold text-sm bg-signal-500 hover:bg-signal-600 text-white shadow-md transition-all cursor-pointer inline-flex items-center gap-2"
-              >
-                <Zap className="w-4 h-4" />
-                Start Challenge
-              </button>
-            </div>
-          ) : (
-            <div className="p-6 bg-slate-900 text-white rounded-3xl space-y-5">
-              {/* Top HUD */}
-              <div className="flex items-center justify-between border-b border-slate-800 pb-3">
-                <div className="flex items-center gap-4">
-                  <div className="flex items-center gap-1.5 text-signal-400 font-bold text-sm">
-                    <Flame className="w-4 h-4 text-signal-500" />
-                    Streak: {speedStreak}
-                  </div>
-                  <div className="text-xs text-slate-400">Score: {speedScore}</div>
-                </div>
-
-                <div className="flex items-center gap-3">
-                  <div className="text-xs font-mono font-bold text-signal-400 px-3 py-1 bg-slate-800 rounded-xl">
-                    ⏱ {timeLeft}s remaining
-                  </div>
-                  <button
-                    onClick={stopSpeedGame}
-                    className="text-xs text-slate-400 hover:text-white transition-colors cursor-pointer"
-                  >
-                    Quit
-                  </button>
-                </div>
-              </div>
-
-              {/* Central Target Display */}
-              <div className="flex flex-col items-center justify-center py-6 text-center">
-                <span className="text-xs uppercase font-bold text-slate-400 tracking-wider mb-2">
-                  Form This Letter Now:
-                </span>
-                <div
-                  className={`w-28 h-28 rounded-3xl bg-slate-800 border-4 flex items-center justify-center text-7xl font-black shadow-2xl transition-all ${
-                    speedRoundFeedback === 'hit'
-                      ? 'border-emerald-500 text-emerald-400 scale-110'
-                      : speedRoundFeedback === 'miss'
-                      ? 'border-rose-500 text-rose-400'
-                      : 'border-signal-400 text-signal-300 animate-pulse'
-                  }`}
-                >
-                  {speedTargetLetter}
-                </div>
-
-                {/* Live Feedback */}
-                <div className="mt-4 text-sm font-semibold">
-                  {currentDetectedLetter ? (
-                    <span>
-                      Currently detecting:{' '}
-                      <strong className="text-signal-400">
-                        "{currentDetectedLetter.toUpperCase()}"
-                      </strong>
-                    </span>
-                  ) : (
-                    <span className="text-slate-500">Hold glove pose steady...</span>
-                  )}
-                </div>
-
-                {/* Compact Technique Tip for Active Speed Target */}
-                <div className="mt-4 max-w-md w-full p-3 rounded-2xl bg-slate-800/90 border border-slate-700 text-xs text-left flex items-start gap-2.5 shadow-inner">
-                  <Lightbulb className="w-4 h-4 text-signal-400 shrink-0 mt-0.5" />
-                  <div>
-                    <div className="font-bold text-signal-300 text-[11px] uppercase tracking-wider flex items-center gap-1.5">
-                      Technique Tip • Letter {speedTargetLetter}: {getTechniqueTip(speedTargetLetter).title}
-                    </div>
-                    <div className="text-[11px] text-slate-300 mt-0.5 leading-snug">
-                      {getTechniqueTip(speedTargetLetter).posture}
-                    </div>
-                  </div>
-                </div>
               </div>
             </div>
           )}

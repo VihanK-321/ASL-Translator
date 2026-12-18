@@ -220,81 +220,11 @@ export const TranslationPanel: React.FC<TranslationPanelProps> = ({
             <Languages />
           </div>
           <div>
-            <h2 className="panel-title">Translation &amp; Live Recognition</h2>
-            <p className="panel-sub">The letter being read now, your sentence so far, speech and saved translations</p>
+            <h2 className="panel-title">Translation</h2>
+            <p className="panel-sub">Your sentence so far, with speech, copy and saved translations</p>
           </div>
         </div>
       </div>
-      {/* Top Header: Active Real-time ASL Signal */}
-      <div className="grid grid-cols-1 md:grid-cols-12 gap-4 pb-4 border-b border-slate-100">
-        {/* Left: Big ASL Symbol Badge */}
-        <div className="md:col-span-5 bg-slate-50 border border-slate-200/80 rounded-2xl p-4 flex items-center justify-between gap-4">
-          <div className="flex-1">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-signal-700">
-              Live ASL Recognition
-            </span>
-            {currentLetter ? (
-              <div className="mt-1">
-                <div className="flex items-baseline gap-2">
-                  <span className="text-4xl font-extrabold text-slate-900 tracking-tight">
-                    {currentLetter.toUpperCase()}
-                  </span>
-                  <span className="text-xs font-mono text-slate-500">
-                    Serial: "{currentLetter}"
-                  </span>
-                </div>
-                <p className="mt-1 text-xs text-slate-600 line-clamp-2">
-                  {activeRule?.description || 'ASL fingerspelling detected'}
-                </p>
-              </div>
-            ) : (
-              <div className="mt-2 text-slate-400">
-                <div className="text-xl font-semibold text-slate-400">Waiting...</div>
-                <p className="text-xs mt-1">Adjust flex values to match an ASL gesture</p>
-              </div>
-            )}
-          </div>
-
-          <div className="shrink-0">
-            {currentLetter ? (
-              <ASLHandShapeGraphic letter={currentLetter} size={90} />
-            ) : (
-              <div className="w-20 h-20 rounded-2xl bg-slate-100 border border-dashed border-slate-300 flex items-center justify-center text-slate-400 text-xs font-mono">
-                [Idle]
-              </div>
-            )}
-          </div>
-        </div>
-
-        {/* Right: Detected ASL Rule Inspector */}
-        <div className="md:col-span-7 bg-slate-900 text-slate-200 rounded-2xl p-4 border border-slate-800 flex flex-col justify-between">
-          <div>
-            <div className="flex items-center justify-between text-xs mb-1.5">
-              <span className="text-slate-400 font-mono text-[11px]">ACTIVE C++ RULE EVALUATION</span>
-              {currentLetter && (
-                <span className="text-emerald-400 font-mono text-[11px] font-semibold">
-                  MATCH: Serial.println("{currentLetter}")
-                </span>
-              )}
-            </div>
-            {activeRule ? (
-              <div className="font-mono text-xs text-amber-300 bg-slate-950 p-2.5 rounded-lg border border-slate-800 overflow-x-auto">
-                <code>if ({activeRule.conditionCode}) &#123; Serial.println("{activeRule.letter}"); &#125;</code>
-              </div>
-            ) : (
-              <div className="font-mono text-xs text-slate-500 bg-slate-950 p-2.5 rounded-lg border border-slate-800">
-                // No Arduino condition currently matches current sensor thresholds
-              </div>
-            )}
-          </div>
-
-          <div className="mt-2 flex items-center justify-between text-[11px] text-slate-400">
-            <span>Sensors: a:{sensorSnapshot.a} c:{sensorSnapshot.c} d:{sensorSnapshot.d} b:{sensorSnapshot.b} e:{sensorSnapshot.e}</span>
-            <span className="text-signal-400">Sample Delay: 2500ms</span>
-          </div>
-        </div>
-      </div>
-
       {/* Written English Real-time Translation Canvas */}
       <div className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">

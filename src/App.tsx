@@ -289,14 +289,18 @@ function ASLTranslatorApp() {
     [handleLetterReceived]
   );
 
-  const hand = (
+  // The finger readings under the hand show only on Talk; every other page already has a
+  // bend meter (Translate) or the sensor sliders (Learn, Tune) showing the same numbers.
+  const renderHand = (showReadings: boolean) => (
     <Hand3DVisualizer
       sensors={sensors}
       detectedLetter={detectedLetter}
       targetLetter={studyLetter}
       onLetterSelect={handleEmitLetter}
+      showReadings={showReadings}
     />
   );
+  const hand = renderHand(false);
   const sensorPanel = (
     <SensorControlPanel
       sensors={sensors}
@@ -521,7 +525,7 @@ function ASLTranslatorApp() {
           <main className="mode-enter flex-1 max-w-[1240px] w-full mx-auto px-4 sm:px-6 py-6">
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
               <div className="lg:col-span-5 space-y-6 min-w-0">
-                {hand}
+                {renderHand(true)}
                 {connector}
               </div>
               <div className="lg:col-span-7 space-y-6 min-w-0">
