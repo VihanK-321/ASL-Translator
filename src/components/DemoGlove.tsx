@@ -26,7 +26,7 @@ export const DemoGlove: React.FC<{ className?: string }> = ({ className = '' }) 
     focusable="false"
   >
     {/* Cuff with the Arduino board */}
-    <rect x="42" y="172" width="78" height="26" rx="9" fill="#161e30" stroke="rgba(255,255,255,0.12)" />
+    <rect x="42" y="172" width="78" height="26" rx="9" fill="#161e30" stroke="rgba(13,19,33,0.25)" />
     <rect x="62" y="178" width="38" height="14" rx="3" fill="#0b5d7a" />
     <circle cx="68" cy="185" r="1.6" fill="#ffc24b" />
     <circle cx="74" cy="185" r="1.6" fill="#ffc24b" />
@@ -41,7 +41,7 @@ export const DemoGlove: React.FC<{ className?: string }> = ({ className = '' }) 
           height={f.len + 14}
           rx={f.w / 2}
           fill="#3a4560"
-          stroke="rgba(255,255,255,0.3)"
+          stroke="rgba(13,19,33,0.45)"
           strokeWidth="1.5"
         />
         {/* Flex sensor strip */}
@@ -57,21 +57,21 @@ export const DemoGlove: React.FC<{ className?: string }> = ({ className = '' }) 
     ))}
 
     {/* Palm */}
-    <rect x="34" y="96" width="94" height="84" rx="28" fill="#2b3449" stroke="rgba(255,255,255,0.3)" strokeWidth="1.5" />
+    <rect x="34" y="96" width="94" height="84" rx="28" fill="#2b3449" stroke="rgba(13,19,33,0.45)" strokeWidth="1.5" />
     {/* Wires from the sensors to the cuff */}
     {[49.5, 71.5, 93.5, 114.5].map((x, i) => (
       <path
         key={i}
         d={`M ${x} 108 C ${x} 140, ${74 + i * 4} 150, ${74 + i * 4} 176`}
         fill="none"
-        stroke="rgba(255,255,255,0.14)"
+        stroke="rgba(255,255,255,0.22)"
         strokeWidth="1.5"
       />
     ))}
 
     {/* Thumb folded across the palm (both H and I) */}
     <g className="glove-thumb">
-      <rect x="30" y="112" width="19" height="56" rx="9.5" fill="#3a4560" stroke="rgba(255,255,255,0.3)" strokeWidth="1.5" />
+      <rect x="30" y="112" width="19" height="56" rx="9.5" fill="#3a4560" stroke="rgba(13,19,33,0.45)" strokeWidth="1.5" />
       <rect x="37" y="120" width="5" height="40" rx="2.5" fill="#ff5b2e" />
     </g>
   </svg>
