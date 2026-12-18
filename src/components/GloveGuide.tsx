@@ -14,8 +14,9 @@ import {
   ArrowRight,
   Wrench,
   BookOpen,
+  MessageSquareHeart,
 } from 'lucide-react';
-import { STANDARD_ASL_RULES, STRAIGHT_MAX, BENT_MIN, bendLevel, BendLevel } from '../utils/aslRules.ts';
+import { STANDARD_ASL_RULES, WORD_SIGN_RULES, STRAIGHT_MAX, BENT_MIN, bendLevel, BendLevel } from '../utils/aslRules.ts';
 import { SensorReading } from '../types.ts';
 
 /**
@@ -305,6 +306,44 @@ export const GloveGuide: React.FC<Props> = ({ holdMs, repeatMs, onTryLetter }) =
             </div>
           </div>
         )}
+      </Section>
+
+      {/* Word signs */}
+      <Section
+        icon={MessageSquareHeart}
+        title="Word signs"
+        sub="Whole words the glove can read from hand shape alone"
+      >
+        <div className="grid gap-3 sm:grid-cols-2">
+          {WORD_SIGN_RULES.map((r) => (
+            <div key={r.letter} className="rounded-2xl bg-[#f6f7f9] border border-[#e3e6eb] p-4 flex flex-col gap-3">
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <div className="font-display text-2xl font-bold capitalize">{r.letter}</div>
+                  <p className="text-[13px] text-[#5b6372] mt-1">{r.description}</p>
+                </div>
+                <button
+                  onClick={() => onTryLetter(r.sampleSensors)}
+                  className="h-9 px-3 rounded-xl bg-[#ff5b2e] hover:bg-[#ec4a1d] text-white text-[13px] font-semibold flex items-center gap-1.5 cursor-pointer shrink-0"
+                >
+                  <Play className="w-3.5 h-3.5" aria-hidden="true" />
+                  Try it
+                </button>
+              </div>
+              <PatternPills pattern={r.pattern} />
+            </div>
+          ))}
+        </div>
+        <p className="text-[14px] text-[#3a4150]">
+          Most everyday ASL words also use movement, where the hand is, or a second hand, which flex sensors can't feel.
+          The glove only knows the words whose finger bends are different from every letter. A word sign adds the whole
+          word to your sentence, with spaces around it.
+        </p>
+        <div className="rounded-2xl bg-[#fff6f2] border border-[#ffd9cc] p-4 text-[14px] text-[#3a4150]">
+          <strong>Add your own words</strong> on the <strong>Tune</strong> page: pick a word such as hello, thank you or
+          water, make its hand shape, and capture it. If that hand shape is already a letter, the app warns you, because
+          saving it would replace the letter.
+        </div>
       </Section>
 
       <div className="grid gap-6 lg:grid-cols-2">
