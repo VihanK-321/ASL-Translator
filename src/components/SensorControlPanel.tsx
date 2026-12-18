@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { SensorReading, FingerKey, ASLRule } from '../types.ts';
+import { AnimatedNumber } from './AnimatedNumber.tsx';
 import { getAllActiveRules, subscribeToRulesChange, zoneName, STRAIGHT_MAX, BENT_MIN } from '../utils/aslRules.ts';
 import { Play, Pause, RotateCcw, Sparkles } from 'lucide-react';
 
@@ -170,7 +171,7 @@ export const SensorControlPanel: React.FC<SensorControlPanelProps> = ({
               </div>
 
               <div className="flex items-baseline justify-between">
-                <span className="text-lg font-bold font-mono text-slate-900">{val}</span>
+                <AnimatedNumber value={val} duration={220} className="text-lg font-bold font-mono text-slate-900" />
                 <span
                   className={`text-[10px] font-semibold uppercase ${
                     zone === 'Bent' ? 'text-amber-600' : zone === 'Curved' ? 'text-signal-600' : 'text-emerald-600'

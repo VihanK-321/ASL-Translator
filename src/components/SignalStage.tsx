@@ -1,6 +1,7 @@
 import React from 'react';
 import { SensorReading, TranslationToken } from '../types.ts';
 import { bendLevel, BENT_MIN, STRAIGHT_MAX } from '../utils/aslRules.ts';
+import { AnimatedNumber } from './AnimatedNumber.tsx';
 
 /**
  * The live "stage" at the top of the Translate view: the 3D hand on the left, and on the
@@ -54,15 +55,21 @@ export const SignalStage: React.FC<Props> = ({
   const letter = (holdingLetter ?? detectedLetter)?.toUpperCase() ?? null;
 
   return (
-    <section className="stage-band stage-live text-white">
+    <section className="stage-band stage-live text-white" aria-label="Live glove reading">
       <div className="max-w-[1240px] mx-auto px-4 sm:px-6 py-6 grid gap-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] items-stretch">
-        <div className="min-w-0">{hand}</div>
+        <div className="min-w-0 parallax" data-parallax="0.12">
+          {hand}
+        </div>
 
         <div className="min-w-0 flex flex-col gap-5">
           {/* Now signing + bend meter */}
           <div className="grid gap-5 sm:grid-cols-[auto_minmax(0,1fr)] items-center">
             <div className="flex items-center gap-5">
-              <div className="relative w-36 h-36 sm:w-44 sm:h-44 shrink-0" aria-live="polite">
+              <div
+                className="relative w-36 h-36 sm:w-44 sm:h-44 shrink-0"
+                role="img"
+                aria-label={letter ? `Current letter ${letter}${holdingLetter ? ', hold steady' : ''}` : 'No letter yet'}
+              >
                 <svg viewBox="0 0 100 100" className="absolute inset-0 w-full h-full -rotate-90">
                   <circle cx="50" cy="50" r="46" fill="none" stroke="rgba(255,255,255,0.08)" strokeWidth="4" />
                   {holdingLetter && (
@@ -117,11 +124,12 @@ export const SignalStage: React.FC<Props> = ({
                         title={`${f.name}: ${v} (${z.label})`}
                       >
                         <div
-                          className={`absolute bottom-0 left-0 right-0 rounded-full transition-all duration-200 ${z.bar}`}
+                          className={`bar-glide absolute bottom-0 left-0 right-0 rounded-full ${z.bar}`}
                           style={{ height: `${bendFraction(v) * 100}%` }}
                         />
                       </div>
                       <span className="text-[13px] text-white/80 truncate">{f.name}</span>
+                      <AnimatedNumber value={v} className="text-[12px] text-white/50 -mt-1" />
                       <span className={`text-[13px] font-semibold ${z.text}`}>{z.label}</span>
                     </div>
                   );

@@ -198,7 +198,51 @@ body {
   to { opacity: 1; transform: none; }
 }
 
+/* Finger bars glide to each new reading and blend their zone color */
+.bar-glide {
+  transition:
+    height 0.45s cubic-bezier(0.22, 1, 0.36, 1),
+    width 0.45s cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 0.3s ease;
+  will-change: height, width;
+}
+
+/* Scroll reveal: added by ScrollMotion only to things below the fold */
+.reveal {
+  opacity: 0;
+  transform: translateY(36px) scale(0.985);
+  transition:
+    opacity 0.7s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.8s cubic-bezier(0.22, 1, 0.36, 1);
+  transition-delay: var(--reveal-delay, 0ms);
+}
+.reveal.is-revealed {
+  opacity: 1;
+  transform: none;
+}
+/* A panel waiting to reveal skips the mode entrance, which would otherwise override it */
+.mode-enter > .reveal {
+  animation: none;
+}
+
+/* Parallax: the 3D hand drifts slower than the page */
+.parallax {
+  transform: translate3d(0, var(--parallax, 0px), 0);
+  will-change: transform;
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .reveal {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+  .parallax {
+    transform: none;
+  }
+  .bar-glide {
+    transition: none;
+  }
   .mode-enter > *,
   .stage-live::before,
   .letter-pop,
@@ -384,4 +428,176 @@ body {
 
 .animate-success-burst {
   animation: success-burst 0.7s ease-out forwards;
+}
+
+/* ---------- Accessibility and navigation ---------- */
+
+/* Skip link: hidden until focused with Tab */
+.skip-link {
+  position: fixed;
+  top: 10px;
+  left: 10px;
+  z-index: 100;
+  padding: 12px 18px;
+  border-radius: 12px;
+  background: #0d1321;
+  color: #fff;
+  font-weight: 700;
+  transform: translateY(-160%);
+  transition: transform 0.15s;
+}
+.skip-link:focus {
+  transform: none;
+  outline: 3px solid #ff5b2e;
+  outline-offset: 2px;
+}
+
+/* Shortcut number under each mode on the side rail */
+.rail-key {
+  font-size: 10px;
+  line-height: 1;
+  padding: 2px 5px;
+  border-radius: 5px;
+  border: 1px solid currentColor;
+  opacity: 0.55;
+}
+
+.kbd {
+  display: inline-block;
+  min-width: 1.6em;
+  padding: 1px 6px;
+  margin: 0 2px;
+  border-radius: 6px;
+  border: 1px solid #b6bdc8;
+  border-bottom-width: 2px;
+  background: #f6f7f9;
+  font: 600 12px/1.5 var(--font-sans);
+  text-align: center;
+}
+
+/* Toggle switch built on a real checkbox */
+.a11y-switch {
+  appearance: none;
+  width: 46px;
+  height: 28px;
+  border-radius: 999px;
+  background: #b6bdc8;
+  position: relative;
+  cursor: pointer;
+  transition: background-color 0.2s;
+}
+.a11y-switch::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.a11y-switch:checked {
+  background: #ff5b2e;
+}
+.a11y-switch:checked::after {
+  transform: translateX(18px);
+}
+.a11y-switch:focus-visible,
+.seg-option:has(input:focus-visible) {
+  outline: 3px solid #ff5b2e;
+  outline-offset: 2px;
+}
+
+/* Volume slider */
+.volume-range {
+  accent-color: #ff5b2e;
+  height: 28px;
+  cursor: pointer;
+}
+
+/* Dialogs ease in */
+.dialog-in {
+  animation: dialog-in 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@keyframes dialog-in {
+  from { opacity: 0; transform: translateY(16px) scale(0.98); }
+  to { opacity: 1; transform: none; }
+}
+
+.back-to-top {
+  animation: rise-in 0.3s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Section headings jumped to from the menu land below the sticky top bar */
+#main-content h2,
+#main-content h3 {
+  scroll-margin-top: 96px;
+}
+
+/* Text size setting */
+html[data-text="large"] body {
+  zoom: 1.125;
+}
+html[data-text="xlarge"] body {
+  zoom: 1.25;
+}
+
+/* High contrast setting */
+html[data-contrast="high"] {
+  --hc-muted: #1f2633;
+}
+html[data-contrast="high"] .text-slate-400,
+html[data-contrast="high"] .text-slate-500,
+html[data-contrast="high"] .text-slate-600,
+html[data-contrast="high"] .text-\[\#5b6372\],
+html[data-contrast="high"] .text-\[\#3a4150\] {
+  color: var(--hc-muted) !important;
+}
+html[data-contrast="high"] .stage-band [class*="text-white/"],
+html[data-contrast="high"] .mode-rail [class*="text-white/"],
+html[data-contrast="high"] .bg-slate-900 [class*="text-slate-"],
+html[data-contrast="high"] .bg-slate-950 [class*="text-slate-"],
+html[data-contrast="high"] [class*="bg-slate-900"] [class*="text-slate-"] {
+  color: #ffffff !important;
+}
+html[data-contrast="high"] .border-slate-100,
+html[data-contrast="high"] .border-slate-200,
+html[data-contrast="high"] .border-\[\#d9dde3\] {
+  border-color: #5b6372 !important;
+}
+html[data-contrast="high"] :focus-visible {
+  outline: 4px solid #ff5b2e !important;
+  outline-offset: 3px !important;
+  box-shadow: 0 0 0 7px #0d1321 !important;
+}
+html[data-contrast="high"] body {
+  background: #ffffff;
+}
+html[data-contrast="high"] .top-bar {
+  background: #ffffff;
+  border-bottom: 2px solid #0d1321;
+}
+
+/* Reduce motion setting: same result as the device setting */
+html[data-motion="reduce"] *,
+html[data-motion="reduce"] *::before,
+html[data-motion="reduce"] *::after {
+  animation: none !important;
+  transition: none !important;
+  scroll-behavior: auto !important;
+}
+html[data-motion="reduce"] .hold-ring {
+  stroke-dashoffset: 0;
+}
+html[data-motion="reduce"] .reveal {
+  opacity: 1;
+  transform: none;
+}
+html[data-motion="reduce"] .parallax {
+  transform: none;
+}
+html[data-motion="reduce"] .demo-caption::after {
+  content: "hi";
 }

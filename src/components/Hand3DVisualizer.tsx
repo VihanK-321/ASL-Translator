@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState, useMemo } from 'react';
 import * as THREE from 'three';
 import { SensorReading } from '../types.ts';
+import { AnimatedNumber } from './AnimatedNumber.tsx';
 import { ASL_RULES, zoneName } from '../utils/aslRules.ts';
 import {
   RotateCcw,
@@ -1149,14 +1150,14 @@ export const Hand3DVisualizer: React.FC<Hand3DVisualizerProps> = ({
               </div>
               <div className="my-1 h-1 w-full bg-slate-800 rounded-full overflow-hidden">
                 <div
-                  className="h-full rounded-full transition-all duration-150"
+                  className="bar-glide h-full rounded-full"
                   style={{
                     width: `${getPct(f.val)}%`,
                     backgroundColor: f.color,
                   }}
                 />
               </div>
-              <div className="font-mono text-[11px] font-semibold text-white">{f.val}</div>
+              <div className="font-mono text-[11px] font-semibold text-white"><AnimatedNumber value={f.val} /></div>
               <div className={`text-[9px] ${isHigh ? 'text-emerald-400' : 'text-slate-500'}`}>
                 {zone}
               </div>

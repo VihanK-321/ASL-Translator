@@ -1,8 +1,42 @@
 // Lightweight Web Audio API synthesizer for tactile and auditory feedback
 
+const VOLUME_KEY = 'asl-app-volume';
+function readSavedVolume(): number {
+  try {
+    const v = parseFloat(localStorage.getItem(VOLUME_KEY) ?? '');
+    return Number.isFinite(v) ? Math.max(0, Math.min(1, v)) : 0.8;
+  } catch {
+    return 0.8;
+  }
+}
+
 class SoundEffects {
   private ctx: AudioContext | null = null;
+  private master: GainNode | null = null;
   public enabled: boolean = true;
+  /** App volume, 0..1. Scales every beep and the spoken words; saved between visits. */
+  private _volume: number = readSavedVolume();
+
+  get volume() {
+    return this._volume;
+  }
+  set volume(v: number) {
+    this._volume = Math.max(0, Math.min(1, v));
+    if (this.master && this.ctx) this.master.gain.setValueAtTime(this._volume, this.ctx.currentTime);
+    try {
+      localStorage.setItem(VOLUME_KEY, String(this._volume));
+    } catch {}
+  }
+
+  /** All sounds go through one master gain so the volume slider controls them together. */
+  private output(): AudioNode {
+    if (!this.master && this.ctx) {
+      this.master = this.ctx.createGain();
+      this.master.gain.value = this._volume;
+      this.master.connect(this.ctx.destination);
+    }
+    return this.master ?? this.ctx!.destination;
+  }
 
   private initCtx() {
     if (!this.ctx && typeof window !== 'undefined') {
@@ -34,7 +68,7 @@ class SoundEffects {
       gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + 0.08);
 
       osc.connect(gain);
-      gain.connect(this.ctx.destination);
+      gain.connect(this.output());
 
       osc.start();
       osc.stop(this.ctx.currentTime + 0.08);
@@ -63,7 +97,7 @@ class SoundEffects {
         gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + i * 0.06 + 0.25);
 
         osc.connect(gain);
-        gain.connect(this.ctx.destination);
+        gain.connect(this.output());
 
         osc.start(this.ctx.currentTime + i * 0.06);
         osc.stop(this.ctx.currentTime + i * 0.06 + 0.25);
@@ -89,7 +123,7 @@ class SoundEffects {
       gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + 0.22);
 
       osc.connect(gain);
-      gain.connect(this.ctx.destination);
+      gain.connect(this.output());
 
       osc.start();
       osc.stop(this.ctx.currentTime + 0.22);
@@ -113,7 +147,7 @@ class SoundEffects {
       gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + 0.15);
 
       osc.connect(gain);
-      gain.connect(this.ctx.destination);
+      gain.connect(this.output());
 
       osc.start();
       osc.stop(this.ctx.currentTime + 0.15);

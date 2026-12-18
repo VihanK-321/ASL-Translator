@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { TranslationToken, SensorReading } from '../types.ts';
 import { ASL_RULES } from '../utils/aslRules.ts';
 import { ASLHandShapeGraphic } from './ASLHandShapeGraphic.tsx';
+import { soundFx } from '../utils/soundEffects.ts';
 import {
   Volume2,
   VolumeX,
@@ -71,6 +72,7 @@ export const TranslationPanel: React.FC<TranslationPanelProps> = ({
     utterance.rate = 0.95;
     utterance.pitch = 1.0;
     utterance.lang = 'en-US';
+    utterance.volume = soundFx.volume; // follows the app volume slider
     window.speechSynthesis.speak(utterance);
   };
 

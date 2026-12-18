@@ -10,6 +10,10 @@ import { TwoWayIntercom } from './components/TwoWayIntercom.tsx';
 import { ASLTrainer } from './components/ASLTrainer.tsx';
 import { SensorCalibrationStudio } from './components/SensorCalibrationStudio.tsx';
 import { SignalStage } from './components/SignalStage.tsx';
+import { ScrollMotion } from './components/ScrollMotion.tsx';
+import { AccessibilityPanel } from './components/AccessibilityPanel.tsx';
+import { JumpMenu, BackToTop } from './components/PageNav.tsx';
+import { useA11y } from './utils/a11y.ts';
 import { soundFx } from './utils/soundEffects.ts';
 import { SensorReading, TranslationToken, ASLRule } from './types.ts';
 import {
@@ -37,6 +41,7 @@ import {
   Hand,
   MessageCircle,
   GraduationCap,
+  Accessibility,
 } from 'lucide-react';
 
 type Tab = 'glove' | 'intercom' | 'trainer' | 'calibration';
@@ -70,6 +75,56 @@ function ASLTranslatorApp() {
     soundFx.enabled = next;
     if (next) soundFx.playLetterBlip();
   };
+
+  // App volume (beeps and spoken words), saved between visits.
+  const [volume, setVolumeState] = useState(soundFx.volume);
+  const previewTimerRef = useRef<number | null>(null);
+  const setVolume = (v: number) => {
+    soundFx.volume = v;
+    setVolumeState(v);
+    if (v > 0 && !soundEnabled) {
+      setSoundEnabled(true);
+      soundFx.enabled = true;
+    }
+    // Short preview beep once the slider settles, so you can hear the new level.
+    if (previewTimerRef.current) window.clearTimeout(previewTimerRef.current);
+    previewTimerRef.current = window.setTimeout(() => soundFx.playLetterBlip(), 180);
+  };
+
+  const [a11y] = useA11y();
+  const [showA11y, setShowA11y] = useState(false);
+  const [announcement, setAnnouncement] = useState('');
+
+  // Switch mode: start at the top and put focus on the page title so screen readers
+  // and keyboard users land in the new mode.
+  const switchMode = useCallback((tab: Tab) => {
+    setActiveTab(tab);
+    const reduce = document.documentElement.dataset.motion === 'reduce' ||
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    window.scrollTo({ top: 0, behavior: reduce ? 'auto' : 'smooth' });
+    requestAnimationFrame(() => document.getElementById('page-title')?.focus({ preventScroll: true }));
+  }, []);
+
+  // Keyboard shortcuts: 1–4 switch modes, Esc closes the help guide.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setShowGuideModal(false);
+        return;
+      }
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      const t = e.target as HTMLElement | null;
+      if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
+      if (document.querySelector('[role="dialog"][aria-modal="true"]')) return;
+      const i = ['1', '2', '3', '4'].indexOf(e.key);
+      if (i >= 0) {
+        e.preventDefault();
+        switchMode(MODES[i].id);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [switchMode]);
 
   // Keep rules synced in real-time
   useEffect(() => {
@@ -257,8 +312,26 @@ function ASLTranslatorApp() {
   );
   const mode = MODES.find((m) => m.id === activeTab)!;
 
+  // Screen reader announcement each time a letter (or space) is added.
+  const prevTokenCountRef = useRef(tokens.length);
+  useEffect(() => {
+    const grew = tokens.length > prevTokenCountRef.current;
+    prevTokenCountRef.current = tokens.length;
+    if (!grew || !a11y.announceLetters) return;
+    const ch = tokens[tokens.length - 1]?.letter ?? '';
+    setAnnouncement(ch === ' ' ? 'Space' : `Signed ${ch.toUpperCase()}`);
+  }, [tokens, a11y.announceLetters]);
+
   return (
     <div className="app-shell min-h-screen flex">
+      <ScrollMotion />
+      <a href="#main-content" className="skip-link">
+        Skip to content
+      </a>
+      {/* Spoken by screen readers when a letter counts */}
+      <div className="sr-only" role="status" aria-live="polite" aria-atomic="true">
+        {announcement}
+      </div>
       {/* Mode rail: side on wide screens, bottom bar on phones */}
       <nav
         aria-label="Modes"
@@ -267,20 +340,25 @@ function ASLTranslatorApp() {
         <div className="hidden lg:flex w-11 h-11 rounded-2xl bg-[#ff5b2e] items-center justify-center mb-4" title="ASL Signal Translator">
           <Hand className="w-6 h-6 text-white" />
         </div>
-        {MODES.map((m) => {
+        {MODES.map((m, i) => {
           const Icon = m.icon;
           const on = activeTab === m.id;
           return (
             <button
               key={m.id}
-              onClick={() => setActiveTab(m.id)}
+              onClick={() => switchMode(m.id)}
               aria-current={on ? 'page' : undefined}
+              aria-keyshortcuts={String(i + 1)}
+              title={`${m.label}: ${m.hint} (press ${i + 1})`}
               className={`rail-btn flex-1 lg:flex-none lg:w-20 min-h-12 flex flex-col items-center justify-center gap-1 rounded-2xl py-1.5 lg:py-3 text-[13px] font-semibold cursor-pointer transition-colors ${
                 on ? 'bg-white text-[#0d1321]' : 'text-white/65 hover:text-white hover:bg-white/10'
               }`}
             >
-              <Icon className="w-5 h-5" />
+              <Icon className="w-5 h-5" aria-hidden="true" />
               <span>{m.label}</span>
+              <span className="rail-key hidden lg:block" aria-hidden="true">
+                {i + 1}
+              </span>
             </button>
           );
         })}
@@ -291,7 +369,13 @@ function ASLTranslatorApp() {
         <header className="top-bar sticky top-0 z-30">
           <div className="max-w-[1240px] mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
             <div className="min-w-0">
-              <h1 className="font-display text-xl sm:text-2xl font-bold leading-none truncate">{mode.label}</h1>
+              <h1
+                id="page-title"
+                tabIndex={-1}
+                className="font-display text-xl sm:text-2xl font-bold leading-none truncate outline-none"
+              >
+                {mode.label}
+              </h1>
               <p className="text-[13px] text-[#5b6372] truncate mt-1">
                 {mode.hint}
                 {user && !user.isLocalMode ? ' · cloud synced' : ' · saved on this computer'}
@@ -299,13 +383,38 @@ function ASLTranslatorApp() {
             </div>
 
             <div className="flex items-center gap-1.5 sm:gap-2">
+              <JumpMenu modeKey={activeTab} />
+              <div className="flex items-center">
+                <button
+                  onClick={toggleSound}
+                  className="icon-btn"
+                  title={soundEnabled ? 'Mute sounds' : 'Turn sounds on'}
+                  aria-label={soundEnabled ? 'Mute sounds' : 'Turn sounds on'}
+                  aria-pressed={!soundEnabled}
+                >
+                  {soundEnabled && volume > 0 ? <Volume2 className="w-5 h-5" /> : <VolumeX className="w-5 h-5" />}
+                </button>
+                <input
+                  type="range"
+                  min={0}
+                  max={100}
+                  step={5}
+                  value={soundEnabled ? Math.round(volume * 100) : 0}
+                  onChange={(e) => setVolume(Number(e.target.value) / 100)}
+                  className="volume-range hidden md:block w-24 mr-1"
+                  aria-label="App volume"
+                  aria-valuetext={`${soundEnabled ? Math.round(volume * 100) : 0} percent`}
+                  title={`Volume ${soundEnabled ? Math.round(volume * 100) : 0}%`}
+                />
+              </div>
               <button
-                onClick={toggleSound}
+                onClick={() => setShowA11y(true)}
                 className="icon-btn"
-                title={soundEnabled ? 'Mute sounds' : 'Turn sounds on'}
-                aria-label={soundEnabled ? 'Mute sounds' : 'Turn sounds on'}
+                title="Accessibility settings"
+                aria-label="Accessibility settings"
+                aria-haspopup="dialog"
               >
-                {soundEnabled ? <Volume2 className="w-5 h-5" /> : <VolumeX className="w-5 h-5" />}
+                <Accessibility className="w-5 h-5" />
               </button>
               <button
                 onClick={() => setShowGuideModal(true)}
@@ -319,15 +428,15 @@ function ASLTranslatorApp() {
                 href={typeof window !== 'undefined' ? window.location.href : '#'}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="icon-btn"
+                className="icon-btn max-sm:!hidden"
                 title="Open in its own tab (needed for USB in embedded previews)"
                 aria-label="Open in its own tab"
               >
                 <ExternalLink className="w-5 h-5" />
               </a>
               {user && (
-                <div className="flex items-center gap-2 pl-2 ml-1 border-l border-[#d9dde3]">
-                  <div className="w-9 h-9 rounded-full bg-[#0d1321] text-white flex items-center justify-center font-bold text-sm uppercase shrink-0 overflow-hidden">
+                <div className="flex items-center gap-2 sm:pl-2 sm:ml-1 sm:border-l border-[#d9dde3]">
+                  <div className="w-9 h-9 rounded-full bg-[#0d1321] text-white hidden sm:flex items-center justify-center font-bold text-sm uppercase shrink-0 overflow-hidden">
                     {user.photoURL ? (
                       <img src={user.photoURL} alt="" className="w-full h-full object-cover" />
                     ) : (
@@ -375,6 +484,7 @@ function ASLTranslatorApp() {
           )}
         </header>
 
+        <div id="main-content" tabIndex={-1} className="flex-1 flex flex-col outline-none">
         {/* TRANSLATE: live stage, then the tools */}
         {activeTab === 'glove' && (
           <>
@@ -458,20 +568,31 @@ function ASLTranslatorApp() {
             </div>
           </main>
         )}
+        </div>
       </div>
+
+      <BackToTop />
+      <AccessibilityPanel open={showA11y} onClose={() => setShowA11y(false)} volume={volume} onVolume={setVolume} />
 
       {/* Help / Guide Modal */}
       {showGuideModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs">
-          <div className="bg-white rounded-3xl p-6 max-w-md w-full border border-slate-200 shadow-2xl space-y-4">
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="guide-title"
+            className="dialog-in bg-white rounded-3xl p-6 max-w-md w-full border border-slate-200 shadow-2xl space-y-4"
+          >
             <div className="flex items-center justify-between pb-2 border-b border-slate-100">
-              <h3 className="font-bold text-slate-900 text-base flex items-center gap-2">
+              <h3 id="guide-title" className="font-bold text-slate-900 text-base flex items-center gap-2">
                 <Sparkles className="w-4 h-4 text-sky-600" />
                 How the ASL Translator Works
               </h3>
               <button
                 onClick={() => setShowGuideModal(false)}
-                className="text-slate-400 hover:text-slate-700 text-sm font-semibold cursor-pointer"
+                className="icon-btn text-slate-500 hover:text-slate-800"
+                aria-label="Close guide"
+                autoFocus
               >
                 ✕
               </button>

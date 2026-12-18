@@ -22,6 +22,7 @@ import {
   Zap,
 } from 'lucide-react';
 import { SensorReading, ASLRule } from '../types.ts';
+import { AnimatedNumber } from './AnimatedNumber.tsx';
 import { soundFx } from '../utils/soundEffects.ts';
 import {
   saveCustomRuleToLocal,
@@ -487,7 +488,7 @@ export const SensorCalibrationStudio: React.FC<SensorCalibrationStudioProps> = (
                   <span className="font-bold text-slate-300">{f.name}</span>
                   <span className="font-mono text-signal-400 font-semibold">{f.pin}</span>
                 </div>
-                <div className="text-xl font-black font-mono text-white">{liveVal}</div>
+                <div className="text-xl font-black font-mono text-white"><AnimatedNumber value={liveVal} /></div>
                 {capturedVal !== null && (
                   <div className="text-[10px] text-signal-300 font-mono">
                     Target: <strong>{capturedVal}</strong>
