@@ -35,6 +35,7 @@ import { ASLHandShapeGraphic } from './ASLHandShapeGraphic.tsx';
 import { getTechniqueTip } from '../utils/aslTechniqueTips.ts';
 import { TrainingProgressWidget } from './TrainingProgressWidget.tsx';
 import { ASLLeaderboard } from './ASLLeaderboard.tsx';
+import { PhraseVideoLessons } from './PhraseVideoLessons.tsx';
 import {
   LetterStats,
   loadLetterStats,
@@ -140,7 +141,7 @@ export const ASLTrainer: React.FC<ASLTrainerProps> = ({
   onSelectStudyLetter,
 }) => {
   const [trainerMode, setTrainerMode] = useState<
-    'cards' | 'timed' | 'words' | 'analytics' | 'leaderboard'
+    'cards' | 'timed' | 'words' | 'phrases' | 'analytics' | 'leaderboard'
   >('timed');
 
   // Training Sessions History (Persistent for Recharts visualization)
@@ -663,6 +664,17 @@ export const ASLTrainer: React.FC<ASLTrainerProps> = ({
             }`}
           >
             Word Spelling
+          </button>
+          <button
+            onClick={() => setTrainerMode('phrases')}
+            className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-colors flex items-center gap-1.5 whitespace-nowrap cursor-pointer ${
+              trainerMode === 'phrases'
+                ? 'bg-white text-slate-900 shadow-xs'
+                : 'text-slate-600 hover:text-slate-900'
+            }`}
+          >
+            <Play className="w-3.5 h-3.5" />
+            <span>Phrase Videos</span>
           </button>
           <button
             onClick={() => setTrainerMode('analytics')}
@@ -1316,6 +1328,8 @@ export const ASLTrainer: React.FC<ASLTrainerProps> = ({
       {/* ========================================================= */}
       {/* MODE 4: GUIDED WORD SPELLING */}
       {/* ========================================================= */}
+      {trainerMode === 'phrases' && <PhraseVideoLessons />}
+
       {trainerMode === 'words' && (
         <div className="space-y-4">
           <div className="p-6 bg-slate-50 rounded-3xl border border-slate-200 space-y-4">

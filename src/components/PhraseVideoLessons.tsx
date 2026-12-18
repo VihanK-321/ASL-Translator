@@ -1,0 +1,229 @@
+import React, { useEffect, useRef, useState } from 'react';
+import { ChevronLeft, ChevronRight, ExternalLink, Gauge, PlayCircle, Repeat, WifiOff } from 'lucide-react';
+import { motionReduced } from '../utils/a11y.ts';
+
+// Real signers, not AI: short clips from Dr. Bill Vicars' ASL University ("Signs" channel,
+// youtube.com/@aslu, Lifeprint.com), played through YouTube's own embedded player.
+// The "how to sign it" notes are our own short descriptions.
+interface PhraseVideo {
+  phrase: string;
+  /** ASL word order, as signed. */
+  gloss: string;
+  youtubeId: string;
+  how: string;
+  group: 'Greetings' | 'Polite words' | 'Everyday needs';
+}
+
+export const PHRASE_VIDEOS: PhraseVideo[] = [
+  { group: 'Greetings', phrase: 'Hello', gloss: 'HELLO', youtubeId: 'FVjpLa8GqeM',
+    how: 'Flat hand, fingers together, starts at the side of your forehead and moves out and away, like a small salute.' },
+  { group: 'Greetings', phrase: 'How are you?', gloss: 'HOW YOU?', youtubeId: 'pmL1k0jsLD4',
+    how: 'Bent hands start back to back and roll forward and up (HOW), then point to the person (YOU). Raise your eyebrows: it is a question.' },
+  { group: 'Greetings', phrase: 'Nice to meet you', gloss: 'NICE MEET YOU', youtubeId: 'R-Xyy8iJEsU',
+    how: 'One flat palm slides across the other (NICE), then two upright index fingers come together (MEET), then point to the person.' },
+  { group: 'Greetings', phrase: "What's your name?", gloss: 'YOU NAME WHAT?', youtubeId: 'FHPszRvL9pg',
+    how: 'Point to the person, then tap the middle and index fingers of one hand onto the other two fingers twice (NAME), with a questioning face.' },
+  { group: 'Greetings', phrase: "My name is … What's yours?", gloss: 'MY NAME … YOU NAME?', youtubeId: 'eyS1Mkrh5DQ',
+    how: 'Flat hand on your chest (MY), NAME with two tapping fingers, then fingerspell your name. Turn it around with a point and NAME to ask theirs.' },
+  { group: 'Greetings', phrase: 'Good morning', gloss: 'GOOD MORNING', youtubeId: 'a_cOfWxLiRw',
+    how: 'Flat hand from the chin forward and down (GOOD), then a flat hand rises in front of the other arm, like the sun coming up (MORNING).' },
+  { group: 'Greetings', phrase: 'Good night', gloss: 'GOOD NIGHT', youtubeId: 'ePQ55VvXqy8',
+    how: 'GOOD from the chin, then a bent hand arches down over the other wrist, like the sun going down (NIGHT).' },
+  { group: 'Greetings', phrase: 'See you later', gloss: 'SEE-YOU-LATER', youtubeId: '3n81DT4NTOw',
+    how: 'A V-hand moves from your eyes toward the person (SEE YOU), then an L-hand tips forward on its thumb (LATER).' },
+
+  { group: 'Polite words', phrase: 'Thank you', gloss: 'THANK-YOU', youtubeId: 'IvRwNLNR4_w',
+    how: 'Fingertips of a flat hand touch the chin, then the hand moves forward and down toward the person, ending palm up.' },
+  { group: 'Polite words', phrase: 'Please', gloss: 'PLEASE', youtubeId: 'rnb9FxPO7is',
+    how: 'Flat hand on your chest, rubbing in a small circle.' },
+  { group: 'Polite words', phrase: 'Sorry', gloss: 'SORRY', youtubeId: 'jRHDjxWJma0',
+    how: 'A closed fist (A-hand) on your chest, rubbing in a small circle. Your face shows you mean it.' },
+  { group: 'Polite words', phrase: 'Excuse me', gloss: 'EXCUSE-ME', youtubeId: 'NOgft1H3hRg',
+    how: 'Fingertips of one hand brush forward across the other flat palm, a couple of times.' },
+  { group: 'Polite words', phrase: 'I love you', gloss: 'I-LOVE-YOU', youtubeId: 'gDpF6Kk3920',
+    how: 'Thumb, index and little finger up, middle and ring fingers down, palm toward the person. Your glove reads this one too.' },
+
+  { group: 'Everyday needs', phrase: 'Yes', gloss: 'YES', youtubeId: '0usayvOXzHo',
+    how: 'A fist nods up and down at the wrist, like a head nodding yes.' },
+  { group: 'Everyday needs', phrase: 'No', gloss: 'NO', youtubeId: 'QJXKaOSyl4o',
+    how: 'Index and middle fingers snap down onto the thumb.' },
+  { group: 'Everyday needs', phrase: 'Help', gloss: 'HELP', youtubeId: 'ayUFc8Wif0o',
+    how: 'A thumbs-up fist rests on the other flat palm, and both hands lift up together.' },
+  { group: 'Everyday needs', phrase: 'Water', gloss: 'WATER', youtubeId: '-SdOfxGhb0A',
+    how: 'A W-hand (three fingers up) taps the index finger on your chin.' },
+  { group: 'Everyday needs', phrase: 'Bathroom', gloss: 'BATHROOM', youtubeId: '2xdhyJEgXdI',
+    how: 'A T-hand (thumb tucked between index and middle fingers) shakes side to side.' },
+  { group: 'Everyday needs', phrase: 'I understand', gloss: 'UNDERSTAND', youtubeId: '5N10dIavSYc',
+    how: 'A fist beside your forehead flicks the index finger up, like a light coming on.' },
+  { group: 'Everyday needs', phrase: 'Friend', gloss: 'FRIEND', youtubeId: '6RRmIyhkMx0',
+    how: 'Hook your index fingers together, then flip them over and hook them again.' },
+];
+
+const GROUPS: PhraseVideo['group'][] = ['Greetings', 'Polite words', 'Everyday needs'];
+
+export const PhraseVideoLessons: React.FC = () => {
+  const [index, setIndex] = useState(0);
+  const [slow, setSlow] = useState(false);
+  const [online, setOnline] = useState(typeof navigator === 'undefined' ? true : navigator.onLine);
+  const frameRef = useRef<HTMLIFrameElement>(null);
+  const video = PHRASE_VIDEOS[index];
+
+  useEffect(() => {
+    const up = () => setOnline(true);
+    const down = () => setOnline(false);
+    window.addEventListener('online', up);
+    window.addEventListener('offline', down);
+    return () => {
+      window.removeEventListener('online', up);
+      window.removeEventListener('offline', down);
+    };
+  }, []);
+
+  // Tell YouTube's player the speed; it also needs telling again once a new clip has loaded.
+  const sendRate = (rate: number) => {
+    frameRef.current?.contentWindow?.postMessage(
+      JSON.stringify({ event: 'command', func: 'setPlaybackRate', args: [rate] }),
+      'https://www.youtube-nocookie.com'
+    );
+  };
+  useEffect(() => {
+    sendRate(slow ? 0.5 : 1);
+  }, [slow]);
+
+  const go = (step: number) => setIndex((i) => (i + step + PHRASE_VIDEOS.length) % PHRASE_VIDEOS.length);
+
+  // Silent, looping clip, like a sign dictionary: muted autoplay (off when motion is reduced).
+  const autoplay = motionReduced() ? 0 : 1;
+  const src =
+    `https://www.youtube-nocookie.com/embed/${video.youtubeId}` +
+    `?autoplay=${autoplay}&mute=1&loop=1&playlist=${video.youtubeId}&rel=0&playsinline=1` +
+    `&modestbranding=1&iv_load_policy=3&enablejsapi=1&origin=${encodeURIComponent(window.location.origin)}`;
+
+  return (
+    <div className="space-y-4">
+      <div>
+        <h3 className="text-base font-bold text-[#0d1321]" data-jump-label="Phrase videos">
+          Learn basic phrases from real signers
+        </h3>
+        <p className="text-[13px] text-[#5b6372]">
+          Pick a phrase, watch it loop, then copy it. Slow it down to see each hand shape. Your glove reads finger
+          bends, so it can't check movement: these videos are for learning the whole sign.
+        </p>
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_280px] gap-4">
+        {/* Video and caption */}
+        <div className="space-y-3">
+          <div className="relative rounded-2xl overflow-hidden bg-[#0d1321] aspect-video shadow-sm">
+            {online ? (
+              <iframe
+                key={video.youtubeId}
+                ref={frameRef}
+                src={src}
+                title={`ASL sign for "${video.phrase}", signed by Dr. Bill Vicars`}
+                className="absolute inset-0 w-full h-full"
+                allow="autoplay; encrypted-media; picture-in-picture"
+                allowFullScreen
+                referrerPolicy="strict-origin-when-cross-origin"
+                onLoad={() => window.setTimeout(() => sendRate(slow ? 0.5 : 1), 800)}
+              />
+            ) : (
+              <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 text-center p-6 text-slate-200">
+                <WifiOff className="w-8 h-8 text-signal-400" aria-hidden="true" />
+                <p className="font-semibold">Phrase videos need an internet connection.</p>
+                <p className="text-sm text-slate-400">Everything else in the app keeps working offline.</p>
+              </div>
+            )}
+          </div>
+
+          <div className="rounded-2xl border border-[#e4e7ec] bg-white p-4">
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div>
+                <p className="text-[12px] font-semibold uppercase tracking-wide text-signal-600">{video.group}</p>
+                <p className="text-2xl font-bold text-[#0d1321]" aria-live="polite">
+                  {video.phrase}
+                </p>
+                <p className="text-[13px] font-mono text-[#5b6372]">Signed as: {video.gloss}</p>
+              </div>
+              <div className="flex items-center gap-2">
+                <button
+                  onClick={() => go(-1)}
+                  className="p-2 rounded-xl border border-[#d9dde3] hover:border-signal-400 hover:bg-signal-50 cursor-pointer"
+                  aria-label="Previous phrase"
+                  title="Previous phrase"
+                >
+                  <ChevronLeft className="w-4 h-4" />
+                </button>
+                <button
+                  onClick={() => setSlow((s) => !s)}
+                  aria-pressed={slow}
+                  className={`px-3 py-2 rounded-xl text-sm font-semibold border inline-flex items-center gap-1.5 cursor-pointer ${
+                    slow
+                      ? 'bg-signal-500 border-signal-500 text-white'
+                      : 'border-[#d9dde3] text-[#0d1321] hover:border-signal-400 hover:bg-signal-50'
+                  }`}
+                  title="Play the video at half speed"
+                >
+                  <Gauge className="w-4 h-4" aria-hidden="true" />
+                  {slow ? 'Half speed' : 'Normal speed'}
+                </button>
+                <button
+                  onClick={() => go(1)}
+                  className="p-2 rounded-xl border border-[#d9dde3] hover:border-signal-400 hover:bg-signal-50 cursor-pointer"
+                  aria-label="Next phrase"
+                  title="Next phrase"
+                >
+                  <ChevronRight className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
+            <p className="mt-3 text-[15px] text-[#26303f] leading-relaxed">
+              <strong className="text-[#0d1321]">How to sign it: </strong>
+              {video.how}
+            </p>
+            <p className="mt-3 text-[12px] text-[#5b6372] flex flex-wrap items-center gap-x-1.5 gap-y-1">
+              <Repeat className="w-3.5 h-3.5" aria-hidden="true" />
+              Video: Dr. Bill Vicars, ASL University (Lifeprint.com), played from YouTube.
+              <a
+                href={`https://www.youtube.com/watch?v=${video.youtubeId}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1 font-semibold text-signal-700 hover:underline"
+              >
+                Watch on YouTube <ExternalLink className="w-3 h-3" aria-hidden="true" />
+              </a>
+            </p>
+          </div>
+        </div>
+
+        {/* Phrase list */}
+        <nav aria-label="Phrases" className="rounded-2xl border border-[#e4e7ec] bg-[#f7f8fa] p-3 space-y-3">
+          {GROUPS.map((g) => (
+            <div key={g}>
+              <h4 className="text-[12px] font-bold uppercase tracking-wide text-[#5b6372] mb-1.5">{g}</h4>
+              <div className="flex flex-wrap gap-1.5">
+                {PHRASE_VIDEOS.map((p, i) =>
+                  p.group !== g ? null : (
+                    <button
+                      key={p.youtubeId}
+                      onClick={() => setIndex(i)}
+                      aria-current={i === index ? 'true' : undefined}
+                      className={`px-2.5 py-1.5 rounded-xl text-[13px] font-semibold border inline-flex items-center gap-1 cursor-pointer transition-colors ${
+                        i === index
+                          ? 'bg-[#0d1321] border-[#0d1321] text-white'
+                          : 'bg-white border-[#d9dde3] text-[#0d1321] hover:border-signal-400 hover:bg-signal-50'
+                      }`}
+                    >
+                      {i === index && <PlayCircle className="w-3.5 h-3.5" aria-hidden="true" />}
+                      {p.phrase}
+                    </button>
+                  )
+                )}
+              </div>
+            </div>
+          ))}
+        </nav>
+      </div>
+    </div>
+  );
+};
