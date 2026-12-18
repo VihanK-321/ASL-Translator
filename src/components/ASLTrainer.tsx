@@ -28,7 +28,7 @@ import {
   BarChart2,
   Activity,
 } from 'lucide-react';
-import { ASL_RULES } from '../utils/aslRules.ts';
+import { ASL_RULES, DETECTABLE_LETTERS } from '../utils/aslRules.ts';
 import { SensorReading, TrainingSession } from '../types.ts';
 import { soundFx } from '../utils/soundEffects.ts';
 import { ASLHandShapeGraphic } from './ASLHandShapeGraphic.tsx';
@@ -205,7 +205,8 @@ export const ASLTrainer: React.FC<ASLTrainerProps> = ({
 
   // Helper to pick a random letter
   const getRandomLetter = (exclude?: string): string => {
-    const letters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
+    // Only letters the glove can tell apart, so every round is possible with a real glove.
+    const letters = DETECTABLE_LETTERS.map((l) => l.toUpperCase());
     const pool = exclude ? letters.filter((l) => l !== exclude) : letters;
     return pool[Math.floor(Math.random() * pool.length)];
   };

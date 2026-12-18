@@ -445,7 +445,7 @@ export const ASL_TECHNIQUE_TIPS: Record<string, TechniqueTip> = {
       'Spread all three fingers evenly apart to form a W shape.',
       'Tuck your pinky finger into your palm and hold it down with the tip of your thumb.',
     ],
-    contrastTip: "Thumb pins down ONLY the pinky finger. Resembles the number 3 in American Sign Language.",
+    contrastTip: "Thumb pins down ONLY the pinky finger. Same handshape as the number 6 in American Sign Language.",
     palmOrientation: 'Palm faces forward.',
     fingerSummary: {
       thumb: 'Pins down pinky fingertip',

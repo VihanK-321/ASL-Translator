@@ -1,0 +1,60 @@
+# ASL Signal Translator
+
+Reads your Arduino flex-sensor glove over USB and translates ASL fingerspelling into English.
+
+## Run it (works offline)
+
+1. Double-click **Start ASL Translator.bat**.
+2. The app opens at http://localhost:3000 in Chrome or Edge. Keep the black server window open while you use it.
+3. With no internet, choose **Continue as Guest** or **Launch Instant Offline Simulator** on the login screen.
+4. Plug in the glove, close the Arduino IDE Serial Monitor, then click **Connect Arduino Glove via USB**.
+
+Needs Node.js, installed at `C:\Program Files\nodejs` (get it from https://nodejs.org). The first time,
+with internet, run `npm install --ignore-scripts` in this folder; the launcher then builds `dist/`
+(it isn't stored in the repo). After that nothing is downloaded at run time.
+
+The **Admin Console** tab appears for admin accounts (signed in with Google). Its Firestore rules are in
+`firestore.rules`; publish them to your Firebase project (Firestore → Rules) for the console to work.
+
+**Needs the internet:** signing in with Google or email, cloud sync and the leaderboard, and voice input
+in the Intercom tab (Chrome sends speech to Google). Everything else, including the glove, translation,
+the 3D hand, the trainer, calibration and text-to-speech, works offline.
+
+## Glove sketch (standard ASL)
+
+Upload **arduino/asl_glove_standard/asl_glove_standard.ino** to the glove (or copy it from the app's
+code panel, or download a calibrated copy from the Calibration tab). It sorts each finger into
+straight / curved / bent and prints one letter per sign, after the sign is held for about half a second.
+
+The glove detects 16 letters: **A B C D E F I K L O S U W X Y Z**. The other 10 have the same finger
+bends as one of those and differ only in things flex sensors can't measure, so they're shown in the
+learning views but not detected:
+
+| Not detected | Same bends as | Difference |
+|---|---|---|
+| G, Q | L | hand points sideways / down |
+| H | U | hand points sideways |
+| V, R | U | fingers spread / crossed |
+| P | K | hand points down |
+| M, N, T | S | where the thumb is tucked |
+| J | I | motion |
+
+Adding a motion sensor (for example an MPU-6050) would let the glove tell hand direction and motion apart.
+
+If letters don't appear, change `STRAIGHT_MAX` and `BENT_MIN` at the top of the sketch to suit your glove's readings.
+
+## Google / email sign-in
+
+If sign-in says `auth/unauthorized-domain`, add `localhost` under
+Firebase console → Authentication → Settings → Authorized domains.
+
+## Changing the code
+
+The launcher serves the ready-built app in `dist/`. After editing anything in `src/`, rebuild:
+
+```
+npm install --ignore-scripts   (once, needs internet)
+npx vite build
+```
+
+`npm run dev` starts a live-reloading development server instead.

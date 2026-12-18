@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState, useMemo } from 'react';
 import * as THREE from 'three';
 import { SensorReading } from '../types.ts';
-import { ASL_RULES } from '../utils/aslRules.ts';
+import { ASL_RULES, zoneName } from '../utils/aslRules.ts';
 import {
   RotateCcw,
   Maximize2,
@@ -360,11 +360,11 @@ function getLetterPose(letter: string): HandPose {
 
 // Convert raw analog flex resistance into natural joint angles when no letter is detected
 function getSensorsPose(sensors: SensorReading): HandPose {
-  // Mapping logic from Arduino voltage divider:
-  // Usually ADC ~800-980; >900 is straight/unbent in this sketch, <900 indicates high bend.
+  // Mapping logic from the glove sketch: a HIGHER reading means MORE bent
+  // (~850 straight, ~900 curved, ~950 curled into a fist — e.g. A, E, S are all ~950).
   const mapSensorToCurl = (val: number, minCurl = 0, maxCurl = 95) => {
-    // normalized: 1023 is fully open (0 deg), 750 is fully bent (90 deg)
-    const norm = Math.max(0, Math.min(1, (1000 - val) / 250));
+    // normalized: <=820 is straight (0), >=960 is fully curled (1)
+    const norm = Math.max(0, Math.min(1, (val - 820) / 140));
     const angleDeg = minCurl + norm * (maxCurl - minCurl);
     return deg(angleDeg);
   };
@@ -867,7 +867,8 @@ export const Hand3DVisualizer: React.FC<Hand3DVisualizerProps> = ({
       // Apply wrist orientation
       wristGroup.rotation.x = pose.wrist.pitch;
       wristGroup.rotation.y = pose.wrist.yaw;
-      wristGroup.rotation.z = pose.wrist.roll;
+      // No sideways roll: the hand always stays upright on screen.
+      wristGroup.rotation.z = 0;
 
       // Apply thumb kinematics
       thumbCmcGroup.rotation.x = pose.thumb.cmcForward || 0;
@@ -966,21 +967,28 @@ export const Hand3DVisualizer: React.FC<Hand3DVisualizerProps> = ({
     };
   }, [autoRotate]);
 
+  // Sets both the current and the target angle; setting only the current one let the
+  // animation loop pull the hand straight back to the old (tilted) drag angle.
+  const setRotation = (x: number, y: number) => {
+    targetRotationRef.current = { x, y };
+    handRotationRef.current = { x, y };
+  };
+
   const resetCamera = () => {
-    handRotationRef.current = { x: deg(12), y: deg(-25) };
+    setRotation(deg(12), deg(-25));
     cameraZoomRef.current = 4.8;
   };
 
   const setViewAngle = (view: 'perspective' | 'front' | 'side' | 'top') => {
     setCameraView(view);
     if (view === 'perspective') {
-      handRotationRef.current = { x: deg(12), y: deg(-25) };
+      setRotation(deg(12), deg(-25));
     } else if (view === 'front') {
-      handRotationRef.current = { x: 0, y: 0 };
+      setRotation(0, 0);
     } else if (view === 'side') {
-      handRotationRef.current = { x: 0, y: Math.PI / 2 };
+      setRotation(0, Math.PI / 2);
     } else if (view === 'top') {
-      handRotationRef.current = { x: -Math.PI / 2 + deg(15), y: 0 };
+      setRotation(-Math.PI / 2 + deg(15), 0);
     }
   };
 
@@ -1132,7 +1140,8 @@ export const Hand3DVisualizer: React.FC<Hand3DVisualizerProps> = ({
           { id: 'ring', name: 'Ring', pin: 'A3', var: 'b', val: sensors.b, color: '#fbbf24' },
           { id: 'pinky', name: 'Pinky', pin: 'A4', var: 'e', val: sensors.e, color: '#c084fc' },
         ].map((f) => {
-          const isHigh = f.val > 900;
+          const zone = zoneName(f.val);
+          const isHigh = zone !== 'Straight';
           return (
             <div key={f.id} className="bg-slate-900/80 rounded-xl p-1.5 border border-slate-800">
               <div className="text-[10px] font-bold text-slate-300 truncate">
@@ -1149,7 +1158,7 @@ export const Hand3DVisualizer: React.FC<Hand3DVisualizerProps> = ({
               </div>
               <div className="font-mono text-[11px] font-semibold text-white">{f.val}</div>
               <div className={`text-[9px] ${isHigh ? 'text-emerald-400' : 'text-slate-500'}`}>
-                {isHigh ? '>900' : '<900'}
+                {zone}
               </div>
             </div>
           );

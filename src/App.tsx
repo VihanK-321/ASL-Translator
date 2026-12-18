@@ -84,7 +84,7 @@ function ASLTranslatorApp() {
   useEffect(() => {
     if (!user || user.isLocalMode || !isMirrorReceiver) return;
     const unsub = subscribeToLiveGloveStream((payload) => {
-      setSensors(payload.sensors);
+      updateSensors(payload.sensors);
       if (payload.detectedLetter) {
         setStudyLetter(payload.detectedLetter.toUpperCase());
       }
@@ -92,31 +92,66 @@ function ASLTranslatorApp() {
     return unsub;
   }, [user, isMirrorReceiver]);
 
-  // Evaluate current sensor readings against user dictionary
-  const { detectedLetter, rule } = evaluateSensors(sensors, activeRules);
+  // When a letter arrives already decoded (glove sketch, simulator buttons), that letter
+  // is the truth. We still move the sensor view to its sample pose for the 3D hand, but we
+  // must NOT re-detect from that sample — several samples also satisfy an earlier rule,
+  // which used to add a second, wrong letter and display it instead.
+  const [receivedLetter, setReceivedLetter] = useState<string | null>(null);
 
-  // Auto emit token when a valid letter is detected and held for a moment
+  // Evaluate current sensor readings against user dictionary
+  const { detectedLetter: evaluatedLetter } = evaluateSensors(sensors, activeRules);
+  const detectedLetter = receivedLetter ?? evaluatedLetter;
+
+  // Any sensor change that doesn't come from a received letter (raw CSV stream, sliders,
+  // trainer, calibration) switches back to live detection.
+  const updateSensors = useCallback((next: SensorReading) => {
+    setReceivedLetter(null);
+    setSensors(next);
+  }, []);
+
+  // Raw-sensor mode: add a letter only after the pose is held steady, so transitions
+  // between signs don't produce stray letters. While a raw stream keeps arriving, a held
+  // sign repeats every 2.5 s, like the sketch's delay(2500).
+  const HOLD_MS = 700;
+  const REPEAT_MS = 2500;
+  const holdRef = useRef<{ letter: string | null; emittedAt: number }>({ letter: null, emittedAt: 0 });
+
+  const emitDetected = useCallback(
+    (letter: string, snapshot: SensorReading) => {
+      holdRef.current = { letter, emittedAt: Date.now() };
+      setStudyLetter(letter.toUpperCase()); // keep the 3D hand on the letter just detected
+      setLastEmittedLetter(letter);
+      lastEmitTimeRef.current = Date.now();
+      soundFx.playLetterBlip();
+      setTokens((prev) => [
+        ...prev,
+        {
+          id: `${Date.now()}-${Math.random()}`,
+          letter,
+          timestamp: new Date(),
+          source: 'stream',
+          sensorSnapshot: { ...snapshot },
+        },
+      ]);
+    },
+    []
+  );
+
+  const sensorsRef = useRef(sensors);
+  sensorsRef.current = sensors;
+
   useEffect(() => {
-    if (detectedLetter) {
-      const now = Date.now();
-      // Debounce emission by at least 1200ms or if letter changed
-      if (detectedLetter !== lastEmittedLetter || now - lastEmitTimeRef.current > 2400) {
-        setLastEmittedLetter(detectedLetter);
-        lastEmitTimeRef.current = now;
-        soundFx.playLetterBlip();
-        setTokens((prev) => [
-          ...prev,
-          {
-            id: `${Date.now()}-${Math.random()}`,
-            letter: detectedLetter,
-            timestamp: new Date(),
-            source: 'simulator',
-            sensorSnapshot: { ...sensors },
-          },
-        ]);
-      }
-    }
-  }, [detectedLetter, sensors, lastEmittedLetter]);
+    holdRef.current = { letter: evaluatedLetter, emittedAt: 0 };
+    if (receivedLetter || !evaluatedLetter) return;
+    const t = setTimeout(() => emitDetected(evaluatedLetter, sensorsRef.current), HOLD_MS);
+    return () => clearTimeout(t);
+  }, [evaluatedLetter, receivedLetter, emitDetected]);
+
+  useEffect(() => {
+    const h = holdRef.current;
+    if (receivedLetter || !evaluatedLetter || h.letter !== evaluatedLetter || !h.emittedAt) return;
+    if (Date.now() - h.emittedAt >= REPEAT_MS) emitDetected(evaluatedLetter, sensors);
+  }, [sensors, evaluatedLetter, receivedLetter, emitDetected]);
 
   // Handle hardware serial or simulated incoming letters
   const handleLetterReceived = useCallback(
@@ -125,6 +160,7 @@ function ASLTranslatorApp() {
       if (matchedRule) {
         setSensors(matchedRule.sampleSensors);
       }
+      setReceivedLetter(letter.toLowerCase());
       setStudyLetter(letter.toUpperCase());
       setLastEmittedLetter(letter.toLowerCase());
       lastEmitTimeRef.current = Date.now();
@@ -144,9 +180,8 @@ function ASLTranslatorApp() {
     [activeRules]
   );
 
-  const handleSensorsReceived = useCallback((newSensors: SensorReading) => {
-    setSensors(newSensors);
-  }, []);
+  // Raw CSV readings from the glove: switch to live detection.
+  const handleSensorsReceived = updateSensors;
 
   const handleAddSpace = () => {
     setTokens((prev) => [
@@ -413,7 +448,7 @@ function ASLTranslatorApp() {
                 />
                 <SensorControlPanel
                   sensors={sensors}
-                  onChange={setSensors}
+                  onChange={updateSensors}
                   detectedLetter={detectedLetter}
                   onEmitLetter={handleEmitLetter}
                 />
@@ -461,7 +496,7 @@ function ASLTranslatorApp() {
               />
               <SensorControlPanel
                 sensors={sensors}
-                onChange={setSensors}
+                onChange={updateSensors}
                 detectedLetter={detectedLetter}
                 onEmitLetter={handleEmitLetter}
               />
@@ -471,7 +506,7 @@ function ASLTranslatorApp() {
               <ASLTrainer
                 currentDetectedLetter={detectedLetter}
                 sensors={sensors}
-                onSetSensorsToSample={setSensors}
+                onSetSensorsToSample={updateSensors}
                 onEmitLetter={handleEmitLetter}
                 onSelectStudyLetter={setStudyLetter}
               />
@@ -484,7 +519,7 @@ function ASLTranslatorApp() {
           <div className="space-y-6">
             <SensorCalibrationStudio
               currentSensors={sensors}
-              onSetSensors={setSensors}
+              onSetSensors={updateSensors}
               onRulesUpdated={() => setActiveRules(getAllActiveRules())}
             />
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
@@ -499,7 +534,7 @@ function ASLTranslatorApp() {
               <div className="lg:col-span-6">
                 <SensorControlPanel
                   sensors={sensors}
-                  onChange={setSensors}
+                  onChange={updateSensors}
                   detectedLetter={detectedLetter}
                   onEmitLetter={handleEmitLetter}
                 />

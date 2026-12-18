@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { SensorReading, FingerKey, ASLRule } from '../types.ts';
-import { getAllActiveRules, subscribeToRulesChange } from '../utils/aslRules.ts';
+import { getAllActiveRules, subscribeToRulesChange, zoneName, STRAIGHT_MAX, BENT_MIN } from '../utils/aslRules.ts';
 import { Play, Pause, RotateCcw, Sparkles } from 'lucide-react';
 
 interface SensorControlPanelProps {
@@ -159,7 +159,7 @@ export const SensorControlPanel: React.FC<SensorControlPanelProps> = ({
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
         {fingerSliders.map((f) => {
           const val = sensors[f.key];
-          const isBent = val > 900;
+          const zone = zoneName(val);
           return (
             <div key={f.key} className="flex flex-col gap-1.5 p-3 rounded-xl bg-slate-50/70 border border-slate-100">
               <div className="flex items-center justify-between">
@@ -173,10 +173,10 @@ export const SensorControlPanel: React.FC<SensorControlPanelProps> = ({
                 <span className="text-lg font-bold font-mono text-slate-900">{val}</span>
                 <span
                   className={`text-[10px] font-semibold uppercase ${
-                    isBent ? 'text-amber-600' : 'text-emerald-600'
+                    zone === 'Bent' ? 'text-amber-600' : zone === 'Curved' ? 'text-sky-600' : 'text-emerald-600'
                   }`}
                 >
-                  {isBent ? 'Bent (>900)' : 'Straight'}
+                  {zone === 'Bent' ? `Bent (>${BENT_MIN})` : zone === 'Curved' ? 'Curved' : `Straight (<${STRAIGHT_MAX})`}
                 </span>
               </div>
 
@@ -189,12 +189,15 @@ export const SensorControlPanel: React.FC<SensorControlPanelProps> = ({
                   onChange={(e) => handleSliderChange(f.key, parseInt(e.target.value, 10))}
                   className="w-full h-2 bg-slate-200 rounded-lg appearance-none cursor-pointer accent-sky-600 focus:outline-hidden"
                 />
-                {/* 900 Reference Marker */}
-                <div
-                  className="absolute pointer-events-none top-0 bottom-0 w-0.5 bg-amber-500/70"
-                  style={{ left: `${((900 - 500) / (1023 - 500)) * 100}%` }}
-                  title="900 Threshold marker"
-                />
+                {/* Zone markers: straight | curved | bent */}
+                {[STRAIGHT_MAX, BENT_MIN].map((t) => (
+                  <div
+                    key={t}
+                    className="absolute pointer-events-none top-0 bottom-0 w-0.5 bg-amber-500/70"
+                    style={{ left: `${((t - 500) / (1023 - 500)) * 100}%` }}
+                    title={`${t} zone boundary`}
+                  />
+                ))}
               </div>
             </div>
           );

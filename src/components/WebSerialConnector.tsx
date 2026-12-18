@@ -89,23 +89,60 @@ export const WebSerialConnector: React.FC<WebSerialConnectorProps> = ({
     }
   };
 
+  // The read loop outlives renders, so it must call the LATEST props, not the ones
+  // captured when Connect was clicked (stale closure).
+  const callbacksRef = useRef({ onLetterReceived, onSensorsReceived });
+  callbacksRef.current = { onLetterReceived, onSensorsReceived };
+  const readLoopDoneRef = useRef<Promise<void> | null>(null);
+  const lastSerialLetterAtRef = useRef(0);
+
   // --- WEBSERIAL DIRECT (USB) ---
-  const disconnectSerial = async () => {
+  const disconnectSerial = async (reason = 'Disconnected from USB Serial port.') => {
     keepReadingRef.current = false;
+    const port = portRef.current;
+    portRef.current = null;
     try {
-      if (readerRef.current) {
-        await readerRef.current.cancel();
-        readerRef.current.releaseLock();
-        readerRef.current = null;
-      }
-      if (portRef.current) {
-        await portRef.current.close();
-        portRef.current = null;
-      }
-      setStatus((s) => ({ ...s, connected: false, portName: undefined }));
-      addLog('Disconnected from USB Serial port.');
+      // Cancelling the reader ends the read loop; wait for it to release its lock,
+      // otherwise port.close() throws and the port stays open (and "busy" on reconnect).
+      await readerRef.current?.cancel().catch(() => {});
+      await readLoopDoneRef.current?.catch(() => {});
+      await port?.close();
     } catch (err: any) {
       console.warn('Disconnect error:', err);
+    }
+    readerRef.current = null;
+    readLoopDoneRef.current = null;
+    if (port) {
+      setStatus((s) => ({ ...s, connected: false, portName: undefined }));
+      addLog(reason);
+    }
+  };
+
+  // Reads lines until disconnect. Recovers from non-fatal errors (framing/parity/buffer
+  // overrun), which replace port.readable with a fresh stream.
+  const readLoop = async (port: any) => {
+    const decoder = new TextDecoder();
+    let buffer = '';
+    while (port.readable && keepReadingRef.current) {
+      const reader = port.readable.getReader();
+      readerRef.current = reader;
+      try {
+        while (true) {
+          const { value, done } = await reader.read();
+          if (done) break;
+          buffer += decoder.decode(value, { stream: true });
+          const lines = buffer.split(/\r?\n/);
+          buffer = lines.pop() || '';
+          for (const line of lines) {
+            const trimmed = line.trim();
+            if (trimmed) handleIncomingSerialLine(trimmed, 'serial');
+          }
+        }
+      } catch (err: any) {
+        if (keepReadingRef.current) addLog(`Serial read error: ${err.message}`);
+      } finally {
+        reader.releaseLock();
+      }
     }
   };
 
@@ -118,43 +155,49 @@ export const WebSerialConnector: React.FC<WebSerialConnectorProps> = ({
       return;
     }
 
+    let port: any = null;
     try {
       setStatus((s) => ({ ...s, error: undefined }));
       setPermissionsPolicyBlocked(false);
+      if (portRef.current) await disconnectSerial('Closed previous port.');
 
       // Request serial port from user
-      const port = await (navigator as any).serial.requestPort();
-      await port.open({ baudRate: status.baudRate }); // matching Serial.begin(9600)
+      port = await (navigator as any).serial.requestPort();
+      try {
+        await port.open({ baudRate: status.baudRate }); // matching Serial.begin(9600)
+      } catch (err: any) {
+        // Port left open by an earlier session of this page: close and retry once.
+        if (err.name === 'InvalidStateError') {
+          await port.close().catch(() => {});
+          await port.open({ baudRate: status.baudRate });
+        } else {
+          throw err;
+        }
+      }
       portRef.current = port;
       keepReadingRef.current = true;
       setStatus((s) => ({ ...s, connected: true, portName: 'Arduino USB (9600 baud)' }));
       addLog(`Connected to Arduino Serial at ${status.baudRate} baud.`);
 
-      // Read loop
-      const textDecoder = new TextDecoderStream();
-      port.readable.pipeTo(textDecoder.writable);
-      const reader = textDecoder.readable.getReader();
-      readerRef.current = reader;
-
-      let buffer = '';
-      while (keepReadingRef.current) {
-        const { value, done } = await reader.read();
-        if (done) break;
-        if (value) {
-          buffer += value;
-          const lines = buffer.split('\n');
-          buffer = lines.pop() || '';
-
-          for (const line of lines) {
-            const trimmed = line.trim();
-            if (!trimmed) continue;
-            handleIncomingSerialLine(trimmed, 'serial');
-          }
-        }
-      }
+      const done = readLoop(port);
+      readLoopDoneRef.current = done;
+      await done;
+      // Loop ended without the user clicking Disconnect: the device went away.
+      if (portRef.current === port) await disconnectSerial('Arduino disconnected (cable unplugged or reset).');
     } catch (err: any) {
       if (err.name === 'NotFoundError') {
         // User dismissed the browser port-picker prompt without picking
+        return;
+      }
+      if (port && portRef.current !== port) await port.close().catch(() => {});
+      if (err.name === 'NetworkError' || err.name === 'InvalidStateError') {
+        setStatus((s) => ({
+          ...s,
+          connected: false,
+          error:
+            'Could not open the port — it is busy. Close the Arduino IDE Serial Monitor (or any other app using the COM port), then try again.',
+        }));
+        addLog(`Serial Error: ${err.message}`);
         return;
       }
 
@@ -175,6 +218,7 @@ export const WebSerialConnector: React.FC<WebSerialConnectorProps> = ({
       } else {
         setStatus((s) => ({
           ...s,
+          connected: false,
           error:
             err.message ||
             'Failed to open serial port. Ensure no other program (such as Arduino IDE Serial Monitor) has the port open.',
@@ -239,9 +283,17 @@ export const WebSerialConnector: React.FC<WebSerialConnectorProps> = ({
     addLog('Disconnected from Local WebSocket Bridge.');
   };
 
-  // Clean up on unmount
+  // Clean up on unmount; also notice when the Arduino is unplugged.
   useEffect(() => {
+    const serial = (navigator as any).serial;
+    const onUnplug = (e: any) => {
+      if (portRef.current && e.target === portRef.current) {
+        disconnectSerial('Arduino unplugged.');
+      }
+    };
+    serial?.addEventListener?.('disconnect', onUnplug);
     return () => {
+      serial?.removeEventListener?.('disconnect', onUnplug);
       if (wsRef.current) {
         wsRef.current.close();
       }
@@ -252,14 +304,29 @@ export const WebSerialConnector: React.FC<WebSerialConnectorProps> = ({
   // Shared parser for incoming serial line
   const handleIncomingSerialLine = (trimmed: string, source: 'serial' | 'simulator') => {
     addLog(`RX: ${trimmed}`);
+    const { onLetterReceived, onSensorsReceived } = callbacksRef.current;
 
     // Check if it's a single letter printed by user's code: Serial.println("a");
     if (/^[a-zA-Z]$/.test(trimmed)) {
+      // Some rules in the sketch overlap (e.g. X and Z are identical, E and S overlap),
+      // so one reading can print two letters back-to-back. Lines within 300 ms belong
+      // to the same reading: keep the first, ignore the rest.
+      const now = Date.now();
+      if (source === 'serial' && now - lastSerialLetterAtRef.current < 300) {
+        lastSerialLetterAtRef.current = now;
+        addLog(`  ↳ "${trimmed}" also matched the same reading — ignored`);
+        return;
+      }
+      if (source === 'serial') lastSerialLetterAtRef.current = now;
       onLetterReceived(trimmed.toLowerCase(), source);
     } else if (trimmed.includes(',')) {
-      // Raw sensor values formatted as CSV: "a,c,d,b,e" or "850,950,950,950,950"
-      const parts = trimmed.split(',').map((p) => parseInt(p.trim(), 10));
-      if (parts.length >= 5 && parts.every((n) => !isNaN(n)) && onSensorsReceived) {
+      // Raw sensor values in pin order A0..A4: "thumb,index,middle,ring,little"
+      // e.g. "850,950,950,950,950"  (an optional "RAW:" prefix is allowed)
+      const parts = trimmed
+        .replace(/^RAW[:,]?\s*/i, '')
+        .split(',')
+        .map((p) => parseInt(p.trim(), 10));
+      if (parts.length === 5 && parts.every((n) => !isNaN(n)) && onSensorsReceived) {
         onSensorsReceived({
           a: parts[0],
           c: parts[1],
@@ -467,7 +534,7 @@ wss.on('connection', (ws) => {
           <div className="flex flex-wrap items-center gap-2">
             {status.connected ? (
               <button
-                onClick={disconnectSerial}
+                onClick={() => disconnectSerial()}
                 className="px-4 py-2 rounded-xl text-xs font-semibold bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100 transition-colors cursor-pointer"
               >
                 Disconnect Arduino
@@ -579,7 +646,7 @@ wss.on('connection', (ws) => {
           </p>
 
           <div className="flex flex-wrap items-center gap-1.5">
-            {['a', 'b', 'c', 'd', 'e', 'l', 'v', 'y'].map((char) => (
+            {['a', 'b', 'c', 'd', 'e', 'i', 'l', 'w', 'y'].map((char) => (
               <button
                 key={char}
                 onClick={() => {

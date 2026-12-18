@@ -30,6 +30,12 @@ export const LoginScreen: React.FC = () => {
   const [loading, setLoading] = useState(false);
   const [showConfigHelp, setShowConfigHelp] = useState(false);
 
+  // Firebase only allows sign-in from domains listed in the project's Auth settings.
+  const unauthorizedDomainMessage = () =>
+    `Firebase won't allow sign-in from "${window.location.hostname}". In the Firebase console, open ` +
+    `Authentication → Settings → Authorized domains, click "Add domain", enter ` +
+    `"${window.location.hostname}", save, then try again.`;
+
   const handleGoogleSignIn = async () => {
     setError(null);
     setLoading(true);
@@ -37,7 +43,13 @@ export const LoginScreen: React.FC = () => {
       await signInWithGoogle();
     } catch (err: any) {
       console.error('Google sign in error:', err);
-      setError(err.message || 'Google sign-in failed. Please try again.');
+      setError(
+        err.code === 'auth/unauthorized-domain'
+          ? unauthorizedDomainMessage()
+          : err.code === 'auth/network-request-failed'
+          ? "You're offline, so Google sign-in isn't available. Use \"Continue as Guest\" or \"Launch Instant Offline Simulator\" instead."
+          : err.message || 'Google sign-in failed. Please try again.'
+      );
     } finally {
       setLoading(false);
     }
@@ -83,6 +95,10 @@ export const LoginScreen: React.FC = () => {
         msg = 'An account with this email already exists. Please sign in instead.';
       } else if (err.code === 'auth/weak-password') {
         msg = 'Password should be at least 6 characters.';
+      } else if (err.code === 'auth/unauthorized-domain') {
+        msg = unauthorizedDomainMessage();
+      } else if (err.code === 'auth/network-request-failed') {
+        msg = "You're offline, so accounts can't be checked. Use \"Continue as Guest\" or \"Launch Instant Offline Simulator\" to keep working on this computer.";
       }
       setError(msg);
     } finally {
@@ -96,7 +112,8 @@ export const LoginScreen: React.FC = () => {
     try {
       await signInAsGuest();
     } catch (err: any) {
-      if (err.code === 'auth/operation-not-allowed') {
+      // No internet (or anonymous sign-in disabled): continue as a local guest on this computer.
+      if (err.code === 'auth/operation-not-allowed' || err.code === 'auth/network-request-failed') {
         signInLocally('Guest Student');
         return;
       }

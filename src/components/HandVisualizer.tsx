@@ -1,5 +1,6 @@
 import React from 'react';
 import { SensorReading } from '../types.ts';
+import { zoneName } from '../utils/aslRules.ts';
 
 interface HandVisualizerProps {
   sensors: SensorReading;
@@ -208,7 +209,8 @@ export const HandVisualizer: React.FC<HandVisualizerProps> = ({ sensors, detecte
       {/* Sensor Bars Grid */}
       <div className="grid grid-cols-5 gap-2 pt-2 border-t border-slate-800">
         {fingers.map((f) => {
-          const isHigh = f.value > 900;
+          const zone = zoneName(f.value);
+          const isHigh = zone !== 'Straight';
           return (
             <div key={f.id} className="text-center bg-slate-800/60 rounded-xl p-2 border border-slate-700/60">
               <div className="text-[11px] font-bold text-slate-300 truncate">{f.name}</div>
@@ -226,7 +228,7 @@ export const HandVisualizer: React.FC<HandVisualizerProps> = ({ sensors, detecte
               </div>
               <div className="font-mono text-xs font-semibold text-slate-100">{f.value}</div>
               <div className={`text-[9px] font-medium ${isHigh ? 'text-amber-400' : 'text-slate-400'}`}>
-                {isHigh ? '>900' : '<900'}
+                {zone}
               </div>
             </div>
           );

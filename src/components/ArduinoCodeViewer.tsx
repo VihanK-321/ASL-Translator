@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { SensorReading, ASLRule } from '../types.ts';
 import { getAllActiveRules, subscribeToRulesChange } from '../utils/aslRules.ts';
+import { generateGloveSketch } from '../utils/arduinoSketch.ts';
 import { Code2, CheckCircle, Copy, Check, Sparkles } from 'lucide-react';
 
 interface ArduinoCodeViewerProps {
@@ -14,56 +15,19 @@ export const ArduinoCodeViewer: React.FC<ArduinoCodeViewerProps> = ({
 }) => {
   const [copied, setCopied] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
-  const [rules, setRules] = useState<ASLRule[]>(getAllActiveRules());
+  // appOnly letters share their finger bends with another letter, so the glove can't detect them.
+  const activeSketchRules = () => getAllActiveRules().filter((r) => !r.appOnly);
+  const [rules, setRules] = useState<ASLRule[]>(activeSketchRules());
 
   useEffect(() => {
-    setRules(getAllActiveRules());
+    setRules(activeSketchRules());
     const unsub = subscribeToRulesChange(() => {
-      setRules(getAllActiveRules());
+      setRules(activeSketchRules());
     });
     return unsub;
   }, []);
 
-  const fullArduinoCode = `/*
- * Calibrated ASL Smart Glove Sketch
- * Source Code & Real-time Rule Evaluator
- * Pins: A0=Thumb, A1=Index, A2=Middle, A3=Ring, A4=Little
- */
-
-int a = 0; // Thumb  (A0)
-int c = 0; // Index  (A1)
-int d = 0; // Middle (A2)
-int b = 0; // Ring   (A3)
-int e = 0; // Little (A4)
-
-void setup() {
-  pinMode(A0, INPUT);
-  pinMode(A1, INPUT);
-  pinMode(A2, INPUT);
-  pinMode(A3, INPUT);
-  pinMode(A4, INPUT);
-  Serial.begin(9600);
-}
-
-void loop() {
-  a = analogRead(A0); // Thumb
-  c = analogRead(A1); // Index
-  d = analogRead(A2); // Middle
-  b = analogRead(A3); // Ring
-  e = analogRead(A4); // Pinky
-
-${rules
-  .map(
-    (r) => `  // ${r.title || `ASL '${r.letter.toUpperCase()}'`}${r.isCustom ? ' (Custom)' : ''}
-  if (${r.conditionCode}) {
-    Serial.println("${r.letter}");
-    delay(2000);
-  }`
-  )
-  .join('\n\n')}
-
-  delay(50);
-}`;
+  const fullArduinoCode = generateGloveSketch({ customRules: rules.filter((r) => r.isCustom) });
 
   const handleCopyCode = () => {
     navigator.clipboard.writeText(fullArduinoCode);

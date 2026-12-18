@@ -30,6 +30,8 @@ export interface ASLRule {
   description: string;
   aslHandShape: string;
   isCustom?: boolean;
+  /** Shown in learning views but never detected (the glove sketch has no rule for it). */
+  appOnly?: boolean;
   createdAt?: string;
   evaluator: (s: SensorReading) => boolean;
   matchDetails: (s: SensorReading) => {
