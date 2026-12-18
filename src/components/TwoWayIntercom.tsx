@@ -108,6 +108,18 @@ export const TwoWayIntercom: React.FC<TwoWayIntercomProps> = ({ onFingerspellLet
     }
   };
 
+  // Say typed (or last signed) words out loud, at the app volume.
+  const sayAloud = () => {
+    const text = (inputText.trim() || activeWord).toLowerCase();
+    if (!text || typeof window === 'undefined' || !('speechSynthesis' in window)) return;
+    window.speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text);
+    u.rate = 0.95;
+    u.lang = 'en-US';
+    u.volume = soundFx.volume;
+    window.speechSynthesis.speak(u);
+  };
+
   const handleSendAndPlay = (textToPlay?: string) => {
     const text = (textToPlay || inputText).trim().toUpperCase();
     if (!text) return;
@@ -332,12 +344,24 @@ export const TwoWayIntercom: React.FC<TwoWayIntercomProps> = ({ onFingerspellLet
                 ? 'bg-[#0d1321] text-white ring-4 ring-[#ff5b2e]/40 mic-live'
                 : 'bg-white hover:bg-[#eef0f3] text-[#0d1321] border border-[#d9dde3]'
             }`}
-            title={isListening ? 'Stop listening' : 'Speak into microphone'}
-            aria-label={isListening ? 'Stop listening' : 'Speak into microphone'}
+            title={isListening ? 'Stop listening' : 'Dictate: talk into the microphone to type'}
+            aria-label={isListening ? 'Stop listening' : 'Dictate into the microphone'}
             aria-pressed={isListening}
           >
             {isListening ? <MicOff className="w-4 h-4" /> : <Mic className="w-4 h-4" />}
-            <span className="hidden sm:inline">{isListening ? 'Listening...' : 'Speak'}</span>
+            <span className="hidden sm:inline">{isListening ? 'Listening...' : 'Dictate'}</span>
+          </button>
+
+          {/* Say the typed words out loud */}
+          <button
+            onClick={sayAloud}
+            disabled={!inputText.trim() && !activeWord}
+            className="h-12 px-4 rounded-xl font-semibold text-sm flex items-center gap-2 transition-colors shrink-0 cursor-pointer bg-white hover:bg-[#eef0f3] text-[#0d1321] border border-[#d9dde3] disabled:opacity-40 disabled:cursor-not-allowed"
+            title="Say the typed words out loud"
+            aria-label="Say aloud"
+          >
+            <Volume2 className="w-4 h-4" aria-hidden="true" />
+            <span className="hidden sm:inline">Say aloud</span>
           </button>
 
           {/* Send and Sign in 3D Button */}
