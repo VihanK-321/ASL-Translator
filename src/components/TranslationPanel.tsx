@@ -3,6 +3,7 @@ import { TranslationToken, SensorReading } from '../types.ts';
 import { ASL_RULES } from '../utils/aslRules.ts';
 import { ASLHandShapeGraphic } from './ASLHandShapeGraphic.tsx';
 import { soundFx } from '../utils/soundEffects.ts';
+import { QuickSpeak } from './QuickSpeak.tsx';
 import { currentPartialWord, suggestForText } from '../utils/wordSuggest.ts';
 import {
   Volume2,
@@ -374,6 +375,9 @@ export const TranslationPanel: React.FC<TranslationPanelProps> = ({
             })}
           </div>
         )}
+
+        {/* One-tap phrases spoken aloud */}
+        <QuickSpeak onSpeak={speakText} />
 
         {/* Translation Action Toolbar */}
         <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
