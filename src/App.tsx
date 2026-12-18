@@ -9,6 +9,7 @@ import { ArduinoCodeViewer } from './components/ArduinoCodeViewer.tsx';
 import { TwoWayIntercom } from './components/TwoWayIntercom.tsx';
 import { ASLTrainer } from './components/ASLTrainer.tsx';
 import { SensorCalibrationStudio } from './components/SensorCalibrationStudio.tsx';
+import { SignalStage } from './components/SignalStage.tsx';
 import { soundFx } from './utils/soundEffects.ts';
 import { SensorReading, TranslationToken, ASLRule } from './types.ts';
 import {
@@ -32,9 +33,20 @@ import {
   Volume2,
   VolumeX,
   Cloud,
-  Layers,
   ExternalLink,
+  Hand,
+  MessageCircle,
+  GraduationCap,
 } from 'lucide-react';
+
+type Tab = 'glove' | 'intercom' | 'trainer' | 'calibration';
+
+const MODES: { id: Tab; label: string; hint: string; icon: React.ComponentType<{ className?: string }> }[] = [
+  { id: 'glove', label: 'Translate', hint: 'Glove to English', icon: Hand },
+  { id: 'intercom', label: 'Talk', hint: 'Voice and sign', icon: MessageCircle },
+  { id: 'trainer', label: 'Learn', hint: 'Practice letters', icon: GraduationCap },
+  { id: 'calibration', label: 'Tune', hint: 'Calibrate and record', icon: Sliders },
+];
 
 function ASLTranslatorApp() {
   const { user, logOut, isGuest, isLocalMode, authNotice, clearAuthNotice, signInWithGoogle } =
@@ -45,7 +57,7 @@ function ASLTranslatorApp() {
   const [lastEmittedLetter, setLastEmittedLetter] = useState<string | null>(null);
   const [showGuideModal, setShowGuideModal] = useState(false);
   const [dismissedNotice, setDismissedNotice] = useState(false);
-  const [activeTab, setActiveTab] = useState<'glove' | 'intercom' | 'trainer' | 'calibration'>('glove');
+  const [activeTab, setActiveTab] = useState<Tab>('glove');
   const [soundEnabled, setSoundEnabled] = useState(true);
   const [activeRules, setActiveRules] = useState<ASLRule[]>(getAllActiveRules());
   const [isMirrorReceiver, setIsMirrorReceiver] = useState(false);
@@ -138,10 +150,20 @@ function ASLTranslatorApp() {
   const sensorsRef = useRef(sensors);
   sensorsRef.current = sensors;
 
+  // Letter being held but not yet counted, shown as a filling ring on the stage.
+  const [holding, setHolding] = useState<{ letter: string; key: string } | null>(null);
+
   useEffect(() => {
     holdRef.current = { letter: evaluatedLetter, emittedAt: 0 };
-    if (receivedLetter || !evaluatedLetter) return;
-    const t = setTimeout(() => emitDetected(evaluatedLetter, sensorsRef.current), HOLD_MS);
+    if (receivedLetter || !evaluatedLetter) {
+      setHolding(null);
+      return;
+    }
+    setHolding({ letter: evaluatedLetter, key: `${evaluatedLetter}-${Date.now()}` });
+    const t = setTimeout(() => {
+      setHolding(null);
+      emitDetected(evaluatedLetter, sensorsRef.current);
+    }, HOLD_MS);
     return () => clearTimeout(t);
   }, [evaluatedLetter, receivedLetter, emitDetected]);
 
@@ -214,313 +236,229 @@ function ASLTranslatorApp() {
     [handleLetterReceived]
   );
 
+  const hand = (
+    <Hand3DVisualizer
+      sensors={sensors}
+      detectedLetter={detectedLetter}
+      targetLetter={studyLetter}
+      onLetterSelect={handleEmitLetter}
+    />
+  );
+  const sensorPanel = (
+    <SensorControlPanel
+      sensors={sensors}
+      onChange={updateSensors}
+      detectedLetter={detectedLetter}
+      onEmitLetter={handleEmitLetter}
+    />
+  );
+  const connector = (
+    <WebSerialConnector onLetterReceived={handleLetterReceived} onSensorsReceived={handleSensorsReceived} />
+  );
+  const mode = MODES.find((m) => m.id === activeTab)!;
+
   return (
-    <div className="min-h-screen bg-slate-100 text-slate-900 flex flex-col">
-      {/* Top Application Header */}
-      <header className="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-2xs">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex items-center justify-between gap-4">
-          <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-xl bg-sky-600 text-white flex items-center justify-center shadow-xs">
-              <Radio className="w-5 h-5 text-white animate-pulse" />
-            </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <h1 className="text-base font-bold text-slate-900 tracking-tight">
-                  ASL Signal Translator
-                </h1>
-                <span className="hidden sm:inline-flex px-2 py-0.5 rounded-full text-[10px] font-semibold bg-sky-100 text-sky-800 border border-sky-200">
-                  9600 Baud • 5 ADC Pins
-                </span>
-                {user && !user.isLocalMode && (
-                  <span className="hidden md:inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">
-                    <Cloud className="w-3 h-3 text-emerald-600" />
-                    Cloud Synced
-                  </span>
-                )}
-              </div>
-              <p className="text-xs text-slate-500 hidden sm:block">
-                Hardware Flex Glove Interpreter &amp; Cross-Device ASL Studio
+    <div className="app-shell min-h-screen flex">
+      {/* Mode rail: side on wide screens, bottom bar on phones */}
+      <nav
+        aria-label="Modes"
+        className="mode-rail fixed z-40 bottom-0 inset-x-0 lg:inset-x-auto lg:top-0 lg:left-0 lg:h-screen lg:w-24 flex lg:flex-col items-stretch lg:items-center justify-around lg:justify-start gap-1 lg:gap-2 px-2 lg:px-0 py-1.5 lg:py-5"
+      >
+        <div className="hidden lg:flex w-11 h-11 rounded-2xl bg-[#ff5b2e] items-center justify-center mb-4" title="ASL Signal Translator">
+          <Hand className="w-6 h-6 text-white" />
+        </div>
+        {MODES.map((m) => {
+          const Icon = m.icon;
+          const on = activeTab === m.id;
+          return (
+            <button
+              key={m.id}
+              onClick={() => setActiveTab(m.id)}
+              aria-current={on ? 'page' : undefined}
+              className={`rail-btn flex-1 lg:flex-none lg:w-20 min-h-12 flex flex-col items-center justify-center gap-1 rounded-2xl py-1.5 lg:py-3 text-[13px] font-semibold cursor-pointer transition-colors ${
+                on ? 'bg-white text-[#0d1321]' : 'text-white/65 hover:text-white hover:bg-white/10'
+              }`}
+            >
+              <Icon className="w-5 h-5" />
+              <span>{m.label}</span>
+            </button>
+          );
+        })}
+      </nav>
+
+      <div className="flex-1 min-w-0 lg:pl-24 pb-20 lg:pb-0 flex flex-col">
+        {/* Slim top bar */}
+        <header className="top-bar sticky top-0 z-30">
+          <div className="max-w-[1240px] mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+            <div className="min-w-0">
+              <h1 className="font-display text-xl sm:text-2xl font-bold leading-none truncate">{mode.label}</h1>
+              <p className="text-[13px] text-[#5b6372] truncate mt-1">
+                {mode.hint}
+                {user && !user.isLocalMode ? ' · cloud synced' : ' · saved on this computer'}
               </p>
             </div>
-          </div>
 
-          {/* User Account Bar & Quick Controls */}
-          <div className="flex items-center gap-2 sm:gap-3">
-            <button
-              onClick={toggleSound}
-              className={`p-2 rounded-xl border text-xs font-semibold transition-colors cursor-pointer ${
-                soundEnabled
-                  ? 'bg-sky-50 border-sky-200 text-sky-700'
-                  : 'bg-slate-100 border-slate-200 text-slate-400'
-              }`}
-              title={soundEnabled ? 'Mute audio' : 'Enable audio'}
-            >
-              {soundEnabled ? <Volume2 className="w-4 h-4" /> : <VolumeX className="w-4 h-4" />}
-            </button>
-
-            <button
-              onClick={() => setShowGuideModal(true)}
-              className="p-2 rounded-xl text-slate-500 hover:text-slate-800 hover:bg-slate-100 border border-slate-200 transition-colors cursor-pointer"
-              title="Help & Arduino Wiring Guide"
-            >
-              <HelpCircle className="w-4 h-4" />
-            </button>
-
-            <a
-              href={typeof window !== 'undefined' ? window.location.href : '#'}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="p-2 rounded-xl text-slate-500 hover:text-sky-600 hover:bg-sky-50 border border-slate-200 transition-colors cursor-pointer flex items-center gap-1.5 text-xs font-semibold"
-              title="Open in Dedicated Standalone Tab (Full USB Serial Access)"
-            >
-              <ExternalLink className="w-4 h-4" />
-              <span className="hidden sm:inline">Direct Tab</span>
-            </a>
-
-            {user ? (
-              <div className="flex items-center gap-2 pl-2 border-l border-slate-200">
-                <div className="w-8 h-8 rounded-full bg-linear-to-tr from-sky-500 to-indigo-600 text-white flex items-center justify-center font-bold text-xs uppercase shadow-xs shrink-0 overflow-hidden">
-                  {user.photoURL ? (
-                    <img src={user.photoURL} alt="Avatar" className="w-full h-full object-cover" />
-                  ) : (
-                    user.displayName?.[0] || user.email?.[0] || <User className="w-4 h-4" />
-                  )}
-                </div>
-                <div className="hidden lg:flex flex-col text-left">
-                  <div className="flex items-center gap-1.5">
-                    <span className="text-xs font-bold text-slate-800 truncate max-w-28">
-                      {user.displayName || 'Glove Student'}
+            <div className="flex items-center gap-1.5 sm:gap-2">
+              <button
+                onClick={toggleSound}
+                className="icon-btn"
+                title={soundEnabled ? 'Mute sounds' : 'Turn sounds on'}
+                aria-label={soundEnabled ? 'Mute sounds' : 'Turn sounds on'}
+              >
+                {soundEnabled ? <Volume2 className="w-5 h-5" /> : <VolumeX className="w-5 h-5" />}
+              </button>
+              <button
+                onClick={() => setShowGuideModal(true)}
+                className="icon-btn"
+                title="How it works"
+                aria-label="How it works"
+              >
+                <HelpCircle className="w-5 h-5" />
+              </button>
+              <a
+                href={typeof window !== 'undefined' ? window.location.href : '#'}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="icon-btn"
+                title="Open in its own tab (needed for USB in embedded previews)"
+                aria-label="Open in its own tab"
+              >
+                <ExternalLink className="w-5 h-5" />
+              </a>
+              {user && (
+                <div className="flex items-center gap-2 pl-2 ml-1 border-l border-[#d9dde3]">
+                  <div className="w-9 h-9 rounded-full bg-[#0d1321] text-white flex items-center justify-center font-bold text-sm uppercase shrink-0 overflow-hidden">
+                    {user.photoURL ? (
+                      <img src={user.photoURL} alt="" className="w-full h-full object-cover" />
+                    ) : (
+                      user.displayName?.[0] || user.email?.[0] || <User className="w-4 h-4" />
+                    )}
+                  </div>
+                  <div className="hidden md:flex flex-col leading-tight">
+                    <span className="text-sm font-semibold truncate max-w-32">{user.displayName || 'Glove Student'}</span>
+                    <span className="text-[13px] text-[#5b6372] truncate max-w-32">
+                      {user.email || (user.isLocalMode ? 'Local session' : 'Guest')}
                     </span>
                   </div>
-                  <span className="text-[10px] text-slate-500 font-mono truncate max-w-32">
-                    {user.email || (user.isLocalMode ? 'Local Session' : 'Guest Student')}
-                  </span>
+                  <button onClick={logOut} className="icon-btn hover:text-[#c2361a]" title="Sign out" aria-label="Sign out">
+                    <LogOut className="w-5 h-5" />
+                  </button>
                 </div>
+              )}
+            </div>
+          </div>
 
-                <button
-                  onClick={logOut}
-                  className="p-2 rounded-xl text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer"
-                  title="Sign out"
-                >
-                  <LogOut className="w-4 h-4" />
-                </button>
+          {isLocalMode && !dismissedNotice && (
+            <div className="border-t border-[#d9dde3] bg-white">
+              <div className="max-w-[1240px] mx-auto px-4 sm:px-6 py-2 flex items-center justify-between gap-3 text-[13px]">
+                <span className="text-[#3a4150]">
+                  Working offline on this computer. Everything works; sign in to sync across devices.
+                </span>
+                <div className="flex items-center gap-1 shrink-0">
+                  <button onClick={signInWithGoogle} className="px-3 py-1.5 rounded-lg font-semibold text-[#0d1321] hover:bg-[#eef0f3] cursor-pointer">
+                    <Cloud className="w-4 h-4 inline -mt-0.5 mr-1" />
+                    Sync with Google
+                  </button>
+                  <button
+                    onClick={() => {
+                      setDismissedNotice(true);
+                      clearAuthNotice();
+                    }}
+                    className="icon-btn"
+                    aria-label="Dismiss"
+                  >
+                    ✕
+                  </button>
+                </div>
               </div>
-            ) : null}
-          </div>
-        </div>
-
-        {/* Tab Navigation Ribbon */}
-        <div className="border-t border-slate-100 bg-slate-50/50">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 flex items-center gap-1 overflow-x-auto py-1.5 scrollbar-none">
-            <button
-              onClick={() => setActiveTab('glove')}
-              className={`inline-flex items-center gap-2 px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all shrink-0 cursor-pointer ${
-                activeTab === 'glove'
-                  ? 'bg-sky-600 text-white shadow-xs'
-                  : 'text-slate-600 hover:text-slate-900 hover:bg-white/80'
-              }`}
-            >
-              <Radio className="w-3.5 h-3.5" />
-              <span>Glove Translator Studio</span>
-            </button>
-
-            <button
-              onClick={() => setActiveTab('intercom')}
-              className={`inline-flex items-center gap-2 px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all shrink-0 cursor-pointer ${
-                activeTab === 'intercom'
-                  ? 'bg-sky-600 text-white shadow-xs'
-                  : 'text-slate-600 hover:text-slate-900 hover:bg-white/80'
-              }`}
-            >
-              <Sparkles className="w-3.5 h-3.5" />
-              <span>Two-Way Intercom (Voice &lt;-&gt; Sign)</span>
-            </button>
-
-            <button
-              onClick={() => setActiveTab('trainer')}
-              className={`inline-flex items-center gap-2 px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all shrink-0 cursor-pointer ${
-                activeTab === 'trainer'
-                  ? 'bg-sky-600 text-white shadow-xs'
-                  : 'text-slate-600 hover:text-slate-900 hover:bg-white/80'
-              }`}
-            >
-              <Trophy className="w-3.5 h-3.5" />
-              <span>ASL Learning &amp; Speed Trainer</span>
-            </button>
-
-            <button
-              onClick={() => setActiveTab('calibration')}
-              className={`inline-flex items-center gap-2 px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all shrink-0 cursor-pointer ${
-                activeTab === 'calibration'
-                  ? 'bg-sky-600 text-white shadow-xs'
-                  : 'text-slate-600 hover:text-slate-900 hover:bg-white/80'
-              }`}
-            >
-              <Sliders className="w-3.5 h-3.5" />
-              <span>Calibration &amp; Custom Gestures</span>
-            </button>
-          </div>
-        </div>
-
-        {/* Informational Banner for Local Mode with 1-Click Google Upgrade */}
-        {isLocalMode && !dismissedNotice && (
-          <div className="bg-sky-50 border-t border-sky-100 px-4 sm:px-6 py-2 flex items-center justify-between text-xs text-sky-800">
-            <div className="flex items-center gap-2">
-              <span className="w-2 h-2 rounded-full bg-sky-500 animate-pulse shrink-0" />
-              <span>
-                Running in <strong>Local Session Mode</strong>. All glove controls, real-time translations, speech synthesis, and local custom gestures are fully active!
-              </span>
             </div>
-            <div className="flex items-center gap-2 ml-4 shrink-0">
-              <button
-                onClick={signInWithGoogle}
-                className="px-2.5 py-1 bg-white hover:bg-sky-100 text-sky-700 font-bold text-xs rounded-lg border border-sky-200 transition-colors flex items-center gap-1.5 cursor-pointer shadow-2xs"
-              >
-                <Cloud className="w-3.5 h-3.5 text-sky-600" />
-                <span>Sync with Google</span>
-              </button>
-              <button
-                onClick={() => {
-                  setDismissedNotice(true);
-                  clearAuthNotice();
-                }}
-                className="text-slate-400 hover:text-slate-700 font-semibold text-xs ml-1"
-              >
-                ✕
-              </button>
-            </div>
-          </div>
-        )}
-      </header>
+          )}
+        </header>
 
-      {/* Main Workspace Layout */}
-      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 space-y-6">
-        {/* VIEW 1: GLOVE TRANSLATOR STUDIO */}
+        {/* TRANSLATE: live stage, then the tools */}
         {activeTab === 'glove' && (
           <>
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-              {/* Left Column (5 cols): 3D Glove Visualizer & Web Serial Hardware Port */}
-              <div className="lg:col-span-5 space-y-6">
-                <Hand3DVisualizer
-                  sensors={sensors}
-                  detectedLetter={detectedLetter}
-                  targetLetter={studyLetter}
-                  onLetterSelect={handleEmitLetter}
-                />
-                <WebSerialConnector
-                  onLetterReceived={handleLetterReceived}
-                  onSensorsReceived={handleSensorsReceived}
-                />
+            <SignalStage
+              hand={hand}
+              sensors={sensors}
+              detectedLetter={detectedLetter}
+              holdingLetter={holding?.letter ?? null}
+              holdKey={holding?.key ?? ''}
+              holdMs={HOLD_MS}
+              tokens={tokens}
+            />
+            <main className="flex-1 max-w-[1240px] w-full mx-auto px-4 sm:px-6 py-6 space-y-6">
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                <div className="lg:col-span-5 space-y-6 min-w-0">{connector}</div>
+                <div className="lg:col-span-7 space-y-6 min-w-0">
+                  <TranslationPanel
+                    currentLetter={detectedLetter}
+                    sensorSnapshot={sensors}
+                    tokenHistory={tokens}
+                    onAddSpace={handleAddSpace}
+                    onBackspace={handleBackspace}
+                    onClear={handleClear}
+                    onAddLetter={handleManualAddLetter}
+                  />
+                </div>
               </div>
-
-              {/* Right Column (7 cols): English Translation Transcriber & Analog Sensor Controls */}
-              <div className="lg:col-span-7 space-y-6">
-                <TranslationPanel
-                  currentLetter={detectedLetter}
-                  sensorSnapshot={sensors}
-                  tokenHistory={tokens}
-                  onAddSpace={handleAddSpace}
-                  onBackspace={handleBackspace}
-                  onClear={handleClear}
-                  onAddLetter={handleManualAddLetter}
-                />
-                <SensorControlPanel
-                  sensors={sensors}
-                  onChange={updateSensors}
-                  detectedLetter={detectedLetter}
-                  onEmitLetter={handleEmitLetter}
-                />
-              </div>
-            </div>
-
-            {/* Full Width Bottom Section: User's C++ Arduino Code Inspector */}
-            <div className="w-full">
+              {sensorPanel}
               <ArduinoCodeViewer sensors={sensors} detectedLetter={detectedLetter} />
-            </div>
+            </main>
           </>
         )}
 
-        {/* VIEW 2: TWO-WAY INTERCOM (SPEECH -> 3D SIGN) */}
+        {/* TALK */}
         {activeTab === 'intercom' && (
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-            <div className="lg:col-span-5 space-y-6">
-              <Hand3DVisualizer
-                sensors={sensors}
-                detectedLetter={detectedLetter}
-                targetLetter={studyLetter}
-                onLetterSelect={handleEmitLetter}
-              />
-              <WebSerialConnector
-                onLetterReceived={handleLetterReceived}
-                onSensorsReceived={handleSensorsReceived}
-              />
+          <main className="flex-1 max-w-[1240px] w-full mx-auto px-4 sm:px-6 py-6">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+              <div className="lg:col-span-5 space-y-6 min-w-0">
+                {hand}
+                {connector}
+              </div>
+              <div className="lg:col-span-7 space-y-6 min-w-0">
+                <TwoWayIntercom onFingerspellLetter={handleEmitLetter} />
+              </div>
             </div>
-
-            <div className="lg:col-span-7 space-y-6">
-              <TwoWayIntercom onFingerspellLetter={handleEmitLetter} />
-            </div>
-          </div>
+          </main>
         )}
 
-        {/* VIEW 3: ASL LEARNING & SPEED TRAINER */}
+        {/* LEARN */}
         {activeTab === 'trainer' && (
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-            <div className="lg:col-span-5 space-y-6">
-              <Hand3DVisualizer
-                sensors={sensors}
-                detectedLetter={detectedLetter}
-                targetLetter={studyLetter}
-                onLetterSelect={handleEmitLetter}
-              />
-              <SensorControlPanel
-                sensors={sensors}
-                onChange={updateSensors}
-                detectedLetter={detectedLetter}
-                onEmitLetter={handleEmitLetter}
-              />
+          <main className="flex-1 max-w-[1240px] w-full mx-auto px-4 sm:px-6 py-6">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+              <div className="lg:col-span-5 space-y-6 min-w-0">
+                {hand}
+                {sensorPanel}
+              </div>
+              <div className="lg:col-span-7 space-y-6 min-w-0">
+                <ASLTrainer
+                  currentDetectedLetter={detectedLetter}
+                  sensors={sensors}
+                  onSetSensorsToSample={updateSensors}
+                  onEmitLetter={handleEmitLetter}
+                  onSelectStudyLetter={setStudyLetter}
+                />
+              </div>
             </div>
-
-            <div className="lg:col-span-7 space-y-6">
-              <ASLTrainer
-                currentDetectedLetter={detectedLetter}
-                sensors={sensors}
-                onSetSensorsToSample={updateSensors}
-                onEmitLetter={handleEmitLetter}
-                onSelectStudyLetter={setStudyLetter}
-              />
-            </div>
-          </div>
+          </main>
         )}
 
-        {/* VIEW 4: SENSOR CALIBRATION STUDIO */}
+        {/* TUNE */}
         {activeTab === 'calibration' && (
-          <div className="space-y-6">
+          <main className="flex-1 max-w-[1240px] w-full mx-auto px-4 sm:px-6 py-6 space-y-6">
             <SensorCalibrationStudio
               currentSensors={sensors}
               onSetSensors={updateSensors}
               onRulesUpdated={() => setActiveRules(getAllActiveRules())}
             />
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-              <div className="lg:col-span-6">
-                <Hand3DVisualizer
-                  sensors={sensors}
-                  detectedLetter={detectedLetter}
-                  targetLetter={studyLetter}
-                  onLetterSelect={handleEmitLetter}
-                />
-              </div>
-              <div className="lg:col-span-6">
-                <SensorControlPanel
-                  sensors={sensors}
-                  onChange={updateSensors}
-                  detectedLetter={detectedLetter}
-                  onEmitLetter={handleEmitLetter}
-                />
-              </div>
+              <div className="lg:col-span-6 min-w-0">{hand}</div>
+              <div className="lg:col-span-6 min-w-0">{sensorPanel}</div>
             </div>
-          </div>
+          </main>
         )}
-      </main>
+      </div>
 
       {/* Help / Guide Modal */}
       {showGuideModal && (

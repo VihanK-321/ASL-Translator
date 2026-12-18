@@ -1,0 +1,151 @@
+import React from 'react';
+import { SensorReading, TranslationToken } from '../types.ts';
+import { bendLevel, BENT_MIN, STRAIGHT_MAX } from '../utils/aslRules.ts';
+
+/**
+ * The live "stage" at the top of the Translate view: the 3D hand on the left, and on the
+ * right what the glove is saying right now — the letter being held (with a ring that fills
+ * during the hold before it counts), a hand-shaped bend meter, and the sentence so far.
+ */
+
+// Finger layout for the bend meter, left to right as you look at a right hand's palm side.
+// `rise` lifts each bar like real finger lengths; the thumb sits lower and to the side.
+const FINGERS: { key: keyof SensorReading; name: string; rise: number }[] = [
+  { key: 'a', name: 'Thumb', rise: 0 },
+  { key: 'c', name: 'Index', rise: 30 },
+  { key: 'd', name: 'Middle', rise: 38 },
+  { key: 'b', name: 'Ring', rise: 32 },
+  { key: 'e', name: 'Little', rise: 18 },
+];
+
+const ZONE = {
+  S: { label: 'Straight', bar: 'bg-[#3ddc97]', text: 'text-[#3ddc97]' },
+  C: { label: 'Curved', bar: 'bg-[#ffc24b]', text: 'text-[#ffc24b]' },
+  B: { label: 'Bent', bar: 'bg-[#ff5b2e]', text: 'text-[#ff5b2e]' },
+};
+
+// Map a raw reading to 0..1 bend for the bar height (800 open .. 1000 fist).
+const bendFraction = (v: number) => Math.max(0.06, Math.min(1, (v - 800) / 200));
+
+interface Props {
+  hand: React.ReactNode;
+  sensors: SensorReading;
+  detectedLetter: string | null;
+  /** Letter currently being held but not yet counted (raw-sensor mode). */
+  holdingLetter: string | null;
+  /** Changes every time a new hold starts, to restart the hold ring. */
+  holdKey: string;
+  holdMs: number;
+  tokens: TranslationToken[];
+}
+
+export const SignalStage: React.FC<Props> = ({
+  hand,
+  sensors,
+  detectedLetter,
+  holdingLetter,
+  holdKey,
+  holdMs,
+  tokens,
+}) => {
+  const sentence = tokens.map((t) => t.letter).join('');
+  const shown = sentence.slice(-48);
+  const lastSource = tokens[tokens.length - 1]?.source;
+  const letter = (holdingLetter ?? detectedLetter)?.toUpperCase() ?? null;
+
+  return (
+    <section className="stage-band text-white">
+      <div className="max-w-[1240px] mx-auto px-4 sm:px-6 py-6 grid gap-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] items-stretch">
+        <div className="min-w-0">{hand}</div>
+
+        <div className="min-w-0 flex flex-col gap-5">
+          {/* Now signing + bend meter */}
+          <div className="grid gap-5 sm:grid-cols-[auto_minmax(0,1fr)] items-center">
+            <div className="flex items-center gap-5">
+              <div className="relative w-36 h-36 sm:w-44 sm:h-44 shrink-0" aria-live="polite">
+                <svg viewBox="0 0 100 100" className="absolute inset-0 w-full h-full -rotate-90">
+                  <circle cx="50" cy="50" r="46" fill="none" stroke="rgba(255,255,255,0.08)" strokeWidth="4" />
+                  {holdingLetter && (
+                    <circle
+                      key={holdKey}
+                      cx="50"
+                      cy="50"
+                      r="46"
+                      fill="none"
+                      stroke="#ff5b2e"
+                      strokeWidth="4"
+                      strokeLinecap="round"
+                      pathLength={100}
+                      className="hold-ring"
+                      style={{ animationDuration: `${holdMs}ms` }}
+                    />
+                  )}
+                </svg>
+                <div className="absolute inset-0 flex flex-col items-center justify-center">
+                  <span className="font-display text-7xl sm:text-8xl font-bold leading-none">
+                    {letter ?? '·'}
+                  </span>
+                </div>
+              </div>
+              <div className="sm:hidden text-sm text-white/70">
+                {holdingLetter ? 'Hold steady…' : letter ? 'Signed' : 'Make a sign'}
+              </div>
+            </div>
+
+            <div className="min-w-0">
+              <div className="hidden sm:block text-sm text-white/70 mb-3">
+                {holdingLetter
+                  ? `Hold steady — ${holdingLetter.toUpperCase()} counts when the ring closes`
+                  : letter
+                  ? `Signed ${letter}${lastSource === 'serial' ? ' on the glove' : ''}`
+                  : 'Make a sign with the glove'}
+              </div>
+              <div className="flex items-end justify-between gap-2 h-40" role="img" aria-label="Finger bend meter">
+                {FINGERS.map((f) => {
+                  const v = sensors[f.key];
+                  const z = ZONE[bendLevel(v)];
+                  return (
+                    <div key={f.key} className="flex-1 flex flex-col items-center gap-1.5 min-w-0" style={{ paddingBottom: 0 }}>
+                      <div
+                        className="w-full max-w-12 rounded-full bg-white/8 relative overflow-hidden"
+                        style={{ height: `${70 + f.rise}px` }}
+                        title={`${f.name}: ${v} (${z.label})`}
+                      >
+                        <div
+                          className={`absolute bottom-0 left-0 right-0 rounded-full transition-all duration-200 ${z.bar}`}
+                          style={{ height: `${bendFraction(v) * 100}%` }}
+                        />
+                      </div>
+                      <span className="text-[13px] text-white/80 truncate">{f.name}</span>
+                      <span className={`text-[13px] font-semibold ${z.text}`}>{z.label}</span>
+                    </div>
+                  );
+                })}
+              </div>
+              <p className="text-[13px] text-white/50 mt-2">
+                Straight under {STRAIGHT_MAX} · curved {STRAIGHT_MAX}–{BENT_MIN} · bent over {BENT_MIN}
+              </p>
+            </div>
+          </div>
+
+          {/* Live caption */}
+          <div className="caption-strip rounded-2xl px-5 py-4 flex-1 flex flex-col justify-center min-h-28">
+            <div className="text-[13px] text-white/50 mb-1">Translation</div>
+            <p className="font-display text-3xl sm:text-5xl font-bold leading-[1.05] break-words">
+              {shown ? (
+                <>
+                  {sentence.length > shown.length && <span className="text-white/30">…</span>}
+                  <span className="text-white/85">{shown.slice(0, -1)}</span>
+                  <span className="text-[#ff5b2e]">{shown.slice(-1)}</span>
+                </>
+              ) : (
+                <span className="text-white/30">Your words appear here</span>
+              )}
+              <span className="caret" aria-hidden="true" />
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+};
