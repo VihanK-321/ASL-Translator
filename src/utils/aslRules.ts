@@ -474,42 +474,6 @@ export function clearAllCustomRules(): void {
   }
 }
 
-/**
- * Admin helper to add/register an official or custom rule
- */
-export function addCustomRule(
-  letter: string,
-  conditionCode: string,
-  sampleSensors: SensorReading,
-  description?: string,
-  aslHandShape?: string,
-  title?: string
-): ASLRule[] {
-  const rule = inflateCustomRule({
-    letter,
-    conditionCode,
-    sampleSensors,
-    description: description || `Sign ${letter}`,
-    aslHandShape: aslHandShape || 'Calibrated posture',
-    title: title || `Sign ${letter}`,
-  });
-  return saveCustomRuleToLocal(rule);
-}
-
-/**
- * Admin helper to delete a rule
- */
-export function deleteCustomRule(letter: string): ASLRule[] {
-  return deleteCustomRuleFromLocal(letter);
-}
-
-/**
- * Admin helper to reset rules to factory defaults
- */
-export function resetRulesToDefault(): void {
-  clearAllCustomRules();
-}
-
 // Event bus for live synchronization across components
 type RulesSubscriber = () => void;
 const subscribers: Set<RulesSubscriber> = new Set();

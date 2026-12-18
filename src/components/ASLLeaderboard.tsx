@@ -34,7 +34,7 @@ export interface LeaderboardEntry {
 const DEFAULT_LEADERBOARD_ENTRIES: LeaderboardEntry[] = [
   {
     id: 'lead-1',
-    userName: 'Vihan Khetpal (Admin)',
+    userName: 'Vihan Khetpal',
     userEmail: 'vihankhetpal@gmail.com',
     score: 2850,
     bestStreak: 12,

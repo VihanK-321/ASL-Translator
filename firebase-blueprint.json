@@ -5,139 +5,227 @@
       "description": "User account information and preferences",
       "type": "object",
       "properties": {
-        "id": { "type": "string" },
-        "email": { "type": "string" },
-        "displayName": { "type": "string" },
-        "createdAt": { "type": "string", "format": "date-time" },
-        "updatedAt": { "type": "string", "format": "date-time" }
+        "id": {
+          "type": "string"
+        },
+        "email": {
+          "type": "string"
+        },
+        "displayName": {
+          "type": "string"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
       },
-      "required": ["id"]
+      "required": [
+        "id"
+      ]
     },
     "translations": {
       "title": "Translation History",
       "description": "Saved real-time ASL glove translation logs and written English sentences",
       "type": "object",
       "properties": {
-        "id": { "type": "string" },
-        "userId": { "type": "string" },
-        "text": { "type": "string" },
-        "tokens": { "type": "array" },
-        "createdAt": { "type": "string", "format": "date-time" }
+        "id": {
+          "type": "string"
+        },
+        "userId": {
+          "type": "string"
+        },
+        "text": {
+          "type": "string"
+        },
+        "tokens": {
+          "type": "array"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
       },
-      "required": ["id", "userId", "text"]
+      "required": [
+        "id",
+        "userId",
+        "text"
+      ]
     },
     "custom_gestures": {
       "title": "Custom ASL Gesture Rule",
       "description": "Custom recorded glove signs saved to user dictionary",
       "type": "object",
       "properties": {
-        "id": { "type": "string" },
-        "userId": { "type": "string" },
-        "letter": { "type": "string" },
-        "title": { "type": "string" },
-        "conditionCode": { "type": "string" },
-        "description": { "type": "string" },
-        "aslHandShape": { "type": "string" },
-        "sampleSensors": { "type": "object" },
-        "createdAt": { "type": "string", "format": "date-time" },
-        "updatedAt": { "type": "string", "format": "date-time" }
+        "id": {
+          "type": "string"
+        },
+        "userId": {
+          "type": "string"
+        },
+        "letter": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "conditionCode": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "aslHandShape": {
+          "type": "string"
+        },
+        "sampleSensors": {
+          "type": "object"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
       },
-      "required": ["id", "userId", "letter", "conditionCode"]
+      "required": [
+        "id",
+        "userId",
+        "letter",
+        "conditionCode"
+      ]
     },
     "calibration": {
       "title": "Hardware Sensor Calibration",
       "description": "Calibrated baseline open and closed thresholds for the physical glove",
       "type": "object",
       "properties": {
-        "id": { "type": "string" },
-        "userId": { "type": "string" },
-        "calibration": { "type": "object" },
-        "updatedAt": { "type": "string", "format": "date-time" }
+        "id": {
+          "type": "string"
+        },
+        "userId": {
+          "type": "string"
+        },
+        "calibration": {
+          "type": "object"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
       },
-      "required": ["id", "userId"]
+      "required": [
+        "id",
+        "userId"
+      ]
     },
     "progress": {
       "title": "ASL Learning Progress",
       "description": "User learning stats, mastered letters, and speed challenge high scores",
       "type": "object",
       "properties": {
-        "id": { "type": "string" },
-        "userId": { "type": "string" },
-        "masteredLetters": { "type": "array" },
-        "speedHighScore": { "type": "number" },
-        "updatedAt": { "type": "string", "format": "date-time" }
+        "id": {
+          "type": "string"
+        },
+        "userId": {
+          "type": "string"
+        },
+        "masteredLetters": {
+          "type": "array"
+        },
+        "speedHighScore": {
+          "type": "number"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
       },
-      "required": ["id", "userId"]
+      "required": [
+        "id",
+        "userId"
+      ]
     },
     "live_sessions": {
       "title": "Cross-Device Live Broadcast",
       "description": "Real-time glove sensor readings stream to other devices",
       "type": "object",
       "properties": {
-        "id": { "type": "string" },
-        "userId": { "type": "string" },
-        "sensors": { "type": "object" },
-        "detectedLetter": { "type": "string" },
-        "updatedAt": { "type": "string", "format": "date-time" }
+        "id": {
+          "type": "string"
+        },
+        "userId": {
+          "type": "string"
+        },
+        "sensors": {
+          "type": "object"
+        },
+        "detectedLetter": {
+          "type": "string"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
       },
-      "required": ["id", "userId"]
-    },
-    "admins": {
-      "title": "System Administrator",
-      "description": "Admin privileges and role assignments",
-      "type": "object",
-      "properties": {
-        "id": { "type": "string" },
-        "email": { "type": "string" },
-        "role": { "type": "string", "enum": ["admin", "superadmin"] },
-        "createdAt": { "type": "string", "format": "date-time" }
-      },
-      "required": ["id", "email", "role"]
-    },
-    "system_announcements": {
-      "title": "System Announcements & Hardware Firmware Updates",
-      "description": "Admin broadcast messages and glove firmware notices",
-      "type": "object",
-      "properties": {
-        "id": { "type": "string" },
-        "title": { "type": "string" },
-        "content": { "type": "string" },
-        "author": { "type": "string" },
-        "createdAt": { "type": "string", "format": "date-time" }
-      },
-      "required": ["id", "title", "content"]
+      "required": [
+        "id",
+        "userId"
+      ]
     },
     "leaderboards": {
       "title": "ASL Trainer Leaderboard Record",
       "description": "Top learner scores, reflex times, and streaks in the ASL Learning Studio",
       "type": "object",
       "properties": {
-        "id": { "type": "string" },
-        "userId": { "type": "string" },
-        "userName": { "type": "string" },
-        "userEmail": { "type": "string" },
-        "score": { "type": "number" },
-        "bestStreak": { "type": "number" },
-        "accuracy": { "type": "number" },
-        "avgReactionTime": { "type": "number" },
-        "mode": { "type": "string" },
-        "createdAt": { "type": "string", "format": "date-time" }
+        "id": {
+          "type": "string"
+        },
+        "userId": {
+          "type": "string"
+        },
+        "userName": {
+          "type": "string"
+        },
+        "userEmail": {
+          "type": "string"
+        },
+        "score": {
+          "type": "number"
+        },
+        "bestStreak": {
+          "type": "number"
+        },
+        "accuracy": {
+          "type": "number"
+        },
+        "avgReactionTime": {
+          "type": "number"
+        },
+        "mode": {
+          "type": "string"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
       },
-      "required": ["id", "userId", "score"]
+      "required": [
+        "id",
+        "userId",
+        "score"
+      ]
     }
   },
   "firestore": {
     "/leaderboards/{leaderboardId}": {
       "schema": "leaderboards",
       "description": "Global leaderboard rankings for ASL learners"
-    },
-    "/admins/{adminId}": {
-      "schema": "admins",
-      "description": "Authorized system administrators"
-    },
-    "/system_announcements/{announcementId}": {
-      "schema": "system_announcements",
-      "description": "Admin broadcast announcements"
     },
     "/users/{userId}": {
       "schema": "users",

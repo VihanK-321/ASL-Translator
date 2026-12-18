@@ -9,7 +9,6 @@ import { ArduinoCodeViewer } from './components/ArduinoCodeViewer.tsx';
 import { TwoWayIntercom } from './components/TwoWayIntercom.tsx';
 import { ASLTrainer } from './components/ASLTrainer.tsx';
 import { SensorCalibrationStudio } from './components/SensorCalibrationStudio.tsx';
-import { AdminConsole } from './components/AdminConsole.tsx';
 import { soundFx } from './utils/soundEffects.ts';
 import { SensorReading, TranslationToken, ASLRule } from './types.ts';
 import {
@@ -34,12 +33,11 @@ import {
   VolumeX,
   Cloud,
   Layers,
-  ShieldCheck,
   ExternalLink,
 } from 'lucide-react';
 
 function ASLTranslatorApp() {
-  const { user, logOut, isGuest, isLocalMode, isAdmin, authNotice, clearAuthNotice, signInWithGoogle } =
+  const { user, logOut, isGuest, isLocalMode, authNotice, clearAuthNotice, signInWithGoogle } =
     useAuth();
   const [sensors, setSensors] = useState<SensorReading>(DEFAULT_SENSORS);
   const [studyLetter, setStudyLetter] = useState<string>('A');
@@ -47,7 +45,7 @@ function ASLTranslatorApp() {
   const [lastEmittedLetter, setLastEmittedLetter] = useState<string | null>(null);
   const [showGuideModal, setShowGuideModal] = useState(false);
   const [dismissedNotice, setDismissedNotice] = useState(false);
-  const [activeTab, setActiveTab] = useState<'glove' | 'intercom' | 'trainer' | 'calibration' | 'admin'>('glove');
+  const [activeTab, setActiveTab] = useState<'glove' | 'intercom' | 'trainer' | 'calibration'>('glove');
   const [soundEnabled, setSoundEnabled] = useState(true);
   const [activeRules, setActiveRules] = useState<ASLRule[]>(getAllActiveRules());
   const [isMirrorReceiver, setIsMirrorReceiver] = useState(false);
@@ -293,11 +291,6 @@ function ASLTranslatorApp() {
                     <span className="text-xs font-bold text-slate-800 truncate max-w-28">
                       {user.displayName || 'Glove Student'}
                     </span>
-                    {isAdmin && (
-                      <span className="px-1.5 py-0.5 rounded-md bg-purple-100 text-purple-700 text-[9px] font-black uppercase border border-purple-200">
-                        Admin
-                      </span>
-                    )}
                   </div>
                   <span className="text-[10px] text-slate-500 font-mono truncate max-w-32">
                     {user.email || (user.isLocalMode ? 'Local Session' : 'Guest Student')}
@@ -365,21 +358,6 @@ function ASLTranslatorApp() {
             >
               <Sliders className="w-3.5 h-3.5" />
               <span>Calibration &amp; Custom Gestures</span>
-            </button>
-
-            <button
-              onClick={() => setActiveTab('admin')}
-              className={`inline-flex items-center gap-2 px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all shrink-0 cursor-pointer ${
-                activeTab === 'admin'
-                  ? 'bg-purple-600 text-white shadow-xs'
-                  : 'text-purple-700 hover:text-purple-900 hover:bg-purple-100/70 bg-purple-50/70 border border-purple-200/60'
-              }`}
-            >
-              <ShieldCheck className="w-3.5 h-3.5 text-purple-400" />
-              <span>Admin Console</span>
-              {isAdmin && (
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-              )}
             </button>
           </div>
         </div>
@@ -541,11 +519,6 @@ function ASLTranslatorApp() {
               </div>
             </div>
           </div>
-        )}
-
-        {/* VIEW 5: ADMIN CONSOLE */}
-        {activeTab === 'admin' && (
-          <AdminConsole />
         )}
       </main>
 

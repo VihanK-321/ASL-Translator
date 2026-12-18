@@ -60,14 +60,6 @@ export const LoginScreen: React.FC = () => {
     setError(null);
     setLoading(true);
 
-    if (email.trim().toLowerCase() === 'vihankhetpal@gmail.com') {
-      setError(
-        'Direct login or password entry for vihankhetpal@gmail.com is blocked. Only Google Firebase sign-in is accepted for this administrator account.'
-      );
-      setLoading(false);
-      return;
-    }
-
     try {
       if (isSignUp) {
         if (!displayName.trim()) {

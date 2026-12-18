@@ -13,9 +13,6 @@ Needs Node.js, installed at `C:\Program Files\nodejs` (get it from https://nodej
 with internet, run `npm install --ignore-scripts` in this folder; the launcher then builds `dist/`
 (it isn't stored in the repo). After that nothing is downloaded at run time.
 
-The **Admin Console** tab appears for admin accounts (signed in with Google). Its Firestore rules are in
-`firestore.rules`; publish them to your Firebase project (Firestore → Rules) for the console to work.
-
 **Needs the internet:** signing in with Google or email, cloud sync and the leaderboard, and voice input
 in the Intercom tab (Chrome sends speech to Google). Everything else, including the glove, translation,
 the 3D hand, the trainer, calibration and text-to-speech, works offline.

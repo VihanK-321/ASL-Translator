@@ -19,29 +19,13 @@ export interface AppUser {
   photoURL?: string | null;
   isAnonymous: boolean;
   isLocalMode?: boolean;
-  isAdmin?: boolean;
-  role?: 'admin' | 'student' | 'instructor';
 }
-
-export const BOOTSTRAPPED_ADMIN_EMAILS = [
-  'vihankhetpal@gmail.com',
-  'khetpal@gmail.com',
-];
-
-export const BOOTSTRAPPED_ADMIN_EMAIL = 'vihankhetpal@gmail.com';
-
-export const isAuthorizedAdminEmail = (email?: string | null): boolean => {
-  if (!email) return false;
-  const normalized = email.trim().toLowerCase();
-  return BOOTSTRAPPED_ADMIN_EMAILS.some((adm) => adm.toLowerCase() === normalized);
-};
 
 interface AuthContextType {
   user: AppUser | null;
   loading: boolean;
   isGuest: boolean;
   isLocalMode: boolean;
-  isAdmin: boolean;
   authNotice: string | null;
   clearAuthNotice: () => void;
   signInWithGoogle: () => Promise<void>;
@@ -49,8 +33,6 @@ interface AuthContextType {
   signUpWithEmail: (e: string, p: string, name: string) => Promise<void>;
   signInAsGuest: () => Promise<void>;
   signInLocally: (name?: string, email?: string) => void;
-  signInAsAdmin: (customEmail?: string) => void;
-  toggleAdminMode: () => void;
   logOut: () => Promise<void>;
 }
 
@@ -63,7 +45,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [loading, setLoading] = useState(true);
   const [authNotice, setAuthNotice] = useState<string | null>(null);
 
-  // Validate connection to Firestore on initial boot as required by Firebase skill
+  // Validate connection to Firestore on initial boot
   useEffect(() => {
     async function testConnection() {
       try {
@@ -82,13 +64,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     try {
       const saved = localStorage.getItem(LOCAL_STORAGE_KEY);
       if (saved) {
-        const parsed = JSON.parse(saved);
-        // Security: vihankhetpal@gmail.com cannot exist in local storage mock sessions
-        if (parsed?.email?.toLowerCase().includes('vihankhetpal')) {
-          localStorage.removeItem(LOCAL_STORAGE_KEY);
-          return null;
-        }
-        return parsed;
+        const { uid, email, displayName, photoURL, isAnonymous, isLocalMode } = JSON.parse(saved);
+        return { uid, email, displayName, photoURL, isAnonymous, isLocalMode };
       }
     } catch {
       // Ignore parse errors
@@ -98,9 +75,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const saveLocalSession = (usr: AppUser) => {
     try {
-      if (usr.email?.toLowerCase().includes('vihankhetpal')) {
-        return; // Never persist mock vihankhetpal@gmail.com sessions
-      }
       localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(usr));
     } catch {
       // Ignore storage errors
@@ -118,17 +92,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, async (currentUser) => {
       if (currentUser) {
-        const isVihan = currentUser.email?.toLowerCase() === 'vihankhetpal@gmail.com';
-        const isGoogleAuth = currentUser.providerData.some(
-          (p) => p.providerId === GoogleAuthProvider.PROVIDER_ID || p.providerId === 'google.com'
-        );
-
-        // For vihankhetpal@gmail.com, ONLY Google Firebase provider is accepted
-        const isBootstrappedAdmin =
-          !currentUser.isAnonymous &&
-          isAuthorizedAdminEmail(currentUser.email) &&
-          (!isVihan || isGoogleAuth);
-
         const appUser: AppUser = {
           uid: currentUser.uid,
           email: currentUser.email,
@@ -136,8 +99,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           photoURL: currentUser.photoURL,
           isAnonymous: currentUser.isAnonymous,
           isLocalMode: false,
-          isAdmin: isBootstrappedAdmin,
-          role: isBootstrappedAdmin ? 'admin' : 'student',
         };
         setUser(appUser);
         clearLocalSession();
@@ -153,64 +114,18 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
                 currentUser.displayName ||
                 (currentUser.isAnonymous ? 'Guest Student' : 'ASL User'),
               isAnonymous: currentUser.isAnonymous,
-              role: isBootstrappedAdmin ? 'admin' : 'student',
               createdAt: serverTimestamp(),
               updatedAt: serverTimestamp(),
             });
           } else {
-            await setDoc(
-              userDocRef,
-              {
-                updatedAt: serverTimestamp(),
-              },
-              { merge: true }
-            );
-          }
-
-          // If bootstrapped admin, ensure admin record exists in /admins collection
-          if (isBootstrappedAdmin) {
-            const adminDocRef = doc(db, 'admins', currentUser.uid);
-            await setDoc(
-              adminDocRef,
-              {
-                id: currentUser.uid,
-                email: currentUser.email,
-                role: 'superadmin',
-                updatedAt: serverTimestamp(),
-              },
-              { merge: true }
-            );
-          } else {
-            // Check if user is registered in admins collection
-            const adminDocRef = doc(db, 'admins', currentUser.uid);
-            const adminSnap = await getDoc(adminDocRef);
-            if (adminSnap.exists()) {
-              setUser((prev) => (prev ? { ...prev, isAdmin: true, role: 'admin' } : prev));
-            }
+            await setDoc(userDocRef, { updatedAt: serverTimestamp() }, { merge: true });
           }
         } catch (err) {
           console.warn('Firestore user sync notice:', err);
         }
       } else {
         // If not authenticated in Firebase, check for offline / local session
-        const local = loadSavedLocalSession();
-        if (local) {
-          if (local.email?.toLowerCase().includes('vihankhetpal')) {
-            clearLocalSession();
-            setUser(null);
-          } else {
-            if (isAuthorizedAdminEmail(local.email) && local.email?.toLowerCase() !== 'vihankhetpal@gmail.com') {
-              local.isAdmin = true;
-              local.role = 'admin';
-            } else {
-              local.isAdmin = false;
-              local.role = 'student';
-            }
-            setUser(local);
-          }
-        } else {
-          setUser(null);
-        }
+        setUser(loadSavedLocalSession());
       }
       setLoading(false);
     });
@@ -234,11 +149,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   };
 
   const signInWithEmail = async (email: string, pass: string) => {
-    if (email.trim().toLowerCase() === 'vihankhetpal@gmail.com') {
-      throw new Error(
-        'Direct login or password entry for vihankhetpal@gmail.com is restricted. Only Google Firebase sign-in is accepted for this account.'
-      );
-    }
     try {
       await signInWithEmailAndPassword(auth, email, pass);
     } catch (err: any) {
@@ -262,11 +172,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   };
 
   const signUpWithEmail = async (email: string, pass: string, name: string) => {
-    if (email.trim().toLowerCase() === 'vihankhetpal@gmail.com') {
-      throw new Error(
-        'Registration or password entry for vihankhetpal@gmail.com is restricted. Only Google Firebase sign-in is accepted.'
-      );
-    }
     try {
       const cred = await createUserWithEmailAndPassword(auth, email, pass);
       if (cred.user) {
@@ -314,7 +219,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     } catch (err: any) {
       if (
         err.code === 'auth/operation-not-allowed' ||
-        err.code === 'auth/admin-restricted-operation'
+        err.code === 'auth/admin-restricted-operation' // Firebase error code: anonymous sign-in disabled
       ) {
         const localGuest: AppUser = {
           uid: 'guest-' + Math.random().toString(36).substring(2, 9),
@@ -335,47 +240,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   };
 
   const signInLocally = (name = 'ASL Student', email?: string) => {
-    if (email?.trim().toLowerCase().includes('vihankhetpal')) {
-      throw new Error(
-        'Offline or simulated login as vihankhetpal@gmail.com is strictly disallowed. Only Google Firebase sign-in is accepted.'
-      );
-    }
-    const isBootstrapped = isAuthorizedAdminEmail(email) && email?.trim().toLowerCase() !== 'vihankhetpal@gmail.com';
     const localUser: AppUser = {
       uid: 'local-' + Math.random().toString(36).substring(2, 9),
       email: email || 'student@glove-lab.local',
       displayName: name,
       isAnonymous: false,
       isLocalMode: true,
-      isAdmin: isBootstrapped,
-      role: isBootstrapped ? 'admin' : 'student',
     };
     saveLocalSession(localUser);
     setUser(localUser);
-  };
-
-  const signInAsAdmin = async () => {
-    // Only Google Firebase sign-in is accepted for vihankhetpal@gmail.com
-    await signInWithGoogle();
-  };
-
-  const toggleAdminMode = () => {
-    if (!user) {
-      signInAsAdmin();
-      return;
-    }
-    // Only permit toggling for non-vihan accounts or real sessions
-    if (user.email?.toLowerCase() === 'vihankhetpal@gmail.com' && user.isLocalMode) {
-      return;
-    }
-    const nextIsAdmin = !user.isAdmin;
-    const updated: AppUser = {
-      ...user,
-      isAdmin: nextIsAdmin,
-      role: nextIsAdmin ? 'admin' : 'student',
-    };
-    saveLocalSession(updated);
-    setUser(updated);
   };
 
   const logOut = async () => {
@@ -388,11 +261,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   };
 
-  const isVihan = user?.email?.toLowerCase() === 'vihankhetpal@gmail.com';
-  const isUserAdmin = !!(
-    (isVihan ? !user?.isLocalMode && user?.isAdmin : (user?.isAdmin || isAuthorizedAdminEmail(user?.email)))
-  );
-
   return (
     <AuthContext.Provider
       value={{
@@ -400,7 +268,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         loading,
         isGuest: !!user?.isAnonymous,
         isLocalMode: !!user?.isLocalMode,
-        isAdmin: isUserAdmin,
         authNotice,
         clearAuthNotice: () => setAuthNotice(null),
         signInWithGoogle,
@@ -408,8 +275,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         signUpWithEmail,
         signInAsGuest,
         signInLocally,
-        signInAsAdmin,
-        toggleAdminMode,
         logOut,
       }}
     >
