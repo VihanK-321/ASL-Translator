@@ -145,6 +145,52 @@ export const AccessibilityPanel: React.FC<Props> = ({ open, onClose, volume, onV
           />
         </div>
 
+        <fieldset className="pt-4">
+          <legend className="font-semibold text-[15px] mb-1">Signing speed</legend>
+          <label htmlFor="a11y-hold" className="text-[14px] flex items-center justify-between mt-2">
+            <span>Hold a sign for</span>
+            <span className="text-[13px] text-[#5b6372] tabular-nums">{(s.holdMs / 1000).toFixed(1)} s</span>
+          </label>
+          <input
+            id="a11y-hold"
+            type="range"
+            min={300}
+            max={2500}
+            step={100}
+            value={s.holdMs}
+            onChange={(e) => set({ holdMs: Number(e.target.value) })}
+            className="volume-range w-full mt-1"
+            aria-valuetext={`${(s.holdMs / 1000).toFixed(1)} seconds`}
+          />
+          <label htmlFor="a11y-repeat" className="text-[14px] flex items-center justify-between mt-3">
+            <span>Repeat a held letter after</span>
+            <span className="text-[13px] text-[#5b6372] tabular-nums">{(s.repeatMs / 1000).toFixed(1)} s</span>
+          </label>
+          <input
+            id="a11y-repeat"
+            type="range"
+            min={1000}
+            max={6000}
+            step={250}
+            value={s.repeatMs}
+            onChange={(e) => set({ repeatMs: Number(e.target.value) })}
+            className="volume-range w-full mt-1"
+            aria-valuetext={`${(s.repeatMs / 1000).toFixed(1)} seconds`}
+          />
+          <p className="text-[13px] text-[#5b6372] mt-1">
+            Longer holds help if your hand shakes or you sign slowly. Applies to raw sensor readings; the
+            standard glove sketch times letters on the glove itself.
+          </p>
+          {(s.holdMs !== 700 || s.repeatMs !== 2500) && (
+            <button
+              onClick={() => set({ holdMs: 700, repeatMs: 2500 })}
+              className="text-[13px] font-semibold text-[#c2361a] mt-1 cursor-pointer hover:underline"
+            >
+              Reset to 0.7 s and 2.5 s
+            </button>
+          )}
+        </fieldset>
+
         <div className="pt-4">
           <label htmlFor="a11y-volume" className="font-semibold text-[15px] flex items-center justify-between">
             <span>App volume</span>

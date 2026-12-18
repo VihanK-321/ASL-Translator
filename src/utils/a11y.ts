@@ -13,10 +13,21 @@ export interface A11ySettings {
   highContrast: boolean;
   reduceMotion: boolean;
   announceLetters: boolean;
+  /** How long a sign must be held steady before it counts (ms). */
+  holdMs: number;
+  /** How long a held sign waits before it counts again (ms). */
+  repeatMs: number;
 }
 
 const KEY = 'asl-a11y-settings';
-const DEFAULTS: A11ySettings = { textSize: 'normal', highContrast: false, reduceMotion: false, announceLetters: true };
+const DEFAULTS: A11ySettings = {
+  textSize: 'normal',
+  highContrast: false,
+  reduceMotion: false,
+  announceLetters: true,
+  holdMs: 700,
+  repeatMs: 2500,
+};
 
 function load(): A11ySettings {
   try {

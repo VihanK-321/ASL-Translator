@@ -175,8 +175,9 @@ function ASLTranslatorApp() {
   // Raw-sensor mode: add a letter only after the pose is held steady, so transitions
   // between signs don't produce stray letters. While a raw stream keeps arriving, a held
   // sign repeats every 2.5 s, like the sketch's delay(2500).
-  const HOLD_MS = 700;
-  const REPEAT_MS = 2500;
+  // Set in Accessibility settings → Signing speed.
+  const HOLD_MS = a11y.holdMs;
+  const REPEAT_MS = a11y.repeatMs;
   const holdRef = useRef<{ letter: string | null; emittedAt: number }>({ letter: null, emittedAt: 0 });
 
   const emitDetected = useCallback(
@@ -218,13 +219,13 @@ function ASLTranslatorApp() {
       emitDetected(evaluatedLetter, sensorsRef.current);
     }, HOLD_MS);
     return () => clearTimeout(t);
-  }, [evaluatedLetter, receivedLetter, emitDetected]);
+  }, [evaluatedLetter, receivedLetter, emitDetected, HOLD_MS]);
 
   useEffect(() => {
     const h = holdRef.current;
     if (receivedLetter || !evaluatedLetter || h.letter !== evaluatedLetter || !h.emittedAt) return;
     if (Date.now() - h.emittedAt >= REPEAT_MS) emitDetected(evaluatedLetter, sensors);
-  }, [sensors, evaluatedLetter, receivedLetter, emitDetected]);
+  }, [sensors, evaluatedLetter, receivedLetter, emitDetected, REPEAT_MS]);
 
   // Handle hardware serial or simulated incoming letters
   const handleLetterReceived = useCallback(
