@@ -42,6 +42,7 @@ import {
   clearLetterStats,
   trickiestLetters,
 } from '../utils/letterStats.ts';
+import { lookAlikes } from '../utils/wordSuggest.ts';
 
 interface ASLTrainerProps {
   currentDetectedLetter: string | null;
@@ -200,7 +201,12 @@ export const ASLTrainer: React.FC<ASLTrainerProps> = ({
   const [charInWordIndex, setCharInWordIndex] = useState(0);
   const [completedWordsCount, setCompletedWordsCount] = useState(0);
 
-  const currentChallenge = WORD_CHALLENGES[activeWordIndex];
+  // "Practise your own word": replaces the built-in list until cleared.
+  const [customWord, setCustomWord] = useState<string | null>(null);
+  const [customWordInput, setCustomWordInput] = useState('');
+  const currentChallenge = customWord
+    ? { word: customWord, level: 'Your word' }
+    : WORD_CHALLENGES[activeWordIndex];
 
   // Helper to pick a random letter
   const getRandomLetter = (exclude?: string): string => {
@@ -549,9 +555,11 @@ export const ASLTrainer: React.FC<ASLTrainerProps> = ({
   useEffect(() => {
     if (trainerMode === 'words') {
       const targetChar = currentChallenge.word[charInWordIndex];
+      // Look-alike letters count: the glove reads T as S, H as U, and so on.
       if (
+        targetChar &&
         currentDetectedLetter &&
-        currentDetectedLetter.toUpperCase() === targetChar.toUpperCase()
+        lookAlikes(targetChar).includes(currentDetectedLetter.toLowerCase())
       ) {
         soundFx.playLetterBlip();
         const nextCharIdx = charInWordIndex + 1;
@@ -559,13 +567,14 @@ export const ASLTrainer: React.FC<ASLTrainerProps> = ({
           soundFx.playSuccessChime();
           setCompletedWordsCount((c) => c + 1);
           setCharInWordIndex(0);
-          setActiveWordIndex((w) => (w + 1) % WORD_CHALLENGES.length);
+          if (!customWord) setActiveWordIndex((w) => (w + 1) % WORD_CHALLENGES.length);
         } else {
           setCharInWordIndex(nextCharIdx);
         }
       }
     }
-  }, [currentDetectedLetter, currentChallenge, charInWordIndex, trainerMode]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [currentDetectedLetter, currentChallenge.word, charInWordIndex, trainerMode, customWord]);
 
   // Synchronize active study letter with the 3D visualizer
   useEffect(() => {
@@ -1324,8 +1333,52 @@ export const ASLTrainer: React.FC<ASLTrainerProps> = ({
               </div>
             </div>
 
+            {/* Practise your own word, such as your name */}
+            <form
+              className="flex flex-wrap items-center gap-2"
+              onSubmit={(e) => {
+                e.preventDefault();
+                const w = customWordInput.toUpperCase().replace(/[^A-Z]/g, '').slice(0, 12);
+                if (!w) return;
+                setCustomWord(w);
+                setCharInWordIndex(0);
+              }}
+            >
+              <label htmlFor="custom-word" className="text-[13px] font-semibold text-[#3a4150]">
+                Practise your own word
+              </label>
+              <input
+                id="custom-word"
+                value={customWordInput}
+                onChange={(e) => setCustomWordInput(e.target.value.replace(/[^a-zA-Z]/g, '').slice(0, 12))}
+                placeholder="e.g. your name"
+                maxLength={12}
+                className="flex-1 min-w-32 px-3 py-2 rounded-xl border border-[#d9dde3] bg-white text-sm font-semibold uppercase focus:outline-none focus:ring-2 focus:ring-[#ffd9cc] focus:border-[#ff5b2e]"
+              />
+              <button
+                type="submit"
+                disabled={!customWordInput}
+                className="px-4 py-2 rounded-xl text-sm font-semibold bg-[#ff5b2e] text-white hover:bg-[#e94a1f] disabled:opacity-40 cursor-pointer"
+              >
+                Practise
+              </button>
+              {customWord && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setCustomWord(null);
+                    setCustomWordInput('');
+                    setCharInWordIndex(0);
+                  }}
+                  className="px-3 py-2 rounded-xl text-sm font-semibold text-[#3a4150] hover:bg-white cursor-pointer"
+                >
+                  Back to word list
+                </button>
+              )}
+            </form>
+
             {/* Word Tiles with Progress */}
-            <div className="flex gap-2 justify-center py-4">
+            <div className="flex flex-wrap gap-2 justify-center py-4">
               {currentChallenge.word.split('').map((letter, idx) => {
                 const isCompleted = idx < charInWordIndex;
                 const isTarget = idx === charInWordIndex;
