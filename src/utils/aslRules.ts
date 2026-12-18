@@ -294,6 +294,37 @@ export const STANDARD_ASL_RULES: (ASLRule & { pattern: string })[] = [
 /** Letters the glove can actually tell apart (16 of 26). */
 export const DETECTABLE_LETTERS: string[] = STANDARD_ASL_RULES.filter((r) => !r.appOnly).map((r) => r.letter);
 
+/**
+ * Everyday word signs the glove can read from hand shape alone. Most ASL words also need
+ * movement, position or a second hand, which flex sensors can't see, so only signs whose
+ * finger bends are unique (no letter has them) are built in. Record any other word on Tune.
+ */
+export const WORD_SIGN_RULES: (ASLRule & { pattern: string })[] = [
+  {
+    ...buildRule({
+      letter: 'i love you',
+      pattern: 'SSBBS',
+      description: 'Thumb, index and little finger straight; middle and ring folded. The ASL "I love you" sign.',
+      aslHandShape: 'ILY hand',
+    }),
+    title: 'Word sign: I love you',
+  },
+  {
+    ...buildRule({
+      letter: 'hi',
+      pattern: 'SSSSS',
+      description: 'All five fingers straight and spread, like a wave. An everyday greeting gesture.',
+      aslHandShape: 'Open 5 hand',
+    }),
+    title: 'Word sign: Hi (open-hand wave)',
+  },
+];
+
+/** True for a sign that stands for a whole word rather than one letter. */
+export function isWordSign(letter: string | null | undefined): boolean {
+  return !!letter && letter.trim().length > 1;
+}
+
 // Local Storage Key for Custom Gestures Recorded by User
 export const ASL_CUSTOM_RULES_STORAGE_KEY = 'asl_custom_rules_dictionary_v2';
 
@@ -503,7 +534,7 @@ export function getAllActiveRules(): ASLRule[] {
   const custom = loadCustomRules();
   const customLetters = new Set(custom.map((c) => c.letter.toLowerCase()));
   // Standard letters that aren't overridden by custom
-  const remainingStandard = STANDARD_ASL_RULES.filter(
+  const remainingStandard = [...STANDARD_ASL_RULES, ...WORD_SIGN_RULES].filter(
     (s) => !customLetters.has(s.letter.toLowerCase())
   );
   return [...custom, ...remainingStandard];

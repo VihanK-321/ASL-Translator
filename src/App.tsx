@@ -22,6 +22,7 @@ import {
   evaluateSensors,
   getAllActiveRules,
   subscribeToRulesChange,
+  isWordSign,
 } from './utils/aslRules.ts';
 import {
   broadcastLiveGloveState,
@@ -55,6 +56,19 @@ const MODES: { id: Tab; label: string; hint: string; icon: React.ComponentType<{
   { id: 'calibration', label: 'Tune', hint: 'Calibrate and record', icon: Sliders },
   { id: 'guide', label: 'Guide', hint: 'How the glove works', icon: BookOpen },
 ];
+
+/**
+ * Text a sign adds to the sentence. A letter adds itself; a word sign (or a recorded
+ * custom word) adds the whole word with a space after it, and a space before it if the
+ * sentence doesn't already end in one.
+ */
+function tokenText(prev: TranslationToken[], sign: string): string {
+  const s = sign.toLowerCase();
+  if (!isWordSign(s)) return s;
+  const lastText = prev.map((t) => t.letter).join('');
+  const needsLead = lastText.length > 0 && !lastText.endsWith(' ');
+  return `${needsLead ? ' ' : ''}${s.trim()} `;
+}
 
 function ASLTranslatorApp() {
   const { user, logOut, isGuest, isLocalMode, authNotice, clearAuthNotice, signInWithGoogle } =
@@ -191,7 +205,7 @@ function ASLTranslatorApp() {
         ...prev,
         {
           id: `${Date.now()}-${Math.random()}`,
-          letter,
+          letter: tokenText(prev, letter),
           timestamp: new Date(),
           source: 'stream',
           sensorSnapshot: { ...snapshot },
@@ -244,7 +258,7 @@ function ASLTranslatorApp() {
         ...prev,
         {
           id: `${Date.now()}-${Math.random()}`,
-          letter: letter.toLowerCase(),
+          letter: tokenText(prev, letter),
           timestamp: new Date(),
           source,
           sensorSnapshot: matchedRule ? matchedRule.sampleSensors : DEFAULT_SENSORS,

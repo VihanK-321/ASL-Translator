@@ -93,7 +93,13 @@ export const SignalStage: React.FC<Props> = ({
                 <div className="absolute inset-0 flex flex-col items-center justify-center">
                   <span
                     key={`${letter}-${tokens.length}`}
-                    className="letter-pop font-display text-7xl sm:text-8xl font-bold leading-none"
+                    className={`letter-pop font-display font-bold leading-none text-center ${
+                      letter && letter.length > 1
+                        ? letter.length > 4
+                          ? 'text-2xl sm:text-3xl px-4'
+                          : 'text-5xl sm:text-6xl'
+                        : 'text-7xl sm:text-8xl'
+                    }`}
                   >
                     {letter ?? '·'}
                   </span>

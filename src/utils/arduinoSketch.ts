@@ -1,5 +1,5 @@
 import { ASLRule, SensorReading } from '../types.ts';
-import { STANDARD_ASL_RULES, STRAIGHT_MAX, BENT_MIN } from './aslRules.ts';
+import { STANDARD_ASL_RULES, WORD_SIGN_RULES, STRAIGHT_MAX, BENT_MIN } from './aslRules.ts';
 
 /** Zone limits for one finger: below straightMax = straight, above bentMin = bent. */
 export interface FingerZones {
@@ -36,7 +36,7 @@ export function generateGloveSketch(opts: {
 } = {}): string {
   const z = opts.zones ?? DEFAULT_ZONES;
   const custom = opts.customRules ?? [];
-  const letters = STANDARD_ASL_RULES.filter((r) => !r.appOnly);
+  const letters = [...STANDARD_ASL_RULES.filter((r) => !r.appOnly), ...WORD_SIGN_RULES];
   const skipped = STANDARD_ASL_RULES.filter((r) => r.appOnly)
     .map((r) => r.letter.toUpperCase())
     .join(', ');
@@ -61,6 +61,7 @@ ${custom
  *   'S' straight (below STRAIGHT_MAX), 'C' curved (between), 'B' bent (above BENT_MIN)
  * and the 5 zones (thumb, index, middle, ring, little) are looked up in the table below.
  * Every letter has its own pattern, so one hand shape prints exactly one letter.
+ * Word signs (I love you, hi) print the whole word.
  *
  * Not detected (same finger bends as another letter; they differ only in hand
  * direction, finger spreading/crossing, thumb position or motion): ${skipped}

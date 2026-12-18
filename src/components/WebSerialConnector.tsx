@@ -19,6 +19,7 @@ import {
 } from 'lucide-react';
 
 import { serial as usbSerialPolyfill } from 'web-serial-polyfill';
+import { getAllActiveRules } from '../utils/aslRules.ts';
 
 /**
  * Which serial API to use. Desktop Chrome/Edge have Web Serial built in. Android Chrome has
@@ -367,6 +368,11 @@ export const WebSerialConnector: React.FC<WebSerialConnectorProps> = ({
           e: parts[4],
         });
       }
+    } else if (
+      getAllActiveRules().some((r) => r.letter.length > 1 && r.letter.toLowerCase() === trimmed.toLowerCase())
+    ) {
+      // A word sign printed by the glove ("i love you", "hi" or a recorded custom word)
+      onLetterReceived(trimmed.toLowerCase(), source);
     } else if (trimmed.length > 1 && /^[a-zA-Z]+$/.test(trimmed)) {
       // If a word is printed, emit each letter sequentially
       for (const char of trimmed.split('')) {

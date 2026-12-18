@@ -6,6 +6,7 @@
  *   'S' straight (below STRAIGHT_MAX), 'C' curved (between), 'B' bent (above BENT_MIN)
  * and the 5 zones (thumb, index, middle, ring, little) are looked up in the table below.
  * Every letter has its own pattern, so one hand shape prints exactly one letter.
+ * Word signs (I love you, hi) print the whole word.
  *
  * Not detected (same finger bends as another letter; they differ only in hand
  * direction, finger spreading/crossing, thumb position or motion): G, H, J, M, N, P, Q, R, T, V
@@ -46,6 +47,8 @@ const Sign SIGNS[] = {
   { "x", "BCBBB" }, // Fist with the index finger hooked.
   { "y", "SBBBS" }, // Thumb and little finger out.
   { "z", "BSBBB" }, // Index finger pointing, tracing a Z.
+  { "i love you", "SSBBS" }, // Word sign: thumb, index and little finger out.
+  { "hi", "SSSSS" },         // Word sign: open hand, all fingers straight.
 };
 const int SIGN_COUNT = sizeof(SIGNS) / sizeof(SIGNS[0]);
 

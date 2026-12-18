@@ -31,6 +31,9 @@ import {
   clearAllCustomRules,
   getAllActiveRules,
   subscribeToRulesChange,
+  evaluateSensors,
+  STANDARD_ASL_RULES,
+  WORD_SIGN_RULES,
 } from '../utils/aslRules.ts';
 import { generateGloveSketch, zonesFromCalibration } from '../utils/arduinoSketch.ts';
 import {
@@ -48,6 +51,25 @@ interface SensorCalibrationStudioProps {
   onSetSensors?: (sensors: SensorReading) => void;
   onRulesUpdated?: () => void;
 }
+
+// Everyday words to record as custom signs. Hints describe the ASL hand shape; the
+// movement and place part of each sign can't be read by flex sensors.
+const EVERYDAY_WORDS: { word: string; hint: string }[] = [
+  { word: 'hello', hint: 'Flat hand, fingers together, thumb tucked (B shape), as in a salute.' },
+  { word: 'yes', hint: 'Closed fist (S shape), as when the fist nods.' },
+  { word: 'no', hint: 'Index and middle finger out, closing onto the thumb.' },
+  { word: 'thank you', hint: 'Flat hand from the chin (B shape).' },
+  { word: 'please', hint: 'Flat open hand on the chest (B shape with thumb out).' },
+  { word: 'sorry', hint: 'Fist with thumb on the side (A shape), circling on the chest.' },
+  { word: 'help', hint: 'Thumbs-up fist (A shape) resting on the other palm.' },
+  { word: 'more', hint: 'Fingertips touching the thumb (flat O shape).' },
+  { word: 'water', hint: 'Index, middle and ring finger up (W shape) at the chin.' },
+  { word: 'eat', hint: 'Fingertips together on the thumb (flat O shape) at the mouth.' },
+  { word: 'bathroom', hint: 'Thumb tucked between index and middle finger (T shape), shaking.' },
+  { word: 'stop', hint: 'Flat hand, fingers together (B shape), chopping the other palm.' },
+  { word: 'friend', hint: 'Hooked index finger (X shape), linking with the other hand.' },
+  { word: 'ok', hint: 'Thumb and index touching in a circle, other fingers up (F shape).' },
+];
 
 interface FingerCalibration {
   pin: string;
@@ -472,6 +494,36 @@ export const SensorCalibrationStudio: React.FC<SensorCalibrationStudioProps> = (
           </div>
         </div>
 
+        {/* Everyday words: pick one to name the sign you're about to record */}
+        <div className="rounded-2xl bg-slate-950/60 border border-slate-800 p-3">
+          <div className="text-[12px] font-semibold text-slate-200 mb-2">
+            Everyday words to record{' '}
+            <span className="font-normal text-slate-400">
+              — pick one, make its hand shape, then capture. The glove reads finger bends only, not movement.
+            </span>
+          </div>
+          <div className="flex flex-wrap gap-1.5">
+            {EVERYDAY_WORDS.map((w) => (
+              <button
+                key={w.word}
+                onClick={() => {
+                  setGestureToken(w.word.toUpperCase());
+                  setGestureTitle(`Word sign: ${w.word}`);
+                  setGestureDescription(w.hint);
+                }}
+                title={w.hint}
+                className={`px-2.5 py-1 rounded-lg text-xs font-semibold border transition-colors cursor-pointer ${
+                  gestureToken.toLowerCase() === w.word
+                    ? 'bg-signal-600 text-white border-signal-500'
+                    : 'bg-slate-900 text-slate-200 border-slate-700 hover:border-signal-500'
+                }`}
+              >
+                {w.word}
+              </button>
+            ))}
+          </div>
+        </div>
+
         {/* Live Glove Sensor Monitor Ribbon */}
         <div className="grid grid-cols-5 gap-2 sm:gap-3 bg-slate-950/60 p-3 rounded-2xl border border-slate-800">
           {fingerKeys.map((k) => {
@@ -569,6 +621,19 @@ export const SensorCalibrationStudio: React.FC<SensorCalibrationStudioProps> = (
                 />
               </div>
             </div>
+
+            {/* Warn when the recorded hand shape is already a built-in letter or word sign */}
+            {(() => {
+              const clash = evaluateSensors(capturedSnapshot, [...STANDARD_ASL_RULES, ...WORD_SIGN_RULES]).detectedLetter;
+              if (!clash || clash.toLowerCase() === gestureToken.trim().toLowerCase()) return null;
+              return (
+                <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-400/40 text-[12px] text-amber-200">
+                  This hand shape is already <strong>{clash.toUpperCase()}</strong>. If you save it as{' '}
+                  <strong>{gestureToken || 'this sign'}</strong>, the glove will read it instead of {clash.toUpperCase()}.
+                  Try a hand shape that isn't a letter, or delete the sign later to get {clash.toUpperCase()} back.
+                </div>
+              );
+            })()}
 
             {/* Real-time Match Meter against Live Hand */}
             <div className="p-3 bg-slate-900 rounded-xl border border-slate-800 space-y-2">

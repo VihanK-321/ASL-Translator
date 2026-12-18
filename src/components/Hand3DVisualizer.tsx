@@ -345,6 +345,28 @@ function getLetterPose(letter: string): HandPose {
         pinky: { spread: deg(28), mcp: deg(0), pip: deg(0), dip: deg(0) },
       };
 
+    case 'I LOVE YOU':
+      // ILY: thumb, index and little finger extended; middle and ring folded
+      return {
+        wrist: { pitch: deg(0), yaw: deg(0), roll: deg(0) },
+        thumb: { cmcSpread: deg(85), cmcOpposition: deg(0), cmcForward: deg(0), mcp: deg(0), ip: deg(0) },
+        index: { spread: deg(-6), mcp: deg(0), pip: deg(0), dip: deg(0) },
+        middle: { spread: deg(0), mcp: deg(90), pip: deg(95), dip: deg(80) },
+        ring: { spread: deg(0), mcp: deg(90), pip: deg(95), dip: deg(80) },
+        pinky: { spread: deg(28), mcp: deg(0), pip: deg(0), dip: deg(0) },
+      };
+
+    case 'HI':
+      // Open 5 hand: every finger straight and spread, like a wave
+      return {
+        wrist: { pitch: deg(0), yaw: deg(0), roll: deg(0) },
+        thumb: { cmcSpread: deg(70), cmcOpposition: deg(0), cmcForward: deg(0), mcp: deg(0), ip: deg(0) },
+        index: { spread: deg(-12), mcp: deg(0), pip: deg(0), dip: deg(0) },
+        middle: { spread: deg(-3), mcp: deg(0), pip: deg(0), dip: deg(0) },
+        ring: { spread: deg(6), mcp: deg(0), pip: deg(0), dip: deg(0) },
+        pinky: { spread: deg(16), mcp: deg(0), pip: deg(0), dip: deg(0) },
+      };
+
     case 'Z':
       // Z: Index finger extended like a pointer/stylus to trace Z in the air; others in fist.
       return {
