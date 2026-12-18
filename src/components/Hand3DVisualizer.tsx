@@ -497,7 +497,7 @@ export const Hand3DVisualizer: React.FC<Hand3DVisualizerProps> = ({
 
     // 1. Scene & Camera Setup
     const scene = new THREE.Scene();
-    scene.background = null; // transparent canvas
+    scene.background = new THREE.Color(0xffffff); // white stage
 
     const width = container.clientWidth || 400;
     const height = container.clientHeight || 340;
@@ -533,7 +533,7 @@ export const Hand3DVisualizer: React.FC<Hand3DVisualizerProps> = ({
     scene.add(warmFillLight);
 
     // Subtle reflective grid plane beneath the hand
-    const gridHelper = new THREE.GridHelper(6, 12, 0x334155, 0x1e293b);
+    const gridHelper = new THREE.GridHelper(6, 12, 0xcbd5e1, 0xe2e8f0);
     gridHelper.position.y = -1.6;
     scene.add(gridHelper);
 
@@ -1029,7 +1029,7 @@ export const Hand3DVisualizer: React.FC<Hand3DVisualizerProps> = ({
   const getPct = (val: number) => Math.min(100, Math.max(0, Math.round((val / 1023) * 100)));
 
   return (
-    <div className="panel-dark flex flex-col overflow-hidden">
+    <div className="panel flex flex-col overflow-hidden">
       {/* 3D Model Header */}
       <div className="panel-head px-5 pt-4 !pb-4 flex items-center justify-between gap-3">
         <div className="flex items-center gap-3">
@@ -1050,8 +1050,8 @@ export const Hand3DVisualizer: React.FC<Hand3DVisualizerProps> = ({
             onClick={() => setAutoRotate(!autoRotate)}
             className={`p-1.5 rounded-xl text-xs font-medium border transition-colors ${
               autoRotate
-                ? 'bg-signal-600/20 text-signal-300 border-signal-500/50'
-                : 'bg-slate-800/80 text-slate-400 hover:text-slate-200 border-slate-700'
+                ? 'bg-signal-50 text-signal-700 border-signal-300'
+                : 'bg-white text-slate-500 hover:text-slate-900 border-slate-200'
             }`}
             title={autoRotate ? 'Pause 3D rotation' : 'Auto-rotate 3D hand'}
           >
@@ -1059,7 +1059,7 @@ export const Hand3DVisualizer: React.FC<Hand3DVisualizerProps> = ({
           </button>
           <button
             onClick={resetCamera}
-            className="p-1.5 rounded-xl text-xs font-medium bg-slate-800/80 hover:bg-slate-700 text-slate-400 hover:text-white border border-slate-700 transition-colors"
+            className="p-1.5 rounded-xl text-xs font-medium bg-white hover:bg-slate-100 text-slate-500 hover:text-slate-900 border border-slate-200 transition-colors"
             title="Reset 3D camera angle"
           >
             <RotateCcw className="w-3.5 h-3.5" />
@@ -1068,35 +1068,35 @@ export const Hand3DVisualizer: React.FC<Hand3DVisualizerProps> = ({
       </div>
 
       {/* 3D WebGL Canvas Viewport */}
-      <div className="relative w-full h-[320px] bg-radial from-slate-800/60 via-slate-900 to-slate-950 overflow-hidden cursor-grab active:cursor-grabbing">
+      <div className="relative w-full h-[320px] bg-white border-y border-slate-200 overflow-hidden cursor-grab active:cursor-grabbing">
         {/* Three.js Mount Container */}
         <div ref={mountRef} className="w-full h-full" />
 
         {/* Floating Active Letter Holographic Badge */}
         <div className="absolute top-3.5 left-4 pointer-events-none">
           {activeLetterDisplay ? (
-            <div className="bg-slate-950/80 backdrop-blur-md border border-signal-500/40 rounded-2xl p-3 shadow-lg flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-signal-500/20 border border-signal-400/40 flex items-center justify-center font-extrabold text-2xl text-signal-300">
+            <div className="bg-white/90 backdrop-blur-md border border-signal-200 rounded-2xl p-3 shadow-md flex items-center gap-3">
+              <div className="w-10 h-10 rounded-xl bg-signal-50 border border-signal-200 flex items-center justify-center font-extrabold text-2xl text-signal-700">
                 {activeLetterDisplay.toUpperCase()}
               </div>
               <div>
-                <div className="text-[10px] uppercase font-bold text-signal-400 tracking-wider">
+                <div className="text-[10px] uppercase font-bold text-signal-700 tracking-wider">
                   Target ASL Pose
                 </div>
-                <div className="text-xs font-semibold text-slate-200 line-clamp-1 max-w-[180px]">
+                <div className="text-xs font-semibold text-slate-800 line-clamp-1 max-w-[180px]">
                   {activeLetterObj?.description || 'ASL Fingerspelling'}
                 </div>
               </div>
             </div>
           ) : (
-            <div className="bg-slate-950/80 backdrop-blur-md border border-slate-800 rounded-2xl px-3 py-2 text-xs text-slate-400">
+            <div className="bg-white/90 backdrop-blur-md border border-slate-200 rounded-2xl px-3 py-2 text-xs text-slate-600">
               Analog Sensor Mode (No Discrete Match)
             </div>
           )}
         </div>
 
         {/* View Preset Angle Switcher */}
-        <div className="absolute bottom-3 right-3 flex items-center gap-1 bg-slate-950/70 backdrop-blur-md p-1 rounded-xl border border-slate-800 text-[10px]">
+        <div className="absolute bottom-3 right-3 flex items-center gap-1 bg-white/90 backdrop-blur-md p-1 rounded-xl border border-slate-200 text-[10px]">
           {(['perspective', 'front', 'side', 'top'] as const).map((view) => (
             <button
               key={view}
@@ -1104,7 +1104,7 @@ export const Hand3DVisualizer: React.FC<Hand3DVisualizerProps> = ({
               className={`px-2 py-1 rounded-lg capitalize font-medium transition-colors ${
                 cameraView === view
                   ? 'bg-signal-600 text-white shadow-xs'
-                  : 'text-slate-400 hover:text-slate-200'
+                  : 'text-slate-500 hover:text-slate-900'
               }`}
             >
               {view}
@@ -1113,16 +1113,16 @@ export const Hand3DVisualizer: React.FC<Hand3DVisualizerProps> = ({
         </div>
 
         {/* Rotation Hint */}
-        <div className="absolute bottom-3 left-4 text-[10px] text-slate-500 pointer-events-none flex items-center gap-1">
+        <div className="absolute bottom-3 left-4 text-[10px] text-slate-500 pointer-events-none hidden sm:flex items-center gap-1">
           <span>Click &amp; drag 3D glove to inspect finger flexion</span>
         </div>
       </div>
 
       {/* Interactive ASL Letter Selector Ribbon to trigger animated transitions */}
-      <div className="px-4 py-2.5 bg-slate-950/90 border-t border-slate-800/80">
+      <div className="px-4 py-2.5 bg-[#f7f8fa]">
         <div className="flex items-center justify-between gap-2 mb-1.5">
-          <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
-            <Layers className="w-3.5 h-3.5 text-signal-400" />
+          <span className="text-[11px] font-bold uppercase tracking-wider text-slate-600 flex items-center gap-1.5">
+            <Layers className="w-3.5 h-3.5 text-signal-600" />
             Morph to ASL Letter Pose:
           </span>
           <span className="text-[10px] text-slate-500">
@@ -1140,7 +1140,7 @@ export const Hand3DVisualizer: React.FC<Hand3DVisualizerProps> = ({
                 className={`min-w-[28px] h-7 px-1 rounded-lg text-xs font-bold transition-all shrink-0 cursor-pointer ${
                   isCurrent
                     ? 'bg-signal-500 text-white ring-2 ring-signal-400 shadow-md scale-105'
-                    : 'bg-slate-800/80 text-slate-300 hover:bg-slate-700 hover:text-white border border-slate-700/60'
+                    : 'bg-white text-slate-700 hover:bg-slate-100 hover:text-slate-900 border border-slate-200'
                 }`}
               >
                 {char}
@@ -1151,22 +1151,22 @@ export const Hand3DVisualizer: React.FC<Hand3DVisualizerProps> = ({
       </div>
 
       {/* Hardware Telemetry Bar (A0–A4 flex pins) */}
-      {showReadings && <div className="grid grid-cols-5 gap-2 p-3 bg-slate-950 border-t border-slate-800/80 text-center">
+      {showReadings && <div className="grid grid-cols-5 gap-2 p-3 bg-[#f7f8fa] border-t border-slate-200 text-center">
         {[
-          { id: 'thumb', name: 'Thumb', pin: 'A0', var: 'a', val: sensors.a, color: '#38bdf8' },
-          { id: 'index', name: 'Index', pin: 'A1', var: 'c', val: sensors.c, color: '#2dd4bf' },
-          { id: 'middle', name: 'Middle', pin: 'A2', var: 'd', val: sensors.d, color: '#4ade80' },
-          { id: 'ring', name: 'Ring', pin: 'A3', var: 'b', val: sensors.b, color: '#fbbf24' },
-          { id: 'pinky', name: 'Pinky', pin: 'A4', var: 'e', val: sensors.e, color: '#c084fc' },
+          { id: 'thumb', name: 'Thumb', pin: 'A0', var: 'a', val: sensors.a, color: '#0284c7' },
+          { id: 'index', name: 'Index', pin: 'A1', var: 'c', val: sensors.c, color: '#0d9488' },
+          { id: 'middle', name: 'Middle', pin: 'A2', var: 'd', val: sensors.d, color: '#16a34a' },
+          { id: 'ring', name: 'Ring', pin: 'A3', var: 'b', val: sensors.b, color: '#d97706' },
+          { id: 'pinky', name: 'Pinky', pin: 'A4', var: 'e', val: sensors.e, color: '#9333ea' },
         ].map((f) => {
           const zone = zoneName(f.val);
           const isHigh = zone !== 'Straight';
           return (
-            <div key={f.id} className="bg-slate-900/80 rounded-xl p-1.5 border border-slate-800">
-              <div className="text-[10px] font-bold text-slate-300 truncate">
+            <div key={f.id} className="bg-white rounded-xl p-1.5 border border-slate-200">
+              <div className="text-[10px] font-bold text-slate-700 truncate">
                 {f.name} <span className="text-slate-500">({f.pin})</span>
               </div>
-              <div className="my-1 h-1 w-full bg-slate-800 rounded-full overflow-hidden">
+              <div className="my-1 h-1 w-full bg-slate-200 rounded-full overflow-hidden">
                 <div
                   className="bar-glide h-full rounded-full"
                   style={{
@@ -1175,8 +1175,8 @@ export const Hand3DVisualizer: React.FC<Hand3DVisualizerProps> = ({
                   }}
                 />
               </div>
-              <div className="font-mono text-[11px] font-semibold text-white"><AnimatedNumber value={f.val} /></div>
-              <div className={`text-[9px] ${isHigh ? 'text-emerald-400' : 'text-slate-500'}`}>
+              <div className="font-mono text-[11px] font-semibold text-slate-900"><AnimatedNumber value={f.val} /></div>
+              <div className={`text-[9px] ${isHigh ? 'text-emerald-700' : 'text-slate-500'}`}>
                 {zone}
               </div>
             </div>
