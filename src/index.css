@@ -94,7 +94,69 @@ body {
   }
 }
 
+/* ---------- Sign-in screen ---------- */
+.login-field {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  padding: 0 14px;
+  background: #fff;
+  border: 1px solid #d9dde3;
+  border-radius: 16px;
+  color: #5b6372;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+.login-field:focus-within {
+  border-color: #ff5b2e;
+  box-shadow: 0 0 0 3px rgba(255, 91, 46, 0.18);
+}
+.login-field input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  font-size: 16px;
+  color: #0d1321;
+}
+.login-field input::placeholder {
+  color: #8a93a3;
+}
+
+/* Looping demo: spells H then I (H = thumb bent, index+middle straight; I = little straight) */
+.demo-ring {
+  animation-duration: 3s;
+  animation-iteration-count: infinite;
+  animation-name: demo-hold;
+}
+@keyframes demo-hold {
+  0% { stroke-dashoffset: 100; }
+  40%, 100% { stroke-dashoffset: 0; }
+}
+.demo-letter::after { content: "H"; animation: demo-letter 6s steps(1) infinite; }
+@keyframes demo-letter { 0% { content: "H"; } 50% { content: "I"; } }
+.demo-caption::after { content: ""; animation: demo-caption 6s steps(1) infinite; }
+@keyframes demo-caption { 0% { content: ""; } 20% { content: "h"; } 70% { content: "hi"; } }
+.demo-bar { height: 92%; background: #ff5b2e; transition: height 0.4s, background-color 0.4s; }
+.demo-bar-1, .demo-bar-2 { animation: demo-straight-then-bent 6s infinite; }
+.demo-bar-4 { animation: demo-bent-then-straight 6s infinite; }
+@keyframes demo-straight-then-bent {
+  0%, 45% { height: 22%; background: #3ddc97; }
+  55%, 95% { height: 92%; background: #ff5b2e; }
+  100% { height: 22%; background: #3ddc97; }
+}
+@keyframes demo-bent-then-straight {
+  0%, 45% { height: 92%; background: #ff5b2e; }
+  55%, 95% { height: 22%; background: #3ddc97; }
+  100% { height: 92%; background: #ff5b2e; }
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .demo-ring, .demo-letter::after, .demo-caption::after, .demo-bar-1, .demo-bar-2, .demo-bar-4 {
+    animation: none;
+  }
+  .demo-caption::after { content: "hi"; }
   .hold-ring {
     animation: none;
     stroke-dashoffset: 0;

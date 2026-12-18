@@ -17,6 +17,14 @@ with internet, run `npm install --ignore-scripts` in this folder; the launcher t
 in the Intercom tab (Chrome sends speech to Google). Everything else, including the glove, translation,
 the 3D hand, the trainer, calibration and text-to-speech, works offline.
 
+## Using the glove on a phone
+
+- **Android:** plug the glove in with a USB OTG adapter (USB-C or micro-USB to USB-A), open the site in
+  **Chrome**, tap **Connect Arduino Glove via USB** and pick the board. This uses WebUSB, which works with
+  boards that have native USB serial (shown on Windows as "USB Serial Device"). Boards with a CH340 or FTDI
+  USB chip don't work this way.
+- **iPhone / iPad:** not possible in a browser; Safari has no USB access for websites.
+
 ## Glove sketch (standard ASL)
 
 Upload **arduino/asl_glove_standard/asl_glove_standard.ino** to the glove (or copy it from the app's

@@ -18,6 +18,29 @@ import {
   ChevronUp,
 } from 'lucide-react';
 
+import { serial as usbSerialPolyfill } from 'web-serial-polyfill';
+
+/**
+ * Which serial API to use. Desktop Chrome/Edge have Web Serial built in. Android Chrome has
+ * no USB Web Serial, but it has WebUSB, so there we use Google's web-serial-polyfill, which
+ * talks to USB CDC serial boards (like the glove's "USB Serial Device") through WebUSB and
+ * offers the same requestPort/open/readable API. iPhone and iPad browsers have neither.
+ */
+function getSerialApi(): { api: any; viaUsb: boolean } | null {
+  if (typeof navigator === 'undefined') return null;
+  const nav = navigator as any;
+  const isAndroid = /Android/i.test(navigator.userAgent);
+  if (nav.serial && !isAndroid) return { api: nav.serial, viaUsb: false };
+  if (nav.usb) return { api: usbSerialPolyfill, viaUsb: true };
+  if (nav.serial) return { api: nav.serial, viaUsb: false };
+  return null;
+}
+
+const isAppleMobile = () =>
+  typeof navigator !== 'undefined' &&
+  (/iPhone|iPad|iPod/i.test(navigator.userAgent) ||
+    (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1));
+
 interface WebSerialConnectorProps {
   onLetterReceived: (letter: string, source: 'serial' | 'simulator') => void;
   onSensorsReceived?: (sensors: SensorReading) => void;
@@ -31,7 +54,7 @@ export const WebSerialConnector: React.FC<WebSerialConnectorProps> = ({
   const [status, setStatus] = useState<SerialStatus>({
     connected: false,
     baudRate: 9600,
-    isSupported: typeof navigator !== 'undefined' && 'serial' in navigator,
+    isSupported: getSerialApi() !== null,
   });
 
   const [permissionsPolicyBlocked, setPermissionsPolicyBlocked] = useState(false);
@@ -147,10 +170,13 @@ export const WebSerialConnector: React.FC<WebSerialConnectorProps> = ({
   };
 
   const connectSerial = async () => {
-    if (!('serial' in navigator)) {
+    const serialApi = getSerialApi();
+    if (!serialApi) {
       setStatus((s) => ({
         ...s,
-        error: 'Web Serial API is not supported in this browser. Please use Chrome/Edge on Desktop, or use the Local Bridge / Simulator.',
+        error: isAppleMobile()
+          ? "iPhone and iPad browsers can't open USB devices, so the glove can't plug in here. Use Chrome on an Android phone (with a USB OTG adapter) or Chrome/Edge on a computer."
+          : 'This browser has no USB serial access. Use Chrome or Edge on a computer, or Chrome on Android with a USB OTG adapter.',
       }));
       return;
     }
@@ -162,7 +188,8 @@ export const WebSerialConnector: React.FC<WebSerialConnectorProps> = ({
       if (portRef.current) await disconnectSerial('Closed previous port.');
 
       // Request serial port from user
-      port = await (navigator as any).serial.requestPort();
+      port = await serialApi.api.requestPort();
+      if (serialApi.viaUsb) addLog('Using USB (WebUSB) connection for this phone or tablet.');
       try {
         await port.open({ baudRate: status.baudRate }); // matching Serial.begin(9600)
       } catch (err: any) {
@@ -187,6 +214,11 @@ export const WebSerialConnector: React.FC<WebSerialConnectorProps> = ({
     } catch (err: any) {
       if (err.name === 'NotFoundError') {
         // User dismissed the browser port-picker prompt without picking
+        if (serialApi.viaUsb) {
+          addLog(
+            'No device picked. If the glove is not in the list, check the OTG adapter, and note that only boards with native USB serial (not CH340/FTDI clone chips) work on phones.'
+          );
+        }
         return;
       }
       if (port && portRef.current !== port) await port.close().catch(() => {});
