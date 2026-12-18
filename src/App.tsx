@@ -278,6 +278,22 @@ function ASLTranslatorApp() {
     setLastEmittedLetter(null);
   };
 
+  // Word suggestion picked: swap the partly spelled word for the full word, then a space.
+  const handleCompleteWord = (replaceCount: number, word: string) => {
+    const snap = { ...sensors };
+    setTokens((prev) => {
+      const kept = prev.slice(0, prev.length - replaceCount);
+      const added = [...word, ' '].map((ch, i) => ({
+        id: `${Date.now()}-${i}-${Math.random()}`,
+        letter: ch,
+        timestamp: new Date(),
+        source: 'simulator' as const,
+        sensorSnapshot: snap,
+      }));
+      return [...kept, ...added];
+    });
+  };
+
   const handleManualAddLetter = (char: string) => {
     handleLetterReceived(char, 'simulator');
   };
@@ -511,6 +527,7 @@ function ASLTranslatorApp() {
                     onBackspace={handleBackspace}
                     onClear={handleClear}
                     onAddLetter={handleManualAddLetter}
+                    onCompleteWord={handleCompleteWord}
                   />
                 </div>
               </div>
