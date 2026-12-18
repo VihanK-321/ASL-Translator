@@ -220,6 +220,10 @@ export const AccessibilityPanel: React.FC<Props> = ({ open, onClose, volume, onV
               <kbd className="kbd">1</kbd>–<kbd className="kbd">5</kbd> Switch between Translate, Talk, Learn, Tune and Guide
             </li>
             <li>
+              On Translate: <kbd className="kbd">Space</kbd> adds a space, <kbd className="kbd">Backspace</kbd> removes
+              a letter, <kbd className="kbd">Enter</kbd> speaks the sentence
+            </li>
+            <li>
               <kbd className="kbd">Tab</kbd> at the top of the page shows <strong>Skip to content</strong>
             </li>
             <li>

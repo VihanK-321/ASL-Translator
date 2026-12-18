@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { TranslationToken, SensorReading } from '../types.ts';
 import { ASL_RULES } from '../utils/aslRules.ts';
 import { ASLHandShapeGraphic } from './ASLHandShapeGraphic.tsx';
@@ -83,6 +83,33 @@ export const TranslationPanel: React.FC<TranslationPanelProps> = ({
     utterance.volume = soundFx.volume; // follows the app volume slider
     window.speechSynthesis.speak(utterance);
   };
+
+  // Keyboard shortcuts while on Translate: Space adds a space, Backspace removes the last
+  // letter, Enter speaks the sentence. Ignored while typing in a field, on a focused
+  // button or link (so Space/Enter still press it), or while a dialog is open.
+  const shortcutRef = useRef({ onAddSpace, onBackspace, speak: () => speakText(assembledText) });
+  shortcutRef.current = { onAddSpace, onBackspace, speak: () => speakText(assembledText) };
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
+      const t = e.target as HTMLElement | null;
+      if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT|BUTTON|A|SUMMARY)$/.test(t.tagName))) return;
+      if (document.querySelector('[role="dialog"][aria-modal="true"]')) return;
+      const k = shortcutRef.current;
+      if (e.key === ' ') {
+        e.preventDefault();
+        k.onAddSpace();
+      } else if (e.key === 'Backspace') {
+        e.preventDefault();
+        k.onBackspace();
+      } else if (e.key === 'Enter') {
+        e.preventDefault();
+        k.speak();
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
 
   // Trigger speak when spaces are added or words completed if autoSpeak is on
   useEffect(() => {
@@ -326,7 +353,7 @@ export const TranslationPanel: React.FC<TranslationPanelProps> = ({
             <button
               onClick={onAddSpace}
               className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-medium bg-slate-100 hover:bg-slate-200 text-slate-700 transition-colors"
-              title="Add space between words"
+              title="Add space between words (Space key)" aria-keyshortcuts="Space"
             >
               <Space className="w-3.5 h-3.5" />
               Space
@@ -335,7 +362,7 @@ export const TranslationPanel: React.FC<TranslationPanelProps> = ({
               onClick={onBackspace}
               disabled={tokenHistory.length === 0}
               className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-medium bg-slate-100 hover:bg-slate-200 text-slate-700 disabled:opacity-40 transition-colors"
-              title="Remove last letter"
+              title="Remove last letter (Backspace key)" aria-keyshortcuts="Backspace"
             >
               <Delete className="w-3.5 h-3.5" />
               Backspace
