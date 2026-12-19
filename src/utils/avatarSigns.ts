@@ -370,6 +370,20 @@ export const AVATAR_SIGNS: Record<string, AvatarSign> = {
 };
 
 /**
+ * Letters that don't face the viewer fingers-up: her arm turns the hand to point the real way.
+ * G and H point across her body, P and Q point down, C and O are shown from the side so the
+ * curve reads. Positions are the palm centre, as for signs.
+ */
+export const LETTER_AIMS: Record<string, { pos: V3; fingers: V3; palm: V3 }> = {
+  G: { pos: [2.0, 0.95, 1.0], fingers: [-1, 0, 0.15], palm: [0.1, 0, -1] },
+  H: { pos: [2.0, 0.95, 1.0], fingers: [-1, 0, 0.15], palm: [0.1, 0, -1] },
+  P: { pos: [2.25, 0.55, 1.05], fingers: [-0.1, -0.75, 0.65], palm: [-0.9, -0.2, -0.3] },
+  Q: { pos: [2.25, 0.5, 1.0], fingers: [-0.15, -1, 0.2], palm: [-0.3, 0.1, -1] },
+  C: { pos: [2.35, 1.2, 0.85], fingers: [0, 1, 0], palm: [-0.7, 0, 0.7] },
+  O: { pos: [2.35, 1.2, 0.85], fingers: [0, 1, 0], palm: [-0.85, 0, 0.5] },
+};
+
+/**
  * Joins signs one after another into a single flowing sign, the hands moving straight from
  * the end of one to the start of the next (for phrases like SEE YOU LATER).
  */

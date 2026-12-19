@@ -12,6 +12,7 @@ import {
   SIGN_EASE_OUT,
   V3 as SignV3,
   FaceExpression,
+  LETTER_AIMS,
   onAvatarMood,
   onAvatarSign,
   playAvatarSign,
@@ -240,10 +241,10 @@ function getLetterPose(letter: string): HandPose {
       return {
         wrist: { pitch: deg(5), yaw: deg(-25), roll: deg(15) },
         thumb: { cmcSpread: deg(25), cmcOpposition: deg(55), cmcForward: deg(45), mcp: deg(45), ip: deg(35) },
-        index: { spread: deg(-2), mcp: deg(62), pip: deg(72), dip: deg(45) },
-        middle: { spread: deg(0), mcp: deg(64), pip: deg(74), dip: deg(48) },
-        ring: { spread: deg(2), mcp: deg(66), pip: deg(76), dip: deg(50) },
-        pinky: { spread: deg(4), mcp: deg(68), pip: deg(78), dip: deg(52) },
+        index: { spread: deg(-2), mcp: deg(40), pip: deg(70), dip: deg(45) },
+        middle: { spread: deg(0), mcp: deg(42), pip: deg(72), dip: deg(46) },
+        ring: { spread: deg(2), mcp: deg(44), pip: deg(74), dip: deg(48) },
+        pinky: { spread: deg(4), mcp: deg(46), pip: deg(76), dip: deg(50) },
       };
 
     case 'P':
@@ -556,6 +557,12 @@ export const Hand3DVisualizer: React.FC<Hand3DVisualizerProps> = ({
   const [cameraView, setCameraView] = useState<'perspective' | 'front' | 'side' | 'top'>('perspective');
   // The whole sign she is making right now ("THANK YOU"), if any
   const [signingLabel, setSigningLabel] = useState<string | null>(null);
+
+  // The letter shown now, for the 3D scene (some letters turn her whole hand)
+  const shownLetterRef = useRef<string | null>(null);
+  useEffect(() => {
+    shownLetterRef.current = activeLetterDisplay ? activeLetterDisplay.toUpperCase() : null;
+  }, [activeLetterDisplay]);
 
   // J and Z are letters that move: she traces them in the air
   useEffect(() => {
@@ -1221,6 +1228,7 @@ export const Hand3DVisualizer: React.FC<Hand3DVisualizerProps> = ({
       Y: THREE.Vector3;
       Z: THREE.Vector3;
       thumbDir: THREE.Vector3;
+      splay: Record<string, number>; // how far each finger fans toward the little finger at rest
       s: number;
       q: THREE.Quaternion;
       qInv: THREE.Quaternion;
@@ -1231,6 +1239,7 @@ export const Hand3DVisualizer: React.FC<Hand3DVisualizerProps> = ({
       Y: new THREE.Vector3(),
       Z: new THREE.Vector3(),
       thumbDir: new THREE.Vector3(),
+      splay: {},
       s,
       q: new THREE.Quaternion(),
       qInv: new THREE.Quaternion(),
@@ -1255,6 +1264,14 @@ export const Hand3DVisualizer: React.FC<Hand3DVisualizerProps> = ({
       fr.q.setFromRotationMatrix(new THREE.Matrix4().makeBasis(fr.X, fr.Y, fr.Z));
       fr.qInv.copy(fr.q).invert();
       fr.thumbDir.copy(t2.position).applyQuaternion(mRest[`${side}HandThumb1`]).normalize();
+      // Her model's fingers fan out at rest; measure it so "spread 0" means fingers side by side
+      for (const n of FINGER_NAMES) {
+        const b2 = mBones[side + 'Hand' + n + '2'];
+        const r1 = mRest[side + 'Hand' + n + '1'];
+        if (!b2 || !r1) continue;
+        const d = b2.position.clone().applyQuaternion(r1).normalize();
+        fr.splay[n] = Math.atan2(d.dot(fr.X), d.dot(fr.Y));
+      }
       fr.ready = true;
     };
     const inFrame = (fr: HandFrame, v: THREE.Vector3) =>
@@ -1305,8 +1322,11 @@ export const Hand3DVisualizer: React.FC<Hand3DVisualizerProps> = ({
         if (!b1 || !r1) continue;
         // Knuckle: spread first, then curl (the original's X-then-Z Euler order).
         // Letter data: + spread is toward the little finger.
-        const qSpread = new THREE.Quaternion().setFromAxisAngle(fr.Z, -s * f.spread);
-        const qCurl = new THREE.Quaternion().setFromAxisAngle(fr.X, -s * f.mcp);
+        // R crosses the middle finger over the index, on the palm side
+        const cross = f.cross ?? 0;
+        const spread = f.spread - 2 * cross - ((fr.splay[n] ?? 0) - (fr.splay.Middle ?? 0));
+        const qSpread = new THREE.Quaternion().setFromAxisAngle(fr.Z, -s * spread);
+        const qCurl = new THREE.Quaternion().setFromAxisAngle(fr.X, -s * (f.mcp + Math.max(0, cross) * 0.9));
         b1.quaternion.copy(qCurl.multiply(qSpread)).multiply(r1);
         const chain = b1.quaternion.clone();
         turnBone(`${side}Hand${n}2`, fr.X, -s * f.pip, chain);
@@ -1565,6 +1585,31 @@ export const Hand3DVisualizer: React.FC<Hand3DVisualizerProps> = ({
       'LeftHandThumb2',
       'LeftHandThumb3',
     ];
+    // Letters that point sideways or down (G, H, P, Q) or show side-on (C, O): her arm turns the hand
+    const aimState = { w: 0, last: null as (typeof LETTER_AIMS)[string] | null, t: 0 };
+    const applyLetterAim = (aim: (typeof LETTER_AIMS)[string] | undefined, now: number) => {
+      const dt = aimState.t ? Math.min(0.2, now - aimState.t) : 0;
+      aimState.t = now;
+      if (aim) aimState.last = aim;
+      aimState.w += ((aim ? 1 : 0) - aimState.w) * (1 - Math.exp(-dt * 9));
+      const a = aimState.last;
+      if (!a || aimState.w < 0.002) return;
+      if (!body.ready) measureBody();
+      if (!body.ready || !frames.Right.ready) return;
+      avatarRoot.updateMatrixWorld(true);
+      const fingers = bodyDir(a.fingers);
+      const pos = bodyPos(a.pos).addScaledVector(fingers, -0.45 * body.unit);
+      const q = handQuatFor('Right', fingers, bodyDir(a.palm));
+      const saved = ARM_BONES.map((n) => mBones['Right' + n]?.quaternion.clone());
+      solveArm('Right', pos, q, bodyDir([0.7, -1, -0.35]));
+      const w = smooth(aimState.w);
+      ARM_BONES.forEach((n, i) => {
+        const b = mBones['Right' + n];
+        const s0 = saved[i];
+        if (b && s0) b.quaternion.copy(s0.slerp(b.quaternion, w));
+      });
+    };
+
     // Blend the sign's arm poses over the letter pose already set this frame
     const applySign = (sf: SignFrame) => {
       avatarRoot.updateMatrixWorld(true);
@@ -1805,6 +1850,7 @@ export const Hand3DVisualizer: React.FC<Hand3DVisualizerProps> = ({
       avatarRoot.rotation.y = handRotationRef.current.y;
       if (modelReady) {
         poseMichelle(pose);
+        applyLetterAim(signFrame ? undefined : LETTER_AIMS[shownLetterRef.current ?? ''], tNow);
         if (signFrame) applySign(signFrame);
         updateFace(faceTarget(signFrame), tNow);
         if (mBones.Head) {
