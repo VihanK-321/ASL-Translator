@@ -2,6 +2,7 @@ import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { AuthProvider, useAuth } from './context/AuthContext.tsx';
 import { LoginScreen } from './components/LoginScreen.tsx';
 import { Hand3DVisualizer } from './components/Hand3DVisualizer.tsx';
+import { playPhrase } from './utils/avatarSigns.ts';
 import { SensorControlPanel } from './components/SensorControlPanel.tsx';
 import { WebSerialConnector } from './components/WebSerialConnector.tsx';
 import { TranslationPanel } from './components/TranslationPanel.tsx';
@@ -297,6 +298,8 @@ function ASLTranslatorApp() {
   // full word or phrase, then a space. Tokens can hold whole words (word signs), so trim
   // whole tokens and put back any part of the last one that should stay.
   const handleCompleteWord = (replaceChars: number, text: string) => {
+    // A picked phrase with a whole sign ("thank you") is signed back on the avatar
+    playPhrase(text);
     const snap = { ...sensors };
     setTokens((prev) => {
       const full = prev.map((t) => t.letter).join('');

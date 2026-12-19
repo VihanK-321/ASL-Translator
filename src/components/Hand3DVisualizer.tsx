@@ -6,6 +6,15 @@ import { SensorReading } from '../types.ts';
 import { AnimatedNumber } from './AnimatedNumber.tsx';
 import { ASL_RULES, zoneName } from '../utils/aslRules.ts';
 import {
+  AVATAR_SIGNS,
+  AvatarSign,
+  SIGN_EASE_IN,
+  SIGN_EASE_OUT,
+  V3 as SignV3,
+  onAvatarSign,
+  playAvatarSign,
+} from '../utils/avatarSigns.ts';
+import {
   RotateCcw,
   Maximize2,
   Compass,
@@ -369,6 +378,49 @@ function getLetterPose(letter: string): HandPose {
         pinky: { spread: deg(16), mcp: deg(0), pip: deg(0), dip: deg(0) },
       };
 
+    // Hand shapes used inside whole signs (see utils/avatarSigns.ts)
+    case 'FLAT':
+    case 'BENT': {
+      const bent = l === 'BENT';
+      const f = (spread: number) => ({ spread: deg(spread), mcp: deg(bent ? 80 : 0), pip: deg(bent ? 5 : 0), dip: 0 });
+      return {
+        wrist: { pitch: 0, yaw: 0, roll: 0 },
+        thumb: { cmcSpread: deg(12), cmcOpposition: deg(10), cmcForward: deg(8), mcp: deg(8), ip: deg(5) },
+        index: f(-1),
+        middle: f(0),
+        ring: f(1),
+        pinky: f(2),
+      };
+    }
+    case 'POINT':
+      return {
+        wrist: { pitch: 0, yaw: 0, roll: 0 },
+        thumb: { cmcSpread: deg(-18), cmcOpposition: deg(60), cmcForward: deg(22), mcp: deg(55), ip: deg(35) },
+        index: { spread: 0, mcp: 0, pip: 0, dip: 0 },
+        middle: { spread: 0, mcp: deg(90), pip: deg(100), dip: deg(80) },
+        ring: { spread: 0, mcp: deg(90), pip: deg(100), dip: deg(80) },
+        pinky: { spread: 0, mcp: deg(90), pip: deg(100), dip: deg(80) },
+      };
+    case 'OPEN':
+      return getLetterPose('HI');
+    case 'ILY':
+      return getLetterPose('I LOVE YOU');
+    case 'NO_OPEN':
+    case 'NO_CLOSED': {
+      const shut = l === 'NO_CLOSED';
+      const f = { spread: 0, mcp: deg(shut ? 55 : 0), pip: deg(shut ? 25 : 0), dip: deg(shut ? 10 : 0) };
+      return {
+        wrist: { pitch: 0, yaw: 0, roll: 0 },
+        thumb: shut
+          ? { cmcSpread: deg(5), cmcOpposition: deg(55), cmcForward: deg(35), mcp: deg(15), ip: deg(10) }
+          : { cmcSpread: deg(55), cmcOpposition: deg(10), cmcForward: deg(10), mcp: 0, ip: 0 },
+        index: { ...f },
+        middle: { ...f },
+        ring: { spread: 0, mcp: deg(90), pip: deg(100), dip: deg(80) },
+        pinky: { spread: 0, mcp: deg(90), pip: deg(100), dip: deg(80) },
+      };
+    }
+
     case 'Z':
       // Z: Index finger extended like a pointer/stylus to trace Z in the air; others in fist.
       return {
@@ -500,6 +552,14 @@ export const Hand3DVisualizer: React.FC<Hand3DVisualizerProps> = ({
     targetLetter || detectedLetter || 'A'
   );
   const [cameraView, setCameraView] = useState<'perspective' | 'front' | 'side' | 'top'>('perspective');
+  // The whole sign she is making right now ("THANK YOU"), if any
+  const [signingLabel, setSigningLabel] = useState<string | null>(null);
+
+  // J and Z are letters that move: she traces them in the air
+  useEffect(() => {
+    if (activeLetterDisplay === 'J') playAvatarSign(AVATAR_SIGNS['letter-j']);
+    if (activeLetterDisplay === 'Z') playAvatarSign(AVATAR_SIGNS['letter-z']);
+  }, [activeLetterDisplay]);
 
   // Interactive mouse drag orbit controls refs
   const isDraggingRef = useRef(false);
@@ -978,32 +1038,59 @@ export const Hand3DVisualizer: React.FC<Hand3DVisualizerProps> = ({
       b.quaternion.copy(r).multiply(tmpQ.setFromEuler(tmpE));
     };
 
-    // Her hand's own frame, measured once from the skeleton (in the RightHand bone's space).
-    // It matches the original hand rig's frame: X toward the little-finger side, Y along the
-    // fingers, Z out of the back of the hand. Letter joint angles then carry over exactly.
-    const X_h = new THREE.Vector3();
-    const Y_h = new THREE.Vector3();
-    const Z_h = new THREE.Vector3();
-    const qMh = new THREE.Quaternion();
-    const qMhInv = new THREE.Quaternion();
-    const thumbDir = new THREE.Vector3();
-    let handFrameReady = false;
-    const measureHand = () => {
-      const m1 = mBones.RightHandMiddle1, i1 = mBones.RightHandIndex1, p1 = mBones.RightHandPinky1;
-      const t2 = mBones.RightHandThumb2;
+    // Each hand's own frame, measured once from the skeleton (in its Hand bone's space).
+    // X: toward the little-finger side, Y: along the fingers, Z: out of the back of the hand.
+    // The right hand matches the original hand rig, so letter joint angles carry over exactly.
+    // The left hand is its mirror image: s = -1 flips the direction of every bend.
+    type Side = 'Right' | 'Left';
+    interface HandFrame {
+      X: THREE.Vector3;
+      Y: THREE.Vector3;
+      Z: THREE.Vector3;
+      thumbDir: THREE.Vector3;
+      s: number;
+      q: THREE.Quaternion;
+      qInv: THREE.Quaternion;
+      ready: boolean;
+    }
+    const newFrame = (s: number): HandFrame => ({
+      X: new THREE.Vector3(),
+      Y: new THREE.Vector3(),
+      Z: new THREE.Vector3(),
+      thumbDir: new THREE.Vector3(),
+      s,
+      q: new THREE.Quaternion(),
+      qInv: new THREE.Quaternion(),
+      ready: false,
+    });
+    const frames: Record<Side, HandFrame> = { Right: newFrame(1), Left: newFrame(-1) };
+    const measureHand = (side: Side) => {
+      const fr = frames[side];
+      const m1 = mBones[`${side}HandMiddle1`];
+      const i1 = mBones[`${side}HandIndex1`];
+      const p1 = mBones[`${side}HandPinky1`];
+      const t2 = mBones[`${side}HandThumb2`];
       if (!m1 || !i1 || !p1 || !t2) return;
-      Y_h.copy(m1.position).normalize();
+      fr.Y.copy(m1.position).normalize();
       const across = i1.position.clone().sub(p1.position).normalize(); // toward the thumb side
-      const palm = new THREE.Vector3().crossVectors(across, Y_h).normalize(); // right hand: palm side
-      Z_h.copy(palm).negate();
-      X_h.crossVectors(Y_h, Z_h).normalize();
-      qMh.setFromRotationMatrix(new THREE.Matrix4().makeBasis(X_h, Y_h, Z_h));
-      qMhInv.copy(qMh).invert();
-      thumbDir.copy(t2.position).applyQuaternion(mRest.RightHandThumb1).normalize();
-      handFrameReady = true;
+      const palm =
+        side === 'Right'
+          ? new THREE.Vector3().crossVectors(across, fr.Y)
+          : new THREE.Vector3().crossVectors(fr.Y, across);
+      fr.Z.copy(palm.normalize()).negate();
+      fr.X.crossVectors(fr.Y, fr.Z).multiplyScalar(fr.s).normalize();
+      fr.q.setFromRotationMatrix(new THREE.Matrix4().makeBasis(fr.X, fr.Y, fr.Z));
+      fr.qInv.copy(fr.q).invert();
+      fr.thumbDir.copy(t2.position).applyQuaternion(mRest[`${side}HandThumb1`]).normalize();
+      fr.ready = true;
     };
+    const inFrame = (fr: HandFrame, v: THREE.Vector3) =>
+      new THREE.Vector3()
+        .addScaledVector(fr.X, v.x)
+        .addScaledVector(fr.Y, v.y)
+        .addScaledVector(fr.Z, v.z);
 
-    // Where her hand should face, in the avatar's own space: fingers up, palm toward the viewer
+    // Where her hand should face for letters, in the avatar's own space: fingers up, palm toward the viewer
     const qTargetBase = new THREE.Quaternion().setFromRotationMatrix(
       new THREE.Matrix4().makeBasis(new THREE.Vector3(-1, 0, 0), new THREE.Vector3(0, 1, 0), new THREE.Vector3(0, 0, -1))
     );
@@ -1026,6 +1113,49 @@ export const Hand3DVisualizer: React.FC<Hand3DVisualizerProps> = ({
       chain.multiply(b.quaternion);
     };
 
+    // Fingers and thumb of one hand: the same joint angles as the original rig
+    const FINGER_NAMES = ['Index', 'Middle', 'Ring', 'Pinky'] as const;
+    const poseFingers = (side: Side, pose: HandPose) => {
+      const fr = frames[side];
+      if (!fr.ready) return;
+      const s = fr.s;
+      const fingers: Record<(typeof FINGER_NAMES)[number], FingerPose> = {
+        Index: pose.index,
+        Middle: pose.middle,
+        Ring: pose.ring,
+        Pinky: pose.pinky,
+      };
+      for (const n of FINGER_NAMES) {
+        const f = fingers[n];
+        const b1 = mBones[`${side}Hand${n}1`];
+        const r1 = mRest[`${side}Hand${n}1`];
+        if (!b1 || !r1) continue;
+        // Knuckle: spread first, then curl (the original's X-then-Z Euler order).
+        // Letter data: + spread is toward the little finger.
+        const qSpread = new THREE.Quaternion().setFromAxisAngle(fr.Z, -s * f.spread);
+        const qCurl = new THREE.Quaternion().setFromAxisAngle(fr.X, -s * f.mcp);
+        b1.quaternion.copy(qCurl.multiply(qSpread)).multiply(r1);
+        const chain = b1.quaternion.clone();
+        turnBone(`${side}Hand${n}2`, fr.X, -s * f.pip, chain);
+        turnBone(`${side}Hand${n}3`, fr.X, -s * f.dip, chain);
+      }
+      // Thumb: point it where the original thumb points, then bend its two joints
+      const t = pose.thumb;
+      const t1 = mBones[`${side}HandThumb1`];
+      const tr1 = mRest[`${side}HandThumb1`];
+      if (t1 && tr1) {
+        const rCmc = new THREE.Quaternion().setFromEuler(
+          new THREE.Euler(t.cmcForward || 0, -t.cmcOpposition, t.cmcSpread, 'YXZ')
+        );
+        const dir = inFrame(fr, new THREE.Vector3(0, 1, 0).applyQuaternion(rCmc)).normalize();
+        const curlAxis = inFrame(fr, new THREE.Vector3(1, 0, 0).applyQuaternion(rCmc)).normalize();
+        t1.quaternion.copy(new THREE.Quaternion().setFromUnitVectors(fr.thumbDir, dir)).multiply(tr1);
+        const chain = t1.quaternion.clone();
+        turnBone(`${side}HandThumb2`, curlAxis, -s * t.mcp, chain);
+        turnBone(`${side}HandThumb3`, curlAxis, -s * t.ip, chain);
+      }
+    };
+
     const poseMichelle = (pose: HandPose) => {
       const D = Math.PI / 180;
       const c = AVATAR_CFG;
@@ -1033,10 +1163,11 @@ export const Hand3DVisualizer: React.FC<Hand3DVisualizerProps> = ({
       setBone('RightForeArm', c.fore[0] * D, c.fore[1] * D, c.fore[2] * D);
       setBone('LeftArm', c.lArm[0] * D, c.lArm[1] * D, c.lArm[2] * D);
       setBone('LeftForeArm', c.lFore[0] * D, c.lFore[1] * D, c.lFore[2] * D);
-      if (!handFrameReady) measureHand();
+      if (!frames.Right.ready) measureHand('Right');
       const hand = mBones.RightHand;
       const fore = mBones.RightForeArm;
-      if (!handFrameReady || !hand || !fore) return;
+      const fr = frames.Right;
+      if (!fr.ready || !hand || !fore) return;
 
       // Hand: aim it (fingers up, palm to the viewer, a slight turn toward her face), then add the letter's wrist bend
       avatarRoot.updateMatrixWorld(true);
@@ -1044,44 +1175,217 @@ export const Hand3DVisualizer: React.FC<Hand3DVisualizerProps> = ({
       fore.getWorldQuaternion(qParent);
       qParent.premultiply(qRootInv); // forearm, in the avatar's space
       tmpE.set(c.hand[0] * D, c.hand[1] * D, c.hand[2] * D, 'XYZ');
-      const qTarget = qC.setFromEuler(tmpE).multiply(qTargetBase).multiply(qMhInv);
+      const qTarget = qC.setFromEuler(tmpE).multiply(qTargetBase).multiply(fr.qInv);
       eOrig.set(pose.wrist.pitch, pose.wrist.yaw, 0, 'XYZ');
       const qWrist = new THREE.Quaternion().setFromEuler(eOrig);
-      const qWristLocal = qMh.clone().multiply(qWrist).multiply(qMhInv);
+      const qWristLocal = fr.q.clone().multiply(qWrist).multiply(fr.qInv);
       hand.quaternion.copy(qParent.invert()).multiply(qTarget).multiply(qWristLocal);
+      poseFingers('Right', pose);
+    };
 
-      // Fingers: the same joint angles as the original rig, about the hand's X (curl) and Z (spread) axes
-      const fingers: [string, HandPose['index']][] = [
-        ['Index', pose.index],
-        ['Middle', pose.middle],
-        ['Ring', pose.ring],
-        ['Pinky', pose.pinky],
-      ];
-      for (const [n, f] of fingers) {
-        const b1 = mBones[`RightHand${n}1`];
-        const r1 = mRest[`RightHand${n}1`];
-        if (!b1 || !r1) continue;
-        // Knuckle: spread first, then curl (the original's X-then-Z Euler order)
-        const qSpread = new THREE.Quaternion().setFromAxisAngle(Z_h, -f.spread); // letter data: + spreads toward the little finger
-        const qCurl = new THREE.Quaternion().setFromAxisAngle(X_h, -f.mcp);
-        b1.quaternion.copy(qCurl.multiply(qSpread)).multiply(r1);
-        const chain = b1.quaternion.clone();
-        turnBone(`RightHand${n}2`, X_h, -f.pip, chain);
-        turnBone(`RightHand${n}3`, X_h, -f.dip, chain);
+    // ---- Whole signs: both arms move, aimed at points around her body ----
+    // Her body's own measuring frame (avatar space): origin mid-chest, one unit = half her shoulder width
+    const body = { origin: new THREE.Vector3(), unit: 1, ready: false };
+    const toAvatarSpace = (o: THREE.Object3D) => avatarRoot.worldToLocal(o.getWorldPosition(new THREE.Vector3()));
+    const measureBody = () => {
+      const sp = mBones.Spine2;
+      const ra = mBones.RightArm;
+      const la = mBones.LeftArm;
+      if (!sp || !ra || !la) return;
+      avatarRoot.updateMatrixWorld(true);
+      body.origin.copy(toAvatarSpace(sp));
+      body.unit = Math.abs(toAvatarSpace(ra).x - toAvatarSpace(la).x) / 2 || 1;
+      body.ready = true;
+    };
+    // Sign coordinates: x toward her right, y up, z toward the viewer
+    const bodyPos = (p: SignV3) =>
+      new THREE.Vector3(
+        body.origin.x - p[0] * body.unit,
+        body.origin.y + p[1] * body.unit,
+        body.origin.z + p[2] * body.unit
+      );
+    const bodyDir = (d: SignV3) => new THREE.Vector3(-d[0], d[1], d[2]).normalize();
+
+    // Hand bone orientation (avatar space) for fingers pointing one way and the palm facing another
+    const handQuatFor = (side: Side, fingers: THREE.Vector3, palm: THREE.Vector3) => {
+      const fr = frames[side];
+      const Yt = fingers.clone().normalize();
+      const Zt = palm.clone().negate();
+      Zt.sub(Yt.clone().multiplyScalar(Zt.dot(Yt))).normalize();
+      const qt = new THREE.Quaternion().setFromRotationMatrix(
+        new THREE.Matrix4().makeBasis(Yt, Zt, new THREE.Vector3().crossVectors(Yt, Zt))
+      );
+      const qh = new THREE.Quaternion().setFromRotationMatrix(
+        new THREE.Matrix4().makeBasis(fr.Y, fr.Z, new THREE.Vector3().crossVectors(fr.Y, fr.Z))
+      );
+      return qt.multiply(qh.invert());
+    };
+
+    // Turn a bone so its child, now in direction `cur`, lies in direction `des` (both in world space)
+    const aimBone = (bone: THREE.Object3D, cur: THREE.Vector3, des: THREE.Vector3) => {
+      const delta = new THREE.Quaternion().setFromUnitVectors(cur, des);
+      const boneW = bone.getWorldQuaternion(new THREE.Quaternion());
+      const parentW = bone.parent!.getWorldQuaternion(new THREE.Quaternion());
+      bone.quaternion.copy(parentW.invert().multiply(delta.multiply(boneW)));
+    };
+
+    // Two-bone arm reach: put the wrist at `target` (avatar space) with the elbow toward `pole`,
+    // and turn the hand to `handQ`, sharing half of the wrist's twist with the forearm
+    const solveArm = (side: Side, target: THREE.Vector3, handQ: THREE.Quaternion, poleDir: THREE.Vector3) => {
+      const arm = mBones[`${side}Arm`];
+      const fore = mBones[`${side}ForeArm`];
+      const hand = mBones[`${side}Hand`];
+      if (!arm || !fore || !hand) return;
+      arm.quaternion.copy(mRest[`${side}Arm`]);
+      fore.quaternion.copy(mRest[`${side}ForeArm`]);
+      arm.updateMatrixWorld(true);
+      const S = arm.getWorldPosition(new THREE.Vector3());
+      const E = fore.getWorldPosition(new THREE.Vector3());
+      const W = hand.getWorldPosition(new THREE.Vector3());
+      const a = S.distanceTo(E);
+      const b = E.distanceTo(W);
+      const T = avatarRoot.localToWorld(target.clone());
+      const n = T.clone().sub(S);
+      const d = Math.min(Math.max(n.length(), Math.abs(a - b) + 1e-4), (a + b) * 0.999);
+      n.normalize();
+      const rootQ = avatarRoot.getWorldQuaternion(new THREE.Quaternion());
+      const pole = poleDir.clone().applyQuaternion(rootQ);
+      const u = pole.sub(n.clone().multiplyScalar(pole.dot(n))).normalize();
+      const cosA = Math.min(1, Math.max(-1, (a * a + d * d - b * b) / (2 * a * d)));
+      const sinA = Math.sqrt(1 - cosA * cosA);
+      const elbow = S.clone().addScaledVector(n, a * cosA).addScaledVector(u, a * sinA);
+      aimBone(arm, E.clone().sub(S).normalize(), elbow.sub(S).normalize());
+      arm.updateMatrixWorld(true);
+      const E2 = fore.getWorldPosition(new THREE.Vector3());
+      const W2 = hand.getWorldPosition(new THREE.Vector3());
+      const wrist = S.clone().addScaledVector(n, d);
+      aimBone(fore, W2.clone().sub(E2).normalize(), wrist.sub(E2).normalize());
+      fore.updateMatrixWorld(true);
+      const Hw = rootQ.clone().multiply(handQ);
+      const foreW = fore.getWorldQuaternion(new THREE.Quaternion());
+      const rel = foreW.clone().invert().multiply(Hw);
+      const axis = hand.position.clone().normalize();
+      const p = axis.clone().multiplyScalar(axis.dot(new THREE.Vector3(rel.x, rel.y, rel.z)));
+      const twist = new THREE.Quaternion(p.x, p.y, p.z, rel.w);
+      if (twist.lengthSq() > 1e-8) {
+        twist.normalize();
+        if (twist.w < 0) twist.set(-twist.x, -twist.y, -twist.z, -twist.w);
+        fore.quaternion.multiply(new THREE.Quaternion().slerp(twist, 0.5));
+        fore.updateMatrixWorld(true);
+        fore.getWorldQuaternion(foreW);
       }
+      hand.quaternion.copy(foreW.invert().multiply(Hw));
+    };
 
-      // Thumb: point it where the original thumb points, then bend its two joints
-      const t = pose.thumb;
-      const t1 = mBones.RightHandThumb1;
-      const tr1 = mRest.RightHandThumb1;
-      if (t1 && tr1) {
-        const rCmc = new THREE.Quaternion().setFromEuler(new THREE.Euler(t.cmcForward || 0, -t.cmcOpposition, t.cmcSpread, 'YXZ'));
-        const dir = new THREE.Vector3(0, 1, 0).applyQuaternion(rCmc).applyQuaternion(qMh);
-        const curlAxis = new THREE.Vector3(1, 0, 0).applyQuaternion(rCmc).applyQuaternion(qMh);
-        t1.quaternion.copy(new THREE.Quaternion().setFromUnitVectors(thumbDir, dir.normalize())).multiply(tr1);
-        const chain = t1.quaternion.clone();
-        turnBone('RightHandThumb2', curlAxis, -t.mcp, chain);
-        turnBone('RightHandThumb3', curlAxis, -t.ip, chain);
+    // The sign being played, if any
+    const play = { sign: null as AvatarSign | null, start: 0, speed: 1 };    const unsubscribeSigns = onAvatarSign((sign, speed) => {
+      play.sign = sign;
+      play.start = performance.now();
+      play.speed = speed;
+      setSigningLabel(sign.id.startsWith('letter-') ? null : sign.label);
+    });
+    const shapeCache = new Map<string, HandPose>();
+    const shapePose = (shape: string) => {
+      let p = shapeCache.get(shape);
+      if (!p) {
+        p = { ...getLetterPose(shape), wrist: { pitch: 0, yaw: 0, roll: 0 } };
+        shapeCache.set(shape, p);
+      }
+      return p;
+    };
+    const leftPose: HandPose = JSON.parse(JSON.stringify(getLetterPose('FLAT')));
+    const smooth = (x: number) => {
+      const u = Math.min(1, Math.max(0, x));
+      return u * u * (3 - 2 * u);
+    };
+    interface HandSample {
+      pos: THREE.Vector3;
+      q: THREE.Quaternion;
+      shape: string;
+    }
+    const sampleHand = (sign: AvatarSign, which: 'r' | 'l', t: number, side: Side): HandSample | null => {
+      const ks = sign.keys.filter((key) => key[which]);
+      if (!ks.length) return null;
+      const at = (i: number) => {
+        const h = ks[i][which]!;
+        // Sign positions are the middle of the palm; the arm reaches for the wrist just behind it
+        const fingers = bodyDir(h.fingers);
+        const pos = bodyPos(h.pos).addScaledVector(fingers, -0.45 * body.unit);
+        return { pos, q: handQuatFor(side, fingers, bodyDir(h.palm)), shape: h.shape };
+      };
+      if (t <= ks[0].t) return at(0);
+      if (t >= ks[ks.length - 1].t) return at(ks.length - 1);
+      let i = 0;
+      while (i < ks.length - 2 && t >= ks[i + 1].t) i++;
+      const A = at(i);
+      const B = at(i + 1);
+      const e = smooth((t - ks[i].t) / Math.max(1e-3, ks[i + 1].t - ks[i].t));
+      return { pos: A.pos.lerp(B.pos, e), q: A.q.slerp(B.q, e), shape: e < 0.5 ? A.shape : B.shape };
+    };
+    interface SignFrame {
+      w: number;
+      holding: boolean;
+      R: HandSample | null;
+      L: HandSample | null;
+    }
+    // Where the sign is now: blend weight, and each hand's target
+    const sampleSign = (now: number): SignFrame | null => {
+      const sign = play.sign;
+      if (!sign || !modelReady) return null;
+      if (!body.ready) measureBody();
+      if (!frames.Right.ready) measureHand('Right');
+      if (!frames.Left.ready) measureHand('Left');
+      if (!body.ready || !frames.Right.ready) return null;
+      const el = (now - play.start) / 1000;
+      const last = sign.keys[sign.keys.length - 1]?.t ?? 0;
+      const playEnd = SIGN_EASE_IN + last / play.speed;
+      if (el >= playEnd + SIGN_EASE_OUT) {
+        play.sign = null;
+        setSigningLabel(null);
+        return null;
+      }
+      const t = Math.min(last, Math.max(0, (el - SIGN_EASE_IN) * play.speed));
+      const w = el < SIGN_EASE_IN ? smooth(el / SIGN_EASE_IN) : el > playEnd ? 1 - smooth((el - playEnd) / SIGN_EASE_OUT) : 1;
+      return {
+        w,
+        holding: el <= playEnd,
+        R: sampleHand(sign, 'r', t, 'Right'),
+        L: frames.Left.ready ? sampleHand(sign, 'l', t, 'Left') : null,
+      };
+    };
+    const ARM_BONES = ['Arm', 'ForeArm', 'Hand'];
+    const LEFT_FINGER_BONES = [
+      ...FINGER_NAMES.flatMap((n) => [1, 2, 3].map((j) => `LeftHand${n}${j}`)),
+      'LeftHandThumb1',
+      'LeftHandThumb2',
+      'LeftHandThumb3',
+    ];
+    // Blend the sign's arm poses over the letter pose already set this frame
+    const applySign = (sf: SignFrame) => {
+      avatarRoot.updateMatrixWorld(true);
+      const sides: [Side, HandSample | null, THREE.Vector3][] = [
+        ['Right', sf.R, bodyDir([0.7, -1, -0.35])],
+        ['Left', sf.L, bodyDir([-0.7, -1, -0.35])],
+      ];
+      for (const [side, smp, pole] of sides) {
+        if (!smp) continue;
+        const saved = ARM_BONES.map((n) => mBones[side + n]?.quaternion.clone());
+        solveArm(side, smp.pos, smp.q, pole);
+        ARM_BONES.forEach((n, i) => {
+          const b = mBones[side + n];
+          const s0 = saved[i];
+          if (b && s0) b.quaternion.copy(s0.slerp(b.quaternion, sf.w));
+        });
+      }
+      // Left hand shape, eased in from (and back to) her relaxed hand
+      if (sf.L && frames.Left.ready) {
+        lerpPose(leftPose, shapePose(sf.L.shape), 0.2);
+        poseFingers('Left', leftPose);
+        for (const n of LEFT_FINGER_BONES) {
+          const b = mBones[n];
+          const r = mRest[n];
+          if (b && r) b.quaternion.copy(r.clone().slerp(b.quaternion, sf.w));
+        }
       }
     };
 
@@ -1204,10 +1508,17 @@ export const Hand3DVisualizer: React.FC<Hand3DVisualizerProps> = ({
       // Smooth camera zoom
       // On narrow panels the camera steps back further so the signing hand stays in view
       const fit = Math.max(1, 1.12 / camera.aspect);
-      camera.position.z += (cameraZoomRef.current * fit - camera.position.z) * 0.1;
+      // A whole sign in progress takes over the arms and sets the hand shape
+      const signFrame = sampleSign(performance.now());
+      // While she signs a word, the camera steps back and down to show her signing space
+      const wide = signFrame && !(play.sign?.id.startsWith('letter-')) ? 1 : 0;
+      camera.position.z += (cameraZoomRef.current * fit * (1 + 0.25 * wide) - camera.position.z) * 0.08;
+      camera.position.y += (0.7 - 0.75 * wide - camera.position.y) * 0.08;
+      const shapeTarget =
+        signFrame && signFrame.holding && signFrame.R ? shapePose(signFrame.R.shape) : targetPoseRef.current;
 
       // Smooth joint interpolation (0.15 = quick, natural fingerspelling transition)
-      lerpPose(currentPoseRef.current, targetPoseRef.current, 0.16);
+      lerpPose(currentPoseRef.current, shapeTarget, signFrame ? 0.22 : 0.16);
       const pose = currentPoseRef.current;
 
       // Apply orbit rotation to the whole avatar
@@ -1289,6 +1600,7 @@ export const Hand3DVisualizer: React.FC<Hand3DVisualizerProps> = ({
       avatarRoot.rotation.y = handRotationRef.current.y;
       if (modelReady) {
         poseMichelle(pose);
+        if (signFrame) applySign(signFrame);
         if (mBones.Head) {
           setBone('Head', Math.sin(tNow * 0.5) * 0.03, Math.sin(tNow * 0.45) * 0.05, Math.sin(tNow * 0.7) * 0.03);
         }
@@ -1314,6 +1626,7 @@ export const Hand3DVisualizer: React.FC<Hand3DVisualizerProps> = ({
     // Cleanup
     return () => {
       disposed = true;
+      unsubscribeSigns();
       cancelAnimationFrame(animationFrameId);
       resizeObserver.disconnect();
 
@@ -1408,13 +1721,21 @@ export const Hand3DVisualizer: React.FC<Hand3DVisualizerProps> = ({
       </div>
 
       {/* 3D WebGL Canvas Viewport */}
-      <div className="relative w-full h-[380px] bg-white border-y border-slate-200 overflow-hidden cursor-grab active:cursor-grabbing">
+      <div
+        data-avatar-stage
+        className="relative w-full h-[380px] bg-white border-y border-slate-200 overflow-hidden cursor-grab active:cursor-grabbing"
+      >
         {/* Three.js Mount Container */}
         <div ref={mountRef} className="w-full h-full" />
 
         {/* Floating Active Letter Holographic Badge */}
-        <div className="absolute top-3.5 left-4 pointer-events-none">
-          {activeLetterDisplay ? (
+        <div className="absolute top-3.5 left-4 pointer-events-none" aria-live="polite">
+          {signingLabel ? (
+            <div className="bg-white/90 backdrop-blur-md border border-signal-200 rounded-2xl px-3 py-2.5 shadow-md">
+              <div className="text-[10px] uppercase font-bold text-signal-700 tracking-wider">Signing</div>
+              <div className="font-display text-lg font-extrabold text-slate-900 leading-tight">{signingLabel}</div>
+            </div>
+          ) : activeLetterDisplay ? (
             <div className="bg-white/90 backdrop-blur-md border border-signal-200 rounded-2xl p-3 shadow-md flex items-center gap-3">
               <div className="w-10 h-10 rounded-xl bg-signal-50 border border-signal-200 flex items-center justify-center font-extrabold text-2xl text-signal-700">
                 {activeLetterDisplay.toUpperCase()}

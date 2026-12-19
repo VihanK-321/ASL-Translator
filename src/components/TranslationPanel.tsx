@@ -4,6 +4,7 @@ import { ASL_RULES } from '../utils/aslRules.ts';
 import { ASLHandShapeGraphic } from './ASLHandShapeGraphic.tsx';
 import { soundFx } from '../utils/soundEffects.ts';
 import { QuickSpeak } from './QuickSpeak.tsx';
+import { playPhrase } from '../utils/avatarSigns.ts';
 import { currentPartialWord, suggestForText } from '../utils/wordSuggest.ts';
 import {
   Volume2,
@@ -377,7 +378,12 @@ export const TranslationPanel: React.FC<TranslationPanelProps> = ({
         )}
 
         {/* One-tap phrases spoken aloud */}
-        <QuickSpeak onSpeak={speakText} />
+        <QuickSpeak
+          onSpeak={(t) => {
+            speakText(t);
+            playPhrase(t); // the avatar signs it too, when it has the signs
+          }}
+        />
 
         {/* Translation Action Toolbar */}
         <div className="flex flex-wrap items-center justify-between gap-2 pt-1">

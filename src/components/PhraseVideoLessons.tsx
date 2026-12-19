@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ChevronLeft, ChevronRight, ExternalLink, Gauge, PlayCircle, Repeat, WifiOff } from 'lucide-react';
+import { ChevronLeft, ChevronRight, ExternalLink, Gauge, Hand, PlayCircle, Repeat, WifiOff } from 'lucide-react';
+import { playPhrase, signsForPhrase } from '../utils/avatarSigns.ts';
 import { motionReduced } from '../utils/a11y.ts';
 import { soundFx } from '../utils/soundEffects.ts';
 
@@ -334,6 +335,16 @@ export const PhraseVideoLessons: React.FC = () => {
                   <Gauge className="w-4 h-4" aria-hidden="true" />
                   {slow ? 'Half speed' : 'Normal speed'}
                 </button>
+                {signsForPhrase(video.phrase) && (
+                  <button
+                    onClick={() => playPhrase(video.phrase, slow ? 0.5 : 1, true)}
+                    className="px-3 py-2 rounded-xl text-sm font-bold bg-signal-600 hover:bg-signal-500 text-white inline-flex items-center gap-1.5 cursor-pointer"
+                    title="The signing avatar on this page signs the phrase"
+                  >
+                    <Hand className="w-4 h-4" aria-hidden="true" />
+                    Avatar signs it
+                  </button>
+                )}
                 <button
                   onClick={() => go(1)}
                   className="p-2 rounded-xl border border-[#d9dde3] hover:border-signal-400 hover:bg-signal-50 cursor-pointer"

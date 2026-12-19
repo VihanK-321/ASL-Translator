@@ -1,0 +1,546 @@
+/**
+ * Whole ASL signs for the signing avatar: where each hand goes, which way it faces and its
+ * hand shape, over time. Text with no sign here is fingerspelled instead.
+ *
+ * Coordinates are in the avatar's body space, seen from the signer's side:
+ *   x: toward the signer's right (her dominant hand's side), 0 = her midline
+ *   y: up, 0 = middle of her chest
+ *   z: forward, toward the viewer
+ * One unit is half her shoulder width.
+ * `fingers` is where the extended fingers point; `palm` is where the palm faces.
+ * `shape` is a letter (A–Z) or one of FLAT, BENT, POINT, OPEN, ILY, NO_OPEN, NO_CLOSED.
+ */
+
+export type V3 = [number, number, number];
+
+export interface HandKey {
+  pos: V3;
+  fingers: V3;
+  palm: V3;
+  shape: string;
+}
+
+export interface SignKey {
+  /** Seconds from the start of the sign. */
+  t: number;
+  /** Dominant (right) hand. Left out: it holds its last key. */
+  r?: HandKey;
+  /** Other (left) hand. Left out of every key: it rests at her side. */
+  l?: HandKey;
+}
+
+export interface AvatarSign {
+  id: string;
+  /** Shown on the avatar while she signs it. */
+  label: string;
+  keys: SignKey[];
+}
+
+// Handy directions
+const UP: V3 = [0, 1, 0];
+const DOWN: V3 = [0, -1, 0];
+const FWD: V3 = [0, 0, 1];
+const BACK: V3 = [0, 0, -1];
+const IN: V3 = [-1, 0, 0]; // toward her left (across her body, for the right hand)
+const OUT: V3 = [1, 0, 0]; // toward her right
+const k = (pos: V3, fingers: V3, palm: V3, shape: string): HandKey => ({ pos, fingers, palm, shape });
+
+// Body spots, as palm-centre positions (right hand side unless named), measured on the avatar
+const FOREHEAD: V3 = [0.85, 1.7, 1.0]; // beside the forehead, for a salute
+const CHIN: V3 = [0.05, 0.85, 1.25]; // fingertips on the lips and chin
+const EYES: V3 = [0.3, 1.2, 1.3]; // V fingertips by the eyes
+const CHEST: V3 = [0.0, -0.1, 0.9];
+const LEFT_PALM: V3 = [-0.2, -0.3, 1.45]; // where the left hand waits as a base, palm up
+// Where her hand sits for fingerspelling (the J and Z traces start there)
+const SPELL: V3 = [2.5, 1.3, 0.75];
+
+// A small circle on the chest (PLEASE, SORRY), as keys every 0.3 s
+const chestCircle = (fingers: V3, shape: string): SignKey[] =>
+  [
+    [0, -0.1],
+    [0.25, -0.25],
+    [0, -0.4],
+    [-0.25, -0.25],
+    [0, -0.1],
+    [0.25, -0.25],
+  ].map(([x, y], i) => ({ t: i * 0.3, r: k([x, y, 0.92], fingers, BACK, shape) }));
+
+export const AVATAR_SIGNS: Record<string, AvatarSign> = {
+  hello: {
+    id: 'hello',
+    label: 'HELLO',
+    keys: [
+      { t: 0, r: k(FOREHEAD, [-0.25, 1, 0], FWD, 'FLAT') },
+      { t: 0.25, r: k(FOREHEAD, [-0.25, 1, 0], FWD, 'FLAT') },
+      { t: 0.85, r: k([1.5, 1.45, 1.6], [0.3, 1, 0], FWD, 'FLAT') },
+    ],
+  },
+  hi: {
+    id: 'hi',
+    label: 'HI',
+    keys: [
+      { t: 0, r: k([1.0, 0.9, 1.3], UP, FWD, 'OPEN') },
+      { t: 0.3, r: k([1.1, 0.9, 1.3], [0.35, 1, 0], FWD, 'OPEN') },
+      { t: 0.6, r: k([0.9, 0.9, 1.3], [-0.35, 1, 0], FWD, 'OPEN') },
+      { t: 0.9, r: k([1.1, 0.9, 1.3], [0.35, 1, 0], FWD, 'OPEN') },
+      { t: 1.2, r: k([1.0, 0.9, 1.3], UP, FWD, 'OPEN') },
+    ],
+  },
+  thankyou: {
+    id: 'thankyou',
+    label: 'THANK YOU',
+    keys: [
+      { t: 0, r: k(CHIN, UP, BACK, 'FLAT') },
+      { t: 0.3, r: k(CHIN, UP, BACK, 'FLAT') },
+      { t: 1.0, r: k([0.35, 0.3, 2.0], [0, 0.6, 1], [0, 1, 0.3], 'FLAT') },
+    ],
+  },
+  please: { id: 'please', label: 'PLEASE', keys: chestCircle([-1, 0.6, 0], 'FLAT') },
+  sorry: { id: 'sorry', label: 'SORRY', keys: chestCircle(UP, 'A') },
+  yes: {
+    id: 'yes',
+    label: 'YES',
+    keys: [
+      { t: 0, r: k([0.6, 0.3, 1.6], UP, FWD, 'S') },
+      { t: 0.25, r: k([0.6, 0.15, 1.65], [0, 0.4, 1], [0, -1, 0.4], 'S') },
+      { t: 0.5, r: k([0.6, 0.3, 1.6], UP, FWD, 'S') },
+      { t: 0.75, r: k([0.6, 0.15, 1.65], [0, 0.4, 1], [0, -1, 0.4], 'S') },
+      { t: 1.0, r: k([0.6, 0.3, 1.6], UP, FWD, 'S') },
+    ],
+  },
+  no: {
+    id: 'no',
+    label: 'NO',
+    keys: [
+      { t: 0, r: k([0.6, 0.5, 1.6], [-0.3, 1, 0], FWD, 'NO_OPEN') },
+      { t: 0.3, r: k([0.6, 0.45, 1.6], [-0.3, 1, 0], FWD, 'NO_CLOSED') },
+      { t: 0.6, r: k([0.6, 0.5, 1.6], [-0.3, 1, 0], FWD, 'NO_OPEN') },
+      { t: 0.9, r: k([0.6, 0.45, 1.6], [-0.3, 1, 0], FWD, 'NO_CLOSED') },
+    ],
+  },
+  you: {
+    id: 'you',
+    label: 'YOU',
+    keys: [
+      { t: 0, r: k([0.5, 0.2, 1.3], [0, 0.2, 1], IN, 'POINT') },
+      { t: 0.5, r: k([0.45, 0.25, 2.0], [0, 0.1, 1], IN, 'POINT') },
+    ],
+  },
+  me: {
+    id: 'me',
+    label: 'ME',
+    keys: [
+      { t: 0, r: k([0.2, 0.0, 1.45], BACK, IN, 'POINT') },
+      { t: 0.45, r: k([0.05, -0.05, 1.05], BACK, IN, 'POINT') },
+    ],
+  },
+  my: {
+    id: 'my',
+    label: 'MY',
+    keys: [
+      { t: 0, r: k([0.25, 0.0, 1.45], [-1, 0.5, 0], BACK, 'FLAT') },
+      { t: 0.45, r: k(CHEST, [-1, 0.5, 0], BACK, 'FLAT') },
+    ],
+  },
+  name: {
+    id: 'name',
+    label: 'NAME',
+    keys: [
+      {
+        t: 0,
+        l: k([-0.35, 0.1, 1.5], [1, 0.1, 0.2], FWD, 'U'),
+        r: k([0.3, 0.45, 1.5], [-1, 0, 0.2], BACK, 'U'),
+      },
+      { t: 0.3, r: k([0.15, 0.27, 1.5], [-1, 0, 0.2], BACK, 'U') },
+      { t: 0.55, r: k([0.3, 0.45, 1.5], [-1, 0, 0.2], BACK, 'U') },
+      { t: 0.8, r: k([0.15, 0.27, 1.5], [-1, 0, 0.2], BACK, 'U') },
+    ],
+  },
+  what: {
+    id: 'what',
+    label: 'WHAT',
+    keys: [
+      { t: 0, r: k([0.8, -0.1, 1.6], [0.4, 0.6, 1], UP, 'OPEN'), l: k([-0.8, -0.1, 1.6], [-0.4, 0.6, 1], UP, 'OPEN') },
+      { t: 0.4, r: k([0.95, -0.05, 1.7], [0.5, 0.6, 1], UP, 'OPEN'), l: k([-0.95, -0.05, 1.7], [-0.5, 0.6, 1], UP, 'OPEN') },
+      { t: 0.8, r: k([0.8, -0.1, 1.6], [0.4, 0.6, 1], UP, 'OPEN'), l: k([-0.8, -0.1, 1.6], [-0.4, 0.6, 1], UP, 'OPEN') },
+    ],
+  },
+  how: {
+    id: 'how',
+    label: 'HOW',
+    keys: [
+      { t: 0, r: k([0.2, -0.1, 1.3], DOWN, OUT, 'BENT'), l: k([-0.2, -0.1, 1.3], DOWN, IN, 'BENT') },
+      { t: 0.7, r: k([0.3, 0.15, 1.65], FWD, UP, 'BENT'), l: k([-0.3, 0.15, 1.65], FWD, UP, 'BENT') },
+    ],
+  },
+  nice: {
+    id: 'nice',
+    label: 'NICE',
+    keys: [
+      { t: 0, l: k(LEFT_PALM, [0.6, 0, 1], UP, 'FLAT'), r: k([-0.05, -0.15, 1.3], [-0.6, 0, 1], DOWN, 'FLAT') },
+      { t: 0.25, r: k([-0.05, -0.15, 1.3], [-0.6, 0, 1], DOWN, 'FLAT') },
+      { t: 0.85, r: k([0.25, -0.15, 2.0], [-0.6, 0, 1], DOWN, 'FLAT') },
+    ],
+  },
+  meet: {
+    id: 'meet',
+    label: 'MEET',
+    keys: [
+      { t: 0, r: k([0.8, 0.1, 1.6], UP, IN, 'POINT'), l: k([-0.8, 0.1, 1.6], UP, OUT, 'POINT') },
+      { t: 0.6, r: k([0.15, 0.1, 1.6], UP, IN, 'POINT'), l: k([-0.15, 0.1, 1.6], UP, OUT, 'POINT') },
+    ],
+  },
+  good: {
+    id: 'good',
+    label: 'GOOD',
+    keys: [
+      { t: 0, r: k(CHIN, UP, BACK, 'FLAT') },
+      { t: 0.25, r: k(CHIN, UP, BACK, 'FLAT') },
+      { t: 0.85, r: k([0.15, -0.1, 1.55], [0, 0.4, 1], UP, 'FLAT'), l: k(LEFT_PALM, [0.6, 0, 1], UP, 'FLAT') },
+    ],
+  },
+  morning: {
+    id: 'morning',
+    label: 'MORNING',
+    keys: [
+      { t: 0, l: k([-0.1, -0.45, 1.5], [1, 0.05, 0.2], UP, 'FLAT'), r: k([0.5, -0.4, 1.65], [0.2, 0, 1], UP, 'FLAT') },
+      { t: 0.8, r: k([0.5, 0.35, 1.55], [0, 1, 0.3], BACK, 'FLAT') },
+    ],
+  },
+  night: {
+    id: 'night',
+    label: 'NIGHT',
+    keys: [
+      { t: 0, l: k([-0.1, -0.25, 1.5], [1, 0.05, 0.2], DOWN, 'FLAT'), r: k([0.55, 0.3, 1.6], [-0.5, -0.3, 1], DOWN, 'BENT') },
+      { t: 0.8, r: k([0.25, -0.05, 1.6], [-0.5, -0.6, 1], [0, -0.5, -0.5], 'BENT') },
+    ],
+  },
+  see: {
+    id: 'see',
+    label: 'SEE',
+    keys: [
+      { t: 0, r: k(EYES, UP, BACK, 'V') },
+      { t: 0.2, r: k(EYES, UP, BACK, 'V') },
+      { t: 0.75, r: k([0.35, 1.0, 2.0], [0, 0.4, 1], DOWN, 'V') },
+    ],
+  },
+  later: {
+    id: 'later',
+    label: 'LATER',
+    keys: [
+      { t: 0, r: k([0.55, 0.3, 1.5], UP, IN, 'L') },
+      { t: 0.6, r: k([0.55, 0.25, 1.6], [0, 0.4, 1], IN, 'L') },
+    ],
+  },
+  excuseme: {
+    id: 'excuseme',
+    label: 'EXCUSE ME',
+    keys: [
+      { t: 0, l: k(LEFT_PALM, [0.6, 0, 1], UP, 'FLAT'), r: k([-0.1, -0.1, 1.3], [-0.5, -0.2, 1], DOWN, 'BENT') },
+      { t: 0.35, r: k([-0.1, -0.1, 1.65], [-0.5, -0.2, 1], DOWN, 'BENT') },
+      { t: 0.55, r: k([-0.1, -0.1, 1.3], [-0.5, -0.2, 1], DOWN, 'BENT') },
+      { t: 0.9, r: k([-0.1, -0.1, 1.65], [-0.5, -0.2, 1], DOWN, 'BENT') },
+    ],
+  },
+  iloveyou: {
+    id: 'iloveyou',
+    label: 'I LOVE YOU',
+    keys: [
+      { t: 0, r: k([0.8, 0.8, 1.4], UP, FWD, 'ILY') },
+      { t: 0.5, r: k([0.8, 0.9, 1.6], UP, FWD, 'ILY') },
+      { t: 1.3, r: k([0.8, 0.9, 1.6], UP, FWD, 'ILY') },
+    ],
+  },
+  help: {
+    id: 'help',
+    label: 'HELP',
+    keys: [
+      { t: 0, l: k([-0.05, -0.6, 1.5], [0.6, 0, 1], UP, 'FLAT'), r: k([0.05, -0.35, 1.55], [-0.3, 0, 1], IN, 'A') },
+      { t: 0.25, r: k([0.05, -0.35, 1.55], [-0.3, 0, 1], IN, 'A') },
+      { t: 0.85, l: k([-0.05, -0.05, 1.5], [0.6, 0, 1], UP, 'FLAT'), r: k([0.05, 0.2, 1.55], [-0.3, 0, 1], IN, 'A') },
+    ],
+  },
+  water: {
+    id: 'water',
+    label: 'WATER',
+    keys: [
+      { t: 0, r: k([0.3, 0.7, 1.45], UP, IN, 'W') },
+      { t: 0.25, r: k([0.15, 0.8, 1.25], UP, IN, 'W') },
+      { t: 0.5, r: k([0.3, 0.7, 1.45], UP, IN, 'W') },
+      { t: 0.75, r: k([0.15, 0.8, 1.25], UP, IN, 'W') },
+    ],
+  },
+  bathroom: {
+    id: 'bathroom',
+    label: 'BATHROOM',
+    keys: [
+      { t: 0, r: k([0.6, 0.25, 1.6], UP, FWD, 'T') },
+      { t: 0.25, r: k([0.75, 0.25, 1.6], [0.3, 1, 0], FWD, 'T') },
+      { t: 0.5, r: k([0.55, 0.25, 1.6], [-0.3, 1, 0], FWD, 'T') },
+      { t: 0.75, r: k([0.75, 0.25, 1.6], [0.3, 1, 0], FWD, 'T') },
+      { t: 1.0, r: k([0.6, 0.25, 1.6], UP, FWD, 'T') },
+    ],
+  },
+  understand: {
+    id: 'understand',
+    label: 'UNDERSTAND',
+    keys: [
+      { t: 0, r: k([0.8, 1.6, 1.0], UP, BACK, 'S') },
+      { t: 0.35, r: k([0.8, 1.6, 1.0], UP, BACK, 'S') },
+      { t: 0.6, r: k([0.8, 1.65, 1.0], UP, BACK, 'POINT') },
+      { t: 1.0, r: k([0.8, 1.65, 1.0], UP, BACK, 'POINT') },
+    ],
+  },
+  friend: {
+    id: 'friend',
+    label: 'FRIEND',
+    keys: [
+      { t: 0, r: k([0.15, 0.25, 1.6], IN, DOWN, 'X'), l: k([-0.15, 0.1, 1.6], OUT, UP, 'X') },
+      { t: 0.5, r: k([0.15, 0.25, 1.6], IN, DOWN, 'X'), l: k([-0.15, 0.1, 1.6], OUT, UP, 'X') },
+      { t: 0.9, r: k([0.15, 0.1, 1.6], IN, UP, 'X'), l: k([-0.15, 0.25, 1.6], OUT, DOWN, 'X') },
+      { t: 1.3, r: k([0.15, 0.1, 1.6], IN, UP, 'X'), l: k([-0.15, 0.25, 1.6], OUT, DOWN, 'X') },
+    ],
+  },
+  wait: {
+    id: 'wait',
+    label: 'WAIT',
+    keys: [
+      { t: 0, r: k([0.9, 0.1, 1.4], [0.5, 0.2, 1], UP, 'OPEN'), l: k([-0.6, 0.0, 1.7], [-0.3, 0.2, 1], UP, 'OPEN') },
+      { t: 0.3, r: k([0.9, 0.15, 1.4], [0.5, 0.35, 1], UP, 'OPEN') },
+      { t: 0.6, r: k([0.9, 0.1, 1.4], [0.5, 0.2, 1], UP, 'OPEN') },
+      { t: 0.9, r: k([0.9, 0.15, 1.4], [0.5, 0.35, 1], UP, 'OPEN') },
+    ],
+  },
+  fine: {
+    id: 'fine',
+    label: 'FINE',
+    keys: [
+      { t: 0, r: k([0.25, -0.1, 1.35], UP, IN, 'OPEN') },
+      { t: 0.5, r: k([0.25, -0.05, 1.0], UP, IN, 'OPEN') },
+    ],
+  },
+  seeyoulater: {
+    id: 'seeyoulater',
+    label: 'SEE YOU LATER',
+    keys: [], // built from SEE, YOU and LATER below
+  },
+  // Letters that move, traced where she fingerspells
+  'letter-j': {
+    id: 'letter-j',
+    label: 'J',
+    keys: [
+      { t: 0, r: k(SPELL, UP, FWD, 'I') },
+      { t: 0.35, r: k([2.5, 0.95, 0.8], UP, [0.5, 0, 1], 'I') },
+      { t: 0.75, r: k([2.2, 0.95, 0.8], UP, BACK, 'I') },
+    ],
+  },
+  'letter-z': {
+    id: 'letter-z',
+    label: 'Z',
+    keys: [
+      { t: 0, r: k([2.15, 1.45, 0.8], UP, FWD, 'POINT') },
+      { t: 0.35, r: k([2.7, 1.45, 0.8], UP, FWD, 'POINT') },
+      { t: 0.75, r: k([2.15, 1.0, 0.8], UP, FWD, 'POINT') },
+      { t: 1.1, r: k([2.7, 1.0, 0.8], UP, FWD, 'POINT') },
+    ],
+  },
+};
+
+/**
+ * Joins signs one after another into a single flowing sign, the hands moving straight from
+ * the end of one to the start of the next (for phrases like SEE YOU LATER).
+ */
+export function composeSigns(signs: AvatarSign[], label?: string): AvatarSign {
+  if (signs.length === 1) return signs[0];
+  const keys: SignKey[] = [];
+  let offset = 0;
+  let leftUsed = false;
+  for (const s of signs) {
+    if (s.keys.some((key) => key.l)) leftUsed = true;
+    for (const key of s.keys) keys.push({ ...key, t: key.t + offset });
+    offset += (s.keys[s.keys.length - 1]?.t ?? 0) + 0.4;
+  }
+  // A left hand used in one part stays where it was during the others, rather than snapping away
+  if (leftUsed && !keys[0].l) {
+    const firstLeft = keys.find((key) => key.l)?.l;
+    if (firstLeft) keys[0] = { ...keys[0], l: firstLeft };
+  }
+  return {
+    id: signs.map((s) => s.id).join('+'),
+    label: label ?? signs.map((s) => s.label).join(' '),
+    keys,
+  };
+}
+AVATAR_SIGNS.seeyoulater = composeSigns(
+  [AVATAR_SIGNS.see, AVATAR_SIGNS.you, AVATAR_SIGNS.later],
+  'SEE YOU LATER'
+);
+AVATAR_SIGNS.seeyoulater.id = 'seeyoulater';
+
+/**
+ * Words and phrases with a sign. A phrase maps to the signs it is made of, in ASL order.
+ * Keys are lower case, letters and spaces only.
+ */
+const DICTIONARY: Record<string, string[]> = {
+  hello: ['hello'],
+  hi: ['hi'],
+  hey: ['hi'],
+  'thank you': ['thankyou'],
+  'thank you very much': ['thankyou'],
+  thanks: ['thankyou'],
+  please: ['please'],
+  sorry: ['sorry'],
+  'i am sorry': ['sorry'],
+  'im sorry': ['sorry'],
+  yes: ['yes'],
+  yeah: ['yes'],
+  no: ['no'],
+  you: ['you'],
+  your: ['you'],
+  yours: ['you'],
+  me: ['me'],
+  i: ['me'],
+  my: ['my'],
+  mine: ['my'],
+  name: ['name'],
+  what: ['what'],
+  how: ['how'],
+  'how are you': ['how', 'you'],
+  nice: ['nice'],
+  meet: ['meet'],
+  'nice to meet you': ['nice', 'meet', 'you'],
+  'whats your name': ['you', 'name', 'what'],
+  'what is your name': ['you', 'name', 'what'],
+  'my name is': ['my', 'name'],
+  'my name is whats yours': ['my', 'name', 'you', 'name', 'what'],
+  whats: ['what'],
+  good: ['good'],
+  morning: ['morning'],
+  night: ['night'],
+  'good morning': ['good', 'morning'],
+  'good night': ['good', 'night'],
+  see: ['see'],
+  later: ['later'],
+  'see you later': ['seeyoulater'],
+  'excuse me': ['excuseme'],
+  'i love you': ['iloveyou'],
+  'love you': ['iloveyou'],
+  help: ['help'],
+  'i need help': ['me', 'help'],
+  'please help me': ['please', 'help', 'me'],
+  'can you help me': ['you', 'help', 'me'],
+  water: ['water'],
+  'i need water': ['me', 'water'],
+  bathroom: ['bathroom'],
+  restroom: ['bathroom'],
+  toilet: ['bathroom'],
+  'where is the bathroom': ['bathroom', 'what'],
+  understand: ['understand'],
+  'i understand': ['understand'],
+  friend: ['friend'],
+  friends: ['friend'],
+  wait: ['wait'],
+  'please wait': ['please', 'wait'],
+  fine: ['fine'],
+  'i am fine': ['me', 'fine'],
+  'im fine': ['me', 'fine'],
+};
+
+/** Little words ASL leaves out ("nice TO meet you"), skipped when the rest has signs. */
+const DROPPED = new Set(['to', 'are', 'is', 'am', 'the', 'a', 'an', 'be']);
+
+const normalise = (text: string) =>
+  text
+    .toLowerCase()
+    .replace(/[’']/g, '')
+    .replace(/[^a-z ]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+
+export type SignStep =
+  | { kind: 'sign'; sign: AvatarSign; text: string }
+  | { kind: 'spell'; text: string };
+
+/**
+ * Splits text into whole signs (longest phrase first) and words to fingerspell.
+ * "NICE TO MEET YOU ALEX" → NICE, MEET, YOU, then A-L-E-X spelled.
+ */
+export function planSigning(text: string): SignStep[] {
+  const words = normalise(text).split(' ').filter(Boolean);
+  const steps: SignStep[] = [];
+  const anySign = words.some((w) => DICTIONARY[w]);
+  let i = 0;
+  while (i < words.length) {
+    let matched = 0;
+    for (let n = Math.min(5, words.length - i); n >= 1; n--) {
+      const phrase = words.slice(i, i + n).join(' ');
+      const signs = DICTIONARY[phrase];
+      if (signs) {
+        for (const id of signs) steps.push({ kind: 'sign', sign: AVATAR_SIGNS[id], text: AVATAR_SIGNS[id].label });
+        matched = n;
+        break;
+      }
+    }
+    if (matched) {
+      i += matched;
+      continue;
+    }
+    if (!(anySign && DROPPED.has(words[i]))) steps.push({ kind: 'spell', text: words[i].toUpperCase() });
+    i++;
+  }
+  return steps;
+}
+
+/** The signs for a phrase, if every word of it has one (for the Learn phrase list). */
+export function signsForPhrase(text: string): AvatarSign[] | null {
+  const steps = planSigning(text);
+  if (!steps.length || steps.some((s) => s.kind === 'spell')) return null;
+  return steps.map((s) => (s as { sign: AvatarSign }).sign);
+}
+
+/** Scrolls the avatar into view if it is off screen (on phones it sits above the page's tools). */
+export function showAvatar(): void {
+  if (typeof document === 'undefined') return;
+  const stage = document.querySelector('[data-avatar-stage]');
+  if (!stage) return;
+  const r = stage.getBoundingClientRect();
+  const visible = r.bottom > 80 && r.top < window.innerHeight - 80;
+  if (!visible) {
+    const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    stage.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'center' });
+  }
+}
+
+/**
+ * Signs a phrase on the avatar if every word of it has a sign. Returns whether it did.
+ * (Talk handles mixed text itself, spelling the words with no sign.)
+ */
+export function playPhrase(text: string, speed = 1, reveal = false): boolean {
+  const signs = signsForPhrase(text);
+  if (!signs) return false;
+  playAvatarSign(composeSigns(signs), speed);
+  if (reveal) showAvatar();
+  return true;
+}
+
+/** Time the avatar needs for a sign, in seconds, including easing in and out. */
+export const SIGN_EASE_IN = 0.35;
+export const SIGN_EASE_OUT = 0.4;
+export function signDuration(sign: AvatarSign, speed = 1): number {
+  const last = sign.keys[sign.keys.length - 1]?.t ?? 0;
+  return SIGN_EASE_IN + last / speed + SIGN_EASE_OUT;
+}
+
+// A tiny message line from the app to the avatar on screen
+type Listener = (sign: AvatarSign, speed: number) => void;
+const listeners = new Set<Listener>();
+
+/** Ask the avatar to sign this. `speed` 1 is normal; 0.5 is half speed. */
+export function playAvatarSign(sign: AvatarSign, speed = 1): void {
+  listeners.forEach((f) => f(sign, speed));
+}
+
+export function onAvatarSign(f: Listener): () => void {
+  listeners.add(f);
+  return () => listeners.delete(f);
+}

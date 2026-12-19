@@ -15,6 +15,13 @@ import {
 } from 'lucide-react';
 import { soundFx } from '../utils/soundEffects.ts';
 import { PHRASE_VIDEOS } from './PhraseVideoLessons.tsx';
+import { AvatarSign, planSigning, playAvatarSign, signDuration } from '../utils/avatarSigns.ts';
+
+// One beat of the avatar's script: a whole sign, a fingerspelled letter, or a pause between words
+type Step =
+  | { kind: 'sign'; sign: AvatarSign; label: string }
+  | { kind: 'letter'; char: string }
+  | { kind: 'space' };
 
 interface TwoWayIntercomProps {
   onFingerspellLetter: (letter: string) => void;
@@ -58,8 +65,8 @@ export const TwoWayIntercom: React.FC<TwoWayIntercomProps> = ({ onFingerspellLet
   ]);
 
   const recognitionRef = useRef<any>(null);
-  const playbackTimerRef = useRef<NodeJS.Timeout | null>(null);
-  const activeLettersRef = useRef<string[]>([]);
+  const playbackTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const stepsRef = useRef<Step[]>([]);
   const currentIndexRef = useRef<number>(-1);
 
   // Initialize Web Speech API recognition if supported
@@ -95,7 +102,7 @@ export const TwoWayIntercom: React.FC<TwoWayIntercomProps> = ({ onFingerspellLet
         recognitionRef.current.abort();
       }
       if (playbackTimerRef.current) {
-        clearInterval(playbackTimerRef.current);
+        clearTimeout(playbackTimerRef.current);
       }
     };
   }, []);
@@ -147,86 +154,71 @@ export const TwoWayIntercom: React.FC<TwoWayIntercomProps> = ({ onFingerspellLet
     startFingerspellSequence(text);
   };
 
-  const startFingerspellSequence = (text: string) => {
-    if (playbackTimerRef.current) {
-      clearInterval(playbackTimerRef.current);
-      playbackTimerRef.current = null;
+  // The avatar's script for a message: whole signs where it knows them, fingerspelling for the rest
+  const buildSteps = (text: string): Step[] => {
+    const steps: Step[] = [];
+    for (const part of planSigning(text)) {
+      if (steps.length) steps.push({ kind: 'space' });
+      if (part.kind === 'sign') steps.push({ kind: 'sign', sign: part.sign, label: part.text });
+      else for (const ch of part.text) steps.push({ kind: 'letter', char: ch });
     }
+    return steps;
+  };
 
-    const cleanChars = text
-      .split('')
-      .filter((char) => /[A-Z ]/.test(char));
+  // How long each step stays up. Speed buttons scale whole signs too (Normal = 1200 ms per letter).
+  const stepMs = (step: Step) =>
+    step.kind === 'sign' ? signDuration(step.sign, 1200 / playbackSpeedMs) * 1000 + 150 : playbackSpeedMs;
 
-    if (cleanChars.length === 0) return;
-
-    activeLettersRef.current = cleanChars;
-    currentIndexRef.current = 0;
-    setCurrentCharIndex(0);
-    setActiveWord(text);
-    setIsPlaying(true);
-
-    // Immediately trigger first character
-    const firstChar = cleanChars[0];
-    if (firstChar !== ' ') {
-      onFingerspellLetter(firstChar);
+  const showStep = (idx: number) => {
+    const step = stepsRef.current[idx];
+    currentIndexRef.current = idx;
+    setCurrentCharIndex(idx);
+    if (step.kind === 'letter') {
+      onFingerspellLetter(step.char);
+      soundFx.playLetterBlip();
+    } else if (step.kind === 'sign') {
+      playAvatarSign(step.sign, 1200 / playbackSpeedMs);
       soundFx.playLetterBlip();
     }
+  };
 
-    playbackTimerRef.current = setInterval(() => {
-      const nextIdx = currentIndexRef.current + 1;
-      if (nextIdx >= activeLettersRef.current.length) {
-        // Finished sequence
-        if (playbackTimerRef.current) {
-          clearInterval(playbackTimerRef.current);
-          playbackTimerRef.current = null;
-        }
-        setIsPlaying(false);
-        setCurrentCharIndex(-1);
-        soundFx.playSuccessChime();
-        return;
-      }
+  const stopTimer = () => {
+    if (playbackTimerRef.current) {
+      clearTimeout(playbackTimerRef.current);
+      playbackTimerRef.current = null;
+    }
+  };
 
-      currentIndexRef.current = nextIdx;
-      setCurrentCharIndex(nextIdx);
-      const char = activeLettersRef.current[nextIdx];
+  // Show the current step, then move on when its time is up
+  const runFrom = (idx: number) => {
+    stopTimer();
+    if (idx >= stepsRef.current.length) {
+      setIsPlaying(false);
+      setCurrentCharIndex(-1);
+      soundFx.playSuccessChime();
+      return;
+    }
+    showStep(idx);
+    playbackTimerRef.current = setTimeout(() => runFrom(idx + 1), stepMs(stepsRef.current[idx]));
+  };
 
-      if (char !== ' ') {
-        onFingerspellLetter(char);
-        soundFx.playLetterBlip();
-      }
-    }, playbackSpeedMs);
+  const startFingerspellSequence = (text: string) => {
+    stopTimer();
+    const steps = buildSteps(text);
+    if (steps.length === 0) return;
+    stepsRef.current = steps;
+    setActiveWord(text);
+    setIsPlaying(true);
+    runFrom(0);
   };
 
   const togglePlaybackPause = () => {
     if (isPlaying) {
-      if (playbackTimerRef.current) {
-        clearInterval(playbackTimerRef.current);
-        playbackTimerRef.current = null;
-      }
+      stopTimer();
       setIsPlaying(false);
-    } else if (activeLettersRef.current.length > 0) {
+    } else if (stepsRef.current.length > 0) {
       setIsPlaying(true);
-      playbackTimerRef.current = setInterval(() => {
-        const nextIdx = currentIndexRef.current + 1;
-        if (nextIdx >= activeLettersRef.current.length) {
-          if (playbackTimerRef.current) {
-            clearInterval(playbackTimerRef.current);
-            playbackTimerRef.current = null;
-          }
-          setIsPlaying(false);
-          setCurrentCharIndex(-1);
-          soundFx.playSuccessChime();
-          return;
-        }
-
-        currentIndexRef.current = nextIdx;
-        setCurrentCharIndex(nextIdx);
-        const char = activeLettersRef.current[nextIdx];
-        if (char !== ' ') {
-          onFingerspellLetter(char);
-          soundFx.playLetterBlip();
-        }
-      }, playbackSpeedMs);
+      runFrom(currentIndexRef.current + 1);
     }
   };
 
@@ -249,7 +241,7 @@ export const TwoWayIntercom: React.FC<TwoWayIntercomProps> = ({ onFingerspellLet
               Two-Way Intercom (Speech &rarr; ASL Avatar)
             </h2>
             <p className="panel-sub">
-              Speak or type, and the signing avatar fingerspells it for a Deaf person to read
+              Speak or type, and the avatar signs it: whole signs for words she knows, fingerspelling for the rest
             </p>
           </div>
         </div>
@@ -261,7 +253,7 @@ export const TwoWayIntercom: React.FC<TwoWayIntercomProps> = ({ onFingerspellLet
           <div className="flex items-center justify-between gap-3 text-[13px] text-white/70">
             <span className="flex items-center gap-1.5 font-semibold text-[#ff9e7d]">
               <Hand className="w-4 h-4" aria-hidden="true" />
-              Now fingerspelling
+              Now signing
             </span>
             <div className="flex items-center gap-1">
               <span className="flex items-center gap-1 mr-1">
@@ -291,16 +283,19 @@ export const TwoWayIntercom: React.FC<TwoWayIntercomProps> = ({ onFingerspellLet
           <div
             className="flex flex-wrap gap-2 items-center"
             role="img"
-            aria-label={`Fingerspelling ${activeLettersRef.current.join('')}, letter ${currentCharIndex + 1} of ${activeLettersRef.current.length}`}
+            aria-label={`Signing ${activeWord}, step ${currentCharIndex + 1} of ${stepsRef.current.length}`}
           >
-            {activeLettersRef.current.map((char, idx) => {
+            {stepsRef.current.map((step, idx) => {
               const isCurrent = currentCharIndex === idx;
               const isPassed = currentCharIndex > idx;
               return (
                 <div
                   key={idx}
-                  className={`font-display min-w-[40px] h-12 px-2 rounded-xl flex items-center justify-center font-bold text-xl transition-all duration-200 ${
-                    char === ' '
+                  title={step.kind === 'sign' ? 'A whole sign' : step.kind === 'letter' ? 'Fingerspelled' : undefined}
+                  className={`font-display min-w-[40px] h-12 px-2 rounded-xl flex items-center justify-center gap-1.5 font-bold transition-all duration-200 ${
+                    step.kind === 'sign' ? 'text-[15px] px-3' : 'text-xl'
+                  } ${
+                    step.kind === 'space'
                       ? 'w-4 min-w-0 bg-transparent text-white/30'
                       : isCurrent
                       ? 'bg-[#ff5b2e] text-white shadow-[0_0_24px_rgba(255,91,46,0.55)] scale-110'
@@ -309,7 +304,8 @@ export const TwoWayIntercom: React.FC<TwoWayIntercomProps> = ({ onFingerspellLet
                       : 'bg-white/5 text-white/35'
                   }`}
                 >
-                  {char === ' ' ? '•' : char}
+                  {step.kind === 'sign' && <Hand className="w-4 h-4" aria-hidden="true" />}
+                  {step.kind === 'space' ? '•' : step.kind === 'sign' ? step.label : step.char}
                 </div>
               );
             })}
@@ -441,7 +437,7 @@ export const TwoWayIntercom: React.FC<TwoWayIntercomProps> = ({ onFingerspellLet
             </div>
           </div>
 
-          <span className="text-[13px] text-[#5b6372]">Tap a quick reply to fingerspell it:</span>
+          <span className="text-[13px] text-[#5b6372]">Tap a quick reply to sign it:</span>
         </div>
 
         {/* Quick phrases pills */}
