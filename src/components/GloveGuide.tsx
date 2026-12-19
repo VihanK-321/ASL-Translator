@@ -260,7 +260,7 @@ export const GloveGuide: React.FC<Props> = ({ holdMs, repeatMs, onTryLetter }) =
                   className="h-10 px-3 rounded-xl bg-[#ff5b2e] hover:bg-[#ec4a1d] text-white text-[13px] font-semibold flex items-center gap-1.5 cursor-pointer shrink-0"
                 >
                   <Play className="w-3.5 h-3.5" aria-hidden="true" />
-                  Show on the 3D hand
+                  Show on the avatar
                 </button>
               </div>
               <p className="text-[14px] text-white/75 mt-3">{pickedRule.description}</p>

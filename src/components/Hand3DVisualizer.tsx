@@ -436,6 +436,9 @@ function getSensorsPose(sensors: SensorReading): HandPose {
   };
 }
 
+// How far the camera sits from the signing avatar (head, hands and chest in view)
+const AVATAR_ZOOM = 8.4;
+
 export const Hand3DVisualizer: React.FC<Hand3DVisualizerProps> = ({
   sensors,
   detectedLetter,
@@ -454,9 +457,9 @@ export const Hand3DVisualizer: React.FC<Hand3DVisualizerProps> = ({
   // Interactive mouse drag orbit controls refs
   const isDraggingRef = useRef(false);
   const previousMousePositionRef = useRef({ x: 0, y: 0 });
-  const targetRotationRef = useRef({ x: deg(14), y: deg(-28) });
-  const handRotationRef = useRef({ x: deg(14), y: deg(-28) });
-  const cameraZoomRef = useRef(4.8);
+  const targetRotationRef = useRef({ x: deg(3), y: deg(-6) });
+  const handRotationRef = useRef({ x: deg(3), y: deg(-6) });
+  const cameraZoomRef = useRef(AVATAR_ZOOM);
 
   // Animation pose interpolation refs
   const initialLetter = targetLetter || detectedLetter || 'A';
@@ -503,7 +506,7 @@ export const Hand3DVisualizer: React.FC<Hand3DVisualizerProps> = ({
     const height = container.clientHeight || 340;
 
     const camera = new THREE.PerspectiveCamera(38, width / height, 0.1, 1000);
-    camera.position.set(0, 0.4, 4.8);
+    camera.position.set(0, 0.7, cameraZoomRef.current);
 
     const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
     renderer.setSize(width, height);
@@ -532,33 +535,30 @@ export const Hand3DVisualizer: React.FC<Hand3DVisualizerProps> = ({
     warmFillLight.position.set(2, -4, 4);
     scene.add(warmFillLight);
 
-    // Subtle reflective grid plane beneath the hand
-    const gridHelper = new THREE.GridHelper(6, 12, 0xcbd5e1, 0xe2e8f0);
-    gridHelper.position.y = -1.6;
-    scene.add(gridHelper);
-
     // 3. Materials
-    // Matte dark graphite glove skin with subtle specular shine
+    // The signing avatar's skin (the hand reuses the original rig, so every letter shape is unchanged)
+    const SKIN = 0xd9a07c;
     const gloveMaterial = new THREE.MeshStandardMaterial({
-      color: 0x1e293b,
-      roughness: 0.35,
-      metalness: 0.25,
+      color: SKIN,
+      roughness: 0.75,
+      metalness: 0,
     });
 
-    // Metallic joint knuckles
+    // Knuckles and fingertips, a shade darker so the finger joints read
     const jointMaterial = new THREE.MeshStandardMaterial({
-      color: 0x475569,
-      roughness: 0.2,
-      metalness: 0.85,
+      color: 0xcf9470,
+      roughness: 0.75,
+      metalness: 0,
     });
 
-    // Cyberpunk flex sensor strip material (glowing dorsal ribbons on fingers)
+    // The glove's flex-sensor strips are hidden on the avatar's bare hand
     const flexSensorMaterial = new THREE.MeshStandardMaterial({
       color: 0x0284c7,
       emissive: 0x0369a1,
       emissiveIntensity: 0.6,
       roughness: 0.2,
       metalness: 0.7,
+      visible: false,
     });
 
     const palmAccentMaterial = new THREE.MeshStandardMaterial({
@@ -763,6 +763,118 @@ export const Hand3DVisualizer: React.FC<Hand3DVisualizerProps> = ({
     thumbTip.castShadow = true;
     thumbIpGroup.add(thumbTip);
 
+    // 4b. The signing avatar: a person built around the hand rig.
+    // The glove's cuff, wrist band and circuit plate are hidden; a sleeve and arm take their place.
+    forearmMesh.visible = false;
+    wristBandMesh.visible = false;
+    palmPlateMesh.visible = false;
+
+    const figure = new THREE.Group();
+    figure.position.set(0.35, -0.55, 0);
+    scene.add(figure);
+
+    const skinMat = new THREE.MeshStandardMaterial({ color: SKIN, roughness: 0.7, metalness: 0 });
+    const shirtMat = new THREE.MeshStandardMaterial({ color: 0xc2410c, roughness: 0.85, metalness: 0 });
+    const hairMat = new THREE.MeshStandardMaterial({ color: 0x2b1d16, roughness: 0.9, metalness: 0 });
+    const darkMat = new THREE.MeshStandardMaterial({ color: 0x1a1210, roughness: 0.5, metalness: 0 });
+    const whiteMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.4, metalness: 0 });
+    const lipMat = new THREE.MeshStandardMaterial({ color: 0x9a3b3b, roughness: 0.6, metalness: 0 });
+
+    const addMesh = (geom: THREE.BufferGeometry, mat: THREE.Material, x: number, y: number, z: number, parent: THREE.Object3D = figure) => {
+      const m = new THREE.Mesh(geom, mat);
+      m.position.set(x, y, z);
+      m.castShadow = true;
+      parent.add(m);
+      return m;
+    };
+
+    // Body
+    const torso = addMesh(new THREE.CapsuleGeometry(1.1, 1.7, 8, 24), shirtMat, 0, -1.3, 0);
+    torso.scale.set(1.18, 1, 0.62);
+    addMesh(new THREE.CylinderGeometry(0.3, 0.34, 0.6, 20), skinMat, 0, 0.92, 0);
+    addMesh(new THREE.SphereGeometry(0.5, 20, 16), shirtMat, -1.22, 0.32, 0);
+    addMesh(new THREE.SphereGeometry(0.5, 20, 16), shirtMat, 1.22, 0.32, 0);
+
+    // Head and face
+    const headGroup = new THREE.Group();
+    headGroup.position.set(0, 1.95, 0);
+    figure.add(headGroup);
+    const head = addMesh(new THREE.SphereGeometry(0.9, 32, 24), skinMat, 0, 0, 0, headGroup);
+    head.scale.set(0.95, 1.08, 0.95);
+    addMesh(new THREE.SphereGeometry(0.17, 12, 12), skinMat, -0.86, -0.02, 0, headGroup);
+    addMesh(new THREE.SphereGeometry(0.17, 12, 12), skinMat, 0.86, -0.02, 0, headGroup);
+    // Hair: a cap over the top and a fuller back
+    const hairCap = addMesh(new THREE.SphereGeometry(0.95, 32, 16, 0, Math.PI * 2, 0, Math.PI * 0.42), hairMat, 0, 0.06, -0.04, headGroup);
+    hairCap.rotation.x = -0.28;
+    const hairBack = addMesh(new THREE.SphereGeometry(0.92, 24, 16), hairMat, 0, -0.18, -0.26, headGroup);
+    hairBack.scale.set(1.02, 1.08, 0.85);
+    // Eyes, brows, nose, smile
+    addMesh(new THREE.SphereGeometry(0.15, 16, 12), whiteMat, -0.3, 0.06, 0.74, headGroup);
+    addMesh(new THREE.SphereGeometry(0.15, 16, 12), whiteMat, 0.3, 0.06, 0.74, headGroup);
+    addMesh(new THREE.SphereGeometry(0.085, 12, 12), darkMat, -0.3, 0.06, 0.86, headGroup);
+    addMesh(new THREE.SphereGeometry(0.085, 12, 12), darkMat, 0.3, 0.06, 0.86, headGroup);
+    const browL = addMesh(new THREE.BoxGeometry(0.26, 0.05, 0.05), hairMat, -0.3, 0.3, 0.8, headGroup);
+    const browR = addMesh(new THREE.BoxGeometry(0.26, 0.05, 0.05), hairMat, 0.3, 0.3, 0.8, headGroup);
+    browL.rotation.z = 0.12;
+    browR.rotation.z = -0.12;
+    addMesh(new THREE.SphereGeometry(0.09, 12, 12), skinMat, 0, -0.14, 0.9, headGroup);
+    const smile = addMesh(new THREE.TorusGeometry(0.2, 0.035, 8, 24, Math.PI), lipMat, 0, -0.34, 0.8, headGroup);
+    smile.rotation.z = Math.PI;
+
+    // Resting arm (the signer's left, on the viewer's right)
+    const limb = (from: THREE.Vector3, to: THREE.Vector3, radius: number, mat: THREE.Material) => {
+      const m = new THREE.Mesh(new THREE.CylinderGeometry(radius, radius, 1, 18), mat);
+      const dir = to.clone().sub(from);
+      m.position.copy(from.clone().add(to).multiplyScalar(0.5));
+      m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.clone().normalize());
+      m.scale.y = dir.length();
+      figure.add(m);
+      return m;
+    };
+    const lShoulder = new THREE.Vector3(1.3, 0.25, 0);
+    const lElbow = new THREE.Vector3(1.62, -1.45, 0.15);
+    const lWrist = new THREE.Vector3(1.0, -2.35, 0.85);
+    limb(lShoulder, lElbow, 0.3, shirtMat);
+    limb(lElbow, lWrist, 0.27, shirtMat);
+    addMesh(new THREE.SphereGeometry(0.3, 16, 12), shirtMat, lElbow.x, lElbow.y, lElbow.z);
+    addMesh(new THREE.SphereGeometry(0.3, 16, 12), skinMat, lWrist.x, lWrist.y, lWrist.z);
+
+    // Signing arm (the signer's right, on the viewer's left): the hand rig sits beside the face,
+    // turned so its palm faces the viewer, as when fingerspelling.
+    scene.remove(handRoot);
+    figure.add(handRoot);
+    handRoot.position.set(-1.5, 1.45, 1.2);
+    handRoot.rotation.set(0, Math.PI, 0);
+    handRoot.scale.setScalar(0.95);
+
+    // Sleeve from the wrist down to the elbow, moving with the wrist
+    const sleeve = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.3, 1.9, 18), shirtMat);
+    sleeve.position.set(0, -1.45, 0);
+    sleeve.castShadow = true;
+    wristGroup.add(sleeve);
+    const elbowMarker = new THREE.Object3D();
+    elbowMarker.position.set(0, -2.4, 0);
+    wristGroup.add(elbowMarker);
+
+    // Upper arm from the shoulder to the elbow, re-aimed every frame
+    const rShoulder = new THREE.Vector3(-1.3, 0.25, 0);
+    const upperArm = new THREE.Mesh(new THREE.CylinderGeometry(0.31, 0.31, 1, 18), shirtMat);
+    upperArm.castShadow = true;
+    figure.add(upperArm);
+    const elbowBall = addMesh(new THREE.SphereGeometry(0.3, 16, 12), shirtMat, 0, 0, 0);
+    const elbowWorld = new THREE.Vector3();
+    const yAxis = new THREE.Vector3(0, 1, 0);
+    const placeUpperArm = () => {
+      figure.updateMatrixWorld(true);
+      elbowMarker.getWorldPosition(elbowWorld);
+      figure.worldToLocal(elbowWorld);
+      elbowBall.position.copy(elbowWorld);
+      const dir = elbowWorld.clone().sub(rShoulder);
+      upperArm.position.copy(rShoulder.clone().add(elbowWorld).multiplyScalar(0.5));
+      upperArm.quaternion.setFromUnitVectors(yAxis, dir.clone().normalize());
+      upperArm.scale.y = dir.length();
+    };
+
     // 5. Mouse Interaction / Orbit controls
     const onMouseDown = (e: MouseEvent) => {
       isDraggingRef.current = true;
@@ -786,7 +898,7 @@ export const Hand3DVisualizer: React.FC<Hand3DVisualizerProps> = ({
 
     const onWheel = (e: WheelEvent) => {
       e.preventDefault();
-      cameraZoomRef.current = Math.max(2.5, Math.min(7.5, cameraZoomRef.current + e.deltaY * 0.003));
+      cameraZoomRef.current = Math.max(4.5, Math.min(14, cameraZoomRef.current + e.deltaY * 0.004));
     };
 
     // Touch support for mobile devices
@@ -880,15 +992,23 @@ export const Hand3DVisualizer: React.FC<Hand3DVisualizerProps> = ({
       handRotationRef.current.y += (targetRotationRef.current.y - handRotationRef.current.y) * 0.14;
 
       // Smooth camera zoom
-      camera.position.z += (cameraZoomRef.current - camera.position.z) * 0.1;
+      // On narrow panels the camera steps back further so the signing hand stays in view
+      const fit = Math.max(1, 1.12 / camera.aspect);
+      camera.position.z += (cameraZoomRef.current * fit - camera.position.z) * 0.1;
 
       // Smooth joint interpolation (0.15 = quick, natural fingerspelling transition)
       lerpPose(currentPoseRef.current, targetPoseRef.current, 0.16);
       const pose = currentPoseRef.current;
 
-      // Apply root orbit rotation
-      handRoot.rotation.x = handRotationRef.current.x;
-      handRoot.rotation.y = handRotationRef.current.y;
+      // Apply orbit rotation to the whole avatar
+      figure.rotation.x = handRotationRef.current.x;
+      figure.rotation.y = handRotationRef.current.y;
+
+      // Gentle idle life: a slow head tilt and breathing
+      const tNow = performance.now() * 0.001;
+      headGroup.rotation.z = Math.sin(tNow * 0.7) * 0.03;
+      headGroup.rotation.y = Math.sin(tNow * 0.45) * 0.05;
+      torso.scale.y = 1 + Math.sin(tNow * 1.6) * 0.008;
 
       // Apply wrist orientation
       wristGroup.rotation.x = pose.wrist.pitch;
@@ -954,6 +1074,7 @@ export const Hand3DVisualizer: React.FC<Hand3DVisualizerProps> = ({
         wristGroup.position.y = -0.6;
       }
 
+      placeUpperArm();
       renderer.render(scene, camera);
     };
 
@@ -1001,14 +1122,14 @@ export const Hand3DVisualizer: React.FC<Hand3DVisualizerProps> = ({
   };
 
   const resetCamera = () => {
-    setRotation(deg(12), deg(-25));
-    cameraZoomRef.current = 4.8;
+    setRotation(deg(3), deg(-6));
+    cameraZoomRef.current = AVATAR_ZOOM;
   };
 
   const setViewAngle = (view: 'perspective' | 'front' | 'side' | 'top') => {
     setCameraView(view);
     if (view === 'perspective') {
-      setRotation(deg(12), deg(-25));
+      setRotation(deg(3), deg(-6));
     } else if (view === 'front') {
       setRotation(0, 0);
     } else if (view === 'side') {
@@ -1037,9 +1158,9 @@ export const Hand3DVisualizer: React.FC<Hand3DVisualizerProps> = ({
             <Compass />
           </div>
           <div>
-            <h3 className="panel-title">3D ASL Kinematic Glove</h3>
+            <h3 className="panel-title">ASL Signing Avatar</h3>
             <p className="panel-sub">
-              Drag to rotate in 3D • Scroll to zoom • Real-time finger transition
+              Fingerspells each letter • Drag to turn • Scroll to zoom
             </p>
           </div>
         </div>
@@ -1068,7 +1189,7 @@ export const Hand3DVisualizer: React.FC<Hand3DVisualizerProps> = ({
       </div>
 
       {/* 3D WebGL Canvas Viewport */}
-      <div className="relative w-full h-[320px] bg-white border-y border-slate-200 overflow-hidden cursor-grab active:cursor-grabbing">
+      <div className="relative w-full h-[380px] bg-white border-y border-slate-200 overflow-hidden cursor-grab active:cursor-grabbing">
         {/* Three.js Mount Container */}
         <div ref={mountRef} className="w-full h-full" />
 
@@ -1114,7 +1235,7 @@ export const Hand3DVisualizer: React.FC<Hand3DVisualizerProps> = ({
 
         {/* Rotation Hint */}
         <div className="absolute bottom-3 left-4 text-[10px] text-slate-500 pointer-events-none hidden sm:flex items-center gap-1">
-          <span>Click &amp; drag 3D glove to inspect finger flexion</span>
+          <span>Drag the avatar to turn it</span>
         </div>
       </div>
 

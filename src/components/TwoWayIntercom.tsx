@@ -14,10 +14,18 @@ import {
   Clock,
 } from 'lucide-react';
 import { soundFx } from '../utils/soundEffects.ts';
+import { PHRASE_VIDEOS } from './PhraseVideoLessons.tsx';
 
 interface TwoWayIntercomProps {
   onFingerspellLetter: (letter: string) => void;
 }
+
+// Phrases with a real-signer clip on Learn: when a sent message matches one, the clip plays too,
+// because a whole ASL sign shows movement the fingerspelling avatar can't.
+type PhraseClip = (typeof PHRASE_VIDEOS)[number];
+const clipKey = (s: string) => s.toLowerCase().replace(/[^a-z ]/g, '').replace(/\s+/g, ' ').trim();
+const findPhraseClip = (text: string): PhraseClip | null =>
+  PHRASE_VIDEOS.find((v) => clipKey(v.phrase) === clipKey(text)) ?? null;
 
 const QUICK_PHRASES = [
   'HELLO',
@@ -37,6 +45,7 @@ export const TwoWayIntercom: React.FC<TwoWayIntercomProps> = ({ onFingerspellLet
   const [playbackSpeedMs, setPlaybackSpeedMs] = useState(1200);
   const [currentCharIndex, setCurrentCharIndex] = useState(-1);
   const [activeWord, setActiveWord] = useState('');
+  const [clip, setClip] = useState<PhraseClip | null>(null);
   const [messages, setMessages] = useState<
     Array<{ id: string; sender: 'partner' | 'glove'; text: string; timestamp: string }>
   >([
@@ -133,6 +142,7 @@ export const TwoWayIntercom: React.FC<TwoWayIntercomProps> = ({ onFingerspellLet
     };
     setMessages((prev) => [...prev, newMsg]);
     setInputText('');
+    setClip(findPhraseClip(text));
 
     startFingerspellSequence(text);
   };
@@ -236,10 +246,10 @@ export const TwoWayIntercom: React.FC<TwoWayIntercomProps> = ({ onFingerspellLet
           </div>
           <div>
             <h2 className="panel-title">
-              Two-Way Intercom (Speech &rarr; 3D ASL Sign)
+              Two-Way Intercom (Speech &rarr; ASL Avatar)
             </h2>
             <p className="panel-sub">
-              Speak or type, and the 3D hand fingerspells it for a Deaf person to read
+              Speak or type, and the signing avatar fingerspells it for a Deaf person to read
             </p>
           </div>
         </div>
@@ -307,10 +317,42 @@ export const TwoWayIntercom: React.FC<TwoWayIntercomProps> = ({ onFingerspellLet
         </div>
       )}
 
+      {/* Real-signer clip for a phrase that has one */}
+      {clip && (
+        <div className="rounded-2xl border border-[#e4e7ec] bg-[#f7f8fa] p-3 sm:p-4 space-y-2">
+          <div className="flex items-center justify-between gap-2">
+            <div className="text-[13px] font-bold text-[#0d1321]">
+              How a person signs "{clip.phrase}"
+              <span className="font-normal text-[#5b6372]"> — the whole sign, not spelled</span>
+            </div>
+            <button
+              onClick={() => setClip(null)}
+              className="text-[12px] font-semibold text-[#5b6372] hover:text-[#0d1321] px-2 py-1 rounded-lg hover:bg-white cursor-pointer"
+              aria-label="Close the signing clip"
+            >
+              Close
+            </button>
+          </div>
+          <div className="relative w-full max-w-md aspect-video rounded-xl overflow-hidden bg-[#0d1321]">
+            <iframe
+              key={clip.youtubeId}
+              className="absolute inset-0 w-full h-full"
+              src={`https://www.youtube-nocookie.com/embed/${clip.youtubeId}?autoplay=1&mute=1&loop=1&playlist=${clip.youtubeId}&rel=0&playsinline=1&cc_load_policy=0`}
+              title={`ASL sign for ${clip.phrase}, signed by Dr. Bill Vicars`}
+              allow="autoplay; encrypted-media; picture-in-picture"
+              allowFullScreen
+            />
+          </div>
+          <p className="text-[12px] text-[#5b6372]">
+            {clip.how} Signed by Dr. Bill Vicars, ASL University (Lifeprint.com).
+          </p>
+        </div>
+      )}
+
       {/* Voice & Text Input Box */}
       <div className="space-y-3">
-        <div className="flex gap-2">
-          <div className="relative flex-1">
+        <div className="flex flex-wrap gap-2">
+          <div className="relative flex-1 min-w-[240px]">
             <label htmlFor="intercom-input" className="sr-only">
               Words to fingerspell
             </label>
@@ -364,13 +406,13 @@ export const TwoWayIntercom: React.FC<TwoWayIntercomProps> = ({ onFingerspellLet
             <span className="hidden sm:inline">Say aloud</span>
           </button>
 
-          {/* Send and Sign in 3D Button */}
+          {/* Send and sign button */}
           <button
             onClick={() => handleSendAndPlay()}
             disabled={!inputText.trim()}
             className="h-12 px-5 rounded-xl font-bold text-sm bg-[#ff5b2e] hover:bg-[#ec4a1d] disabled:opacity-40 disabled:hover:bg-[#ff5b2e] disabled:cursor-not-allowed text-white flex items-center gap-2 transition-colors shrink-0 cursor-pointer"
           >
-            <span>Sign in 3D</span>
+            <span>Sign it</span>
             <ArrowRight className="w-4 h-4" />
           </button>
         </div>
@@ -440,7 +482,7 @@ export const TwoWayIntercom: React.FC<TwoWayIntercomProps> = ({ onFingerspellLet
               <button
                 onClick={() => startFingerspellSequence(m.text)}
                 className="h-10 px-3 rounded-xl text-[13px] font-semibold bg-white border border-[#d9dde3] hover:border-[#ff9e7d] hover:text-[#c2361a] text-[#0d1321] transition-colors flex items-center gap-1.5 shrink-0 cursor-pointer"
-                aria-label={`Replay ${m.text} on the 3D hand`}
+                aria-label={`Replay ${m.text} on the avatar`}
               >
                 <Play className="w-3.5 h-3.5" aria-hidden="true" />
                 Replay
