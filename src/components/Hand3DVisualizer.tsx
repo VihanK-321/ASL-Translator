@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState, useMemo } from 'react';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { SensorReading } from '../types.ts';
 import { AnimatedNumber } from './AnimatedNumber.tsx';
 import { ASL_RULES, zoneName } from '../utils/aslRules.ts';
@@ -441,6 +442,39 @@ function getSensorsPose(sensors: SensorReading): HandPose {
 const AVATAR_ZOOM = 8.4;
 
 // Michelle's pose: arm angles (degrees, added to her T-pose) and which local axis bends each finger joint
+// Load the avatar model once and keep it for the whole visit
+let avatarSource: THREE.Object3D | null = null;
+let avatarPromise: Promise<THREE.Object3D> | null = null;
+const loadAvatar = () => {
+  if (!avatarPromise) {
+    avatarPromise = new GLTFLoader().loadAsync('/models/michelle.glb').then((gltf) => {
+      gltf.scene.traverse((o) => {
+        const mesh = o as THREE.Mesh;
+        if (!mesh.isMesh) return;
+        mesh.castShadow = true;
+        mesh.frustumCulled = false;
+        // Matte finish: no shine or reflections on her skin, clothes or glasses
+        const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+        for (const m of mats as THREE.MeshStandardMaterial[]) {
+          if ('metalness' in m) m.metalness = 0;
+          if ('roughness' in m) m.roughness = 1;
+          m.metalnessMap = null;
+          m.roughnessMap = null;
+          m.envMap = null;
+          m.needsUpdate = true;
+        }
+      });
+      avatarSource = gltf.scene;
+      return gltf.scene;
+    });
+    avatarPromise.catch(() => {
+      avatarPromise = null; // try again next time
+    });
+  }
+  return avatarPromise;
+};
+// Start loading as soon as the app opens
+if (typeof window !== 'undefined') loadAvatar().catch(() => {});
 const AVATAR_CFG = {
   height: 13.7,
   headY: 0.6,
@@ -897,50 +931,43 @@ export const Hand3DVisualizer: React.FC<Hand3DVisualizerProps> = ({
     let modelReady = false;
     // Pose settings for her arms and finger axes (degrees), tuned by eye
     const cfg = AVATAR_CFG;
-    new GLTFLoader().load(
-      '/models/michelle.glb',
-      (gltf) => {
-        const model = gltf.scene;
-        model.traverse((o) => {
-          if ((o as THREE.Bone).isBone) {
-            const key = o.name.replace(/^mixamorig:?/, '');
-            mBones[key] = o;
-            mRest[key] = o.quaternion.clone();
-          }
-          const mesh = o as THREE.Mesh;
-          if (mesh.isMesh) {
-            mesh.castShadow = true;
-            mesh.frustumCulled = false;
-            // Matte finish: no shine or reflections on her skin, clothes or glasses
-            const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
-            for (const m of mats as THREE.MeshStandardMaterial[]) {
-              if ('metalness' in m) m.metalness = 0;
-              if ('roughness' in m) m.roughness = 1;
-              m.metalnessMap = null;
-              m.roughnessMap = null;
-              m.envMap = null;
-              m.needsUpdate = true;
-            }
-          }
-        });
-        // Scale her to the scene and stand her so her head sits where the simple avatar's is
-        const box = new THREE.Box3().setFromObject(model);
-        const h = box.max.y - box.min.y || 1;
-        model.scale.setScalar(cfg.height / h);
-        model.updateMatrixWorld(true);
-        const headPos = new THREE.Vector3();
-        mBones.Head?.getWorldPosition(headPos);
-        model.position.set(-headPos.x + cfg.offsetX, cfg.headY - headPos.y, -headPos.z);
-        avatarRoot.add(model);
-        figure.visible = false;
-        modelReady = true;
-      },
-      undefined,
-      () => {
-        /* keep the simple avatar */
-      }
-    );
-
+    // Her model is loaded once per visit and kept, so switching tabs shows her straight away
+    // (the simple avatar appears only if she can't load at all)
+    figure.visible = false;
+    const placeModel = (source: THREE.Object3D) => {
+      const model = cloneSkinned(source);
+      model.traverse((o) => {
+        if ((o as THREE.Bone).isBone) {
+          const key = o.name.replace(/^mixamorig:?/, '');
+          mBones[key] = o;
+          mRest[key] = o.quaternion.clone();
+        }
+      });
+      // Scale her to the scene and stand her so her head sits where the simple avatar's is
+      model.updateMatrixWorld(true);
+      const box = new THREE.Box3().setFromObject(model);
+      const h = box.max.y - box.min.y || 1;
+      model.scale.setScalar(cfg.height / h);
+      model.updateMatrixWorld(true);
+      const headPos = new THREE.Vector3();
+      mBones.Head?.getWorldPosition(headPos);
+      model.position.set(-headPos.x + cfg.offsetX, cfg.headY - headPos.y, -headPos.z);
+      avatarRoot.add(model);
+      modelReady = true;
+    };
+    let disposed = false;
+    if (avatarSource) {
+      placeModel(avatarSource);
+    } else {
+      loadAvatar().then(
+        (src) => {
+          if (!disposed) placeModel(src);
+        },
+        () => {
+          if (!disposed) figure.visible = true;
+        }
+      );
+    }
     const tmpQ = new THREE.Quaternion();
     const tmpE = new THREE.Euler();
     const setBone = (name: string, x: number, y: number, z: number) => {
@@ -1286,6 +1313,7 @@ export const Hand3DVisualizer: React.FC<Hand3DVisualizerProps> = ({
 
     // Cleanup
     return () => {
+      disposed = true;
       cancelAnimationFrame(animationFrameId);
       resizeObserver.disconnect();
 
