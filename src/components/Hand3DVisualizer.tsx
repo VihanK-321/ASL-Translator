@@ -1278,7 +1278,8 @@ export const Hand3DVisualizer: React.FC<Hand3DVisualizerProps> = ({
     };
 
     // The sign being played, if any
-    const play = { sign: null as AvatarSign | null, start: 0, speed: 1 };    const unsubscribeSigns = onAvatarSign((sign, speed) => {
+    const play = { sign: null as AvatarSign | null, start: 0, speed: 1 };
+    const unsubscribeSigns = onAvatarSign((sign, speed) => {
       play.sign = sign;
       play.start = performance.now();
       play.speed = speed;
