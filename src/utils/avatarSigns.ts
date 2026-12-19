@@ -27,10 +27,33 @@ export interface SignKey {
   r?: HandKey;
   /** Other (left) hand. Left out of every key: it rests at her side. */
   l?: HandKey;
+  /** Facial expression from this key on (ASL grammar lives on the face too). */
+  face?: FaceExpression;
 }
+
+/**
+ * Her facial expressions. Brows, mouth and head carry meaning in ASL:
+ * wh = what/where/how questions (brows down), yn = yes/no questions (brows up),
+ * yes / no add a head nod / shake.
+ */
+export type FaceExpression =
+  | 'neutral'
+  | 'happy'
+  | 'smile'
+  | 'calm'
+  | 'plead'
+  | 'sad'
+  | 'concern'
+  | 'yes'
+  | 'no'
+  | 'wh'
+  | 'yn'
+  | 'aha';
 
 export interface AvatarSign {
   id: string;
+  /** The sentence's face (a question) held across the whole sign. */
+  mood?: FaceExpression | null;
   /** Shown on the avatar while she signs it. */
   label: string;
   keys: SignKey[];
@@ -371,6 +394,34 @@ export function composeSigns(signs: AvatarSign[], label?: string): AvatarSign {
     keys,
   };
 }
+// The face that goes with each sign
+const SIGN_FACES: Record<string, FaceExpression> = {
+  hello: 'smile',
+  hi: 'smile',
+  thankyou: 'happy',
+  please: 'plead',
+  sorry: 'sad',
+  yes: 'yes',
+  no: 'no',
+  what: 'wh',
+  how: 'wh',
+  nice: 'happy',
+  meet: 'happy',
+  good: 'happy',
+  morning: 'happy',
+  night: 'calm',
+  later: 'happy',
+  excuseme: 'concern',
+  iloveyou: 'smile',
+  help: 'concern',
+  understand: 'aha',
+  friend: 'happy',
+  fine: 'happy',
+};
+for (const s of Object.values(AVATAR_SIGNS)) {
+  if (s.keys.length) s.keys[0] = { ...s.keys[0], face: SIGN_FACES[s.id] ?? 'neutral' };
+}
+
 AVATAR_SIGNS.seeyoulater = composeSigns(
   [AVATAR_SIGNS.see, AVATAR_SIGNS.you, AVATAR_SIGNS.later],
   'SEE YOU LATER'
@@ -518,7 +569,7 @@ export function showAvatar(): void {
 export function playPhrase(text: string, speed = 1, reveal = false): boolean {
   const signs = signsForPhrase(text);
   if (!signs) return false;
-  playAvatarSign(composeSigns(signs), speed);
+  playAvatarSign({ ...composeSigns(signs), mood: sentenceMood(text) }, speed);
   if (reveal) showAvatar();
   return true;
 }
@@ -538,6 +589,25 @@ const listeners = new Set<Listener>();
 /** Ask the avatar to sign this. `speed` 1 is normal; 0.5 is half speed. */
 export function playAvatarSign(sign: AvatarSign, speed = 1): void {
   listeners.forEach((f) => f(sign, speed));
+}
+
+// A sentence's mood (a question) shows on her face across all its signs and spelled words
+type MoodListener = (mood: FaceExpression | null) => void;
+const moodListeners = new Set<MoodListener>();
+export function setAvatarMood(mood: FaceExpression | null): void {
+  moodListeners.forEach((f) => f(mood));
+}
+export function onAvatarMood(f: MoodListener): () => void {
+  moodListeners.add(f);
+  return () => moodListeners.delete(f);
+}
+
+/** The face a whole sentence needs: wh-questions lower the brows, other questions raise them. */
+export function sentenceMood(text: string): FaceExpression | null {
+  const words = normalise(text).split(' ');
+  if (['what', 'whats', 'where', 'who', 'when', 'why', 'how', 'which'].some((w) => words.includes(w))) return 'wh';
+  if (text.trim().endsWith('?')) return 'yn';
+  return null;
 }
 
 export function onAvatarSign(f: Listener): () => void {

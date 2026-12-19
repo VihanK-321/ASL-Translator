@@ -15,7 +15,7 @@ import {
 } from 'lucide-react';
 import { soundFx } from '../utils/soundEffects.ts';
 import { PHRASE_VIDEOS } from './PhraseVideoLessons.tsx';
-import { AvatarSign, planSigning, playAvatarSign, signDuration } from '../utils/avatarSigns.ts';
+import { AvatarSign, planSigning, playAvatarSign, sentenceMood, setAvatarMood, signDuration } from '../utils/avatarSigns.ts';
 
 // One beat of the avatar's script: a whole sign, a fingerspelled letter, or a pause between words
 type Step =
@@ -98,6 +98,7 @@ export const TwoWayIntercom: React.FC<TwoWayIntercomProps> = ({ onFingerspellLet
     }
 
     return () => {
+      setAvatarMood(null);
       if (recognitionRef.current) {
         recognitionRef.current.abort();
       }
@@ -195,6 +196,7 @@ export const TwoWayIntercom: React.FC<TwoWayIntercomProps> = ({ onFingerspellLet
     if (idx >= stepsRef.current.length) {
       setIsPlaying(false);
       setCurrentCharIndex(-1);
+      setAvatarMood(null);
       soundFx.playSuccessChime();
       return;
     }
@@ -207,6 +209,8 @@ export const TwoWayIntercom: React.FC<TwoWayIntercomProps> = ({ onFingerspellLet
     const steps = buildSteps(text);
     if (steps.length === 0) return;
     stepsRef.current = steps;
+    // A question shows on her face for the whole sentence
+    setAvatarMood(sentenceMood(text));
     setActiveWord(text);
     setIsPlaying(true);
     runFrom(0);

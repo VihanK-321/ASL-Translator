@@ -11,6 +11,8 @@ import {
   SIGN_EASE_IN,
   SIGN_EASE_OUT,
   V3 as SignV3,
+  FaceExpression,
+  onAvatarMood,
   onAvatarSign,
   playAvatarSign,
 } from '../utils/avatarSigns.ts';
@@ -1014,6 +1016,177 @@ export const Hand3DVisualizer: React.FC<Hand3DVisualizerProps> = ({
       model.position.set(-headPos.x + cfg.offsetX, cfg.headY - headPos.y, -headPos.z);
       avatarRoot.add(model);
       modelReady = true;
+      buildFace(model);
+    };
+
+    // ---- Face: brows and a mouth that move with each sign ----
+    // Her model has no face controls (its face is painted on), so expressive brows and a mouth
+    // are built on top, shaped to her face and attached to her head so they move with it.
+    const FACE_TUNE = { mouthU: 0.2, mouthW: 0.38, browU: 1.22, browR: 0.27, browLen: 0.3, browT: 0.05, lift: 0.012 };
+    const faceLipMat = new THREE.MeshStandardMaterial({ color: 0x6b1f26, roughness: 1, metalness: 0 });
+    const mouthInMat = new THREE.MeshStandardMaterial({ color: 0x170405, roughness: 1, metalness: 0 });
+    const browMat = new THREE.MeshStandardMaterial({ color: 0x1a120d, roughness: 1, metalness: 0 });
+    interface FaceRig {
+      group: THREE.Group;
+      brows: { mesh: THREE.Mesh; side: number; x: number; y: number; z: number; yaw: number }[];
+      mouth: THREE.Group;
+      lips: THREE.Mesh;
+      inner: THREE.Mesh;
+      bendK: number; // how fast her face curves back from the middle of the mouth
+      last: string;
+    }
+    let faceRig: FaceRig | null = null;
+    const buildFace = (model: THREE.Object3D) => {
+      const head = mBones.Head;
+      let skin: THREE.SkinnedMesh | null = null;
+      model.traverse((o) => {
+        if ((o as THREE.SkinnedMesh).isSkinnedMesh) skin = o as THREE.SkinnedMesh;
+      });
+      if (!head || !skin) return;
+      // A reused model already carries a face from last time
+      const old = head.getObjectByName("aslFace");
+      if (old) old.removeFromParent();
+      const sk = skin as THREE.SkinnedMesh;
+      avatarRoot.updateMatrixWorld(true);
+      const hp = head.getWorldPosition(new THREE.Vector3());
+      const q = avatarRoot.getWorldQuaternion(new THREE.Quaternion());
+      const up = new THREE.Vector3(0, 1, 0).applyQuaternion(q);
+      const fw = new THREE.Vector3(0, 0, 1).applyQuaternion(q);
+      const rt = new THREE.Vector3(1, 0, 0).applyQuaternion(q);
+      // Points on the front of her face, as (across, up, forward) from her head bone
+      const pts: number[] = [];
+      const v = new THREE.Vector3();
+      const n = sk.geometry.attributes.position.count;
+      for (let i = 0; i < n; i++) {
+        sk.getVertexPosition(i, v);
+        v.applyMatrix4(sk.matrixWorld).sub(hp);
+        const r = v.dot(rt), u = v.dot(up), f = v.dot(fw);
+        if (f > 0.3 && u > -0.4 && u < 2 && Math.abs(r) < 0.8) pts.push(r, u, f);
+      }
+      // How far forward her face reaches at a spot
+      const surf = (r: number, u: number, rad = 0.05) => {
+        let best = -1;
+        for (let i = 0; i < pts.length; i += 3) {
+          const dr = pts[i] - r, du = pts[i + 1] - u;
+          if (dr * dr + du * du < rad * rad && pts[i + 2] > best) best = pts[i + 2];
+        }
+        return best > 0 ? best : 0.8;
+      };
+      const T = FACE_TUNE;
+      const group = new THREE.Group();
+      group.name = "aslFace";
+      group.position.copy(hp);
+      group.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(rt, up, fw));
+      group.updateMatrixWorld(true);
+
+      const mz = surf(0, T.mouthU);
+      const edge = T.mouthW / 2;
+      const bendK = Math.max(0, (mz - (surf(edge, T.mouthU) + surf(-edge, T.mouthU)) / 2) / (edge * edge));
+      const mouth = new THREE.Group();
+      mouth.position.set(0, T.mouthU, mz + T.lift);
+      const lips = new THREE.Mesh(new THREE.BufferGeometry(), faceLipMat);
+      const inner = new THREE.Mesh(new THREE.BufferGeometry(), mouthInMat);
+      inner.position.z = 0.003;
+      mouth.add(lips, inner);
+      group.add(mouth);
+
+      const brows: FaceRig['brows'] = [];
+      for (const side of [1, -1]) {
+        const x = side * T.browR;
+        const z = surf(x, T.browU, 0.06) + T.lift;
+        const slope = (surf(x + 0.08, T.browU, 0.06) - surf(x - 0.08, T.browU, 0.06)) / 0.16;
+        const geo = new THREE.CapsuleGeometry(T.browT / 2, T.browLen, 4, 10);
+        geo.rotateZ(Math.PI / 2);
+        geo.scale(1, 1, 0.45);
+        const mesh = new THREE.Mesh(geo, browMat);
+        group.add(mesh);
+        brows.push({ mesh, side, x, y: T.browU, z, yaw: -Math.atan(slope) });
+      }
+      head.attach(group);
+      faceRig = { group, brows, mouth, lips, inner, bendK, last: '' };
+    };
+
+    // The face's moving parts, eased toward each expression
+    interface FaceParams {
+      raise: number; // brows: + raised, - lowered and drawn together
+      inner: number; // brows: + inner ends up (worried, sad)
+      smile: number; // mouth corners: + up, - down
+      open: number; // mouth: 0 closed, 1 wide open
+      width: number; // mouth width, 1 = normal
+      tilt: number; // head forward (+) or back (-), radians
+      nod: number; // head nodding amount
+      shake: number; // head shaking amount
+    }
+    const EXPRESSIONS: Record<FaceExpression, FaceParams> = {
+      neutral: { raise: 0, inner: 0, smile: 0.2, open: 0, width: 1, tilt: 0, nod: 0, shake: 0 },
+      happy: { raise: 0.3, inner: 0, smile: 0.85, open: 0.12, width: 1.1, tilt: 0, nod: 0, shake: 0 },
+      smile: { raise: 0.45, inner: 0, smile: 1, open: 0.35, width: 1.15, tilt: -0.03, nod: 0, shake: 0 },
+      calm: { raise: 0, inner: 0.1, smile: 0.45, open: 0, width: 1, tilt: 0.04, nod: 0, shake: 0 },
+      plead: { raise: 0.25, inner: 0.7, smile: 0.35, open: 0, width: 0.95, tilt: 0.06, nod: 0, shake: 0 },
+      sad: { raise: 0.1, inner: 1, smile: -0.7, open: 0, width: 0.9, tilt: 0.1, nod: 0, shake: 0 },
+      concern: { raise: 0.35, inner: 0.65, smile: -0.2, open: 0.1, width: 0.95, tilt: 0.05, nod: 0, shake: 0 },
+      yes: { raise: 0.3, inner: 0, smile: 0.5, open: 0, width: 1, tilt: 0, nod: 1, shake: 0 },
+      no: { raise: -0.5, inner: -0.3, smile: -0.4, open: 0, width: 0.95, tilt: 0, nod: 0, shake: 1 },
+      wh: { raise: -0.9, inner: -0.6, smile: -0.1, open: 0.05, width: 0.95, tilt: 0.1, nod: 0, shake: 0 },
+      yn: { raise: 1, inner: 0.1, smile: 0.1, open: 0.08, width: 1, tilt: 0.12, nod: 0, shake: 0 },
+      aha: { raise: 0.9, inner: 0, smile: 0.55, open: 0.4, width: 0.9, tilt: -0.05, nod: 0, shake: 0 },
+    };
+    const face: FaceParams = { ...EXPRESSIONS.neutral };
+
+    // Mouth outline: lips around an opening, corners lifted by the smile, bent to her face's curve
+    const updateMouth = (rig: FaceRig, p: FaceParams) => {
+      const key = [p.smile, p.open, p.width].map((x) => x.toFixed(3)).join();
+      if (key === rig.last) return;
+      rig.last = key;
+      const half = (FACE_TUNE.mouthW / 2) * p.width;
+      const t = 0.02;
+      const cornerY = p.smile * 0.07;
+      const gap = p.open * 0.14;
+      const N = 14;
+      const line = (centerY: number) => {
+        const out: THREE.Vector2[] = [];
+        for (let i = 0; i <= N; i++) {
+          const a = -1 + (2 * i) / N;
+          out.push(new THREE.Vector2(a * half, centerY + (cornerY - centerY) * a * a));
+        }
+        return out;
+      };
+      const top = line(gap / 2 + 1.6 * t);
+      const upperIn = line(gap / 2);
+      const lowerIn = line(-gap / 2);
+      const bottom = line(-gap / 2 - 2.2 * t);
+      const shapeGeo = (a: THREE.Vector2[], b: THREE.Vector2[]) => {
+        const g = new THREE.ShapeGeometry(new THREE.Shape([...a, ...b.slice().reverse()]));
+        const pos = g.attributes.position;
+        for (let i = 0; i < pos.count; i++) pos.setZ(i, -rig.bendK * pos.getX(i) * pos.getX(i));
+        pos.needsUpdate = true;
+        return g;
+      };
+      rig.lips.geometry.dispose();
+      rig.lips.geometry = shapeGeo(top, bottom);
+      rig.inner.geometry.dispose();
+      rig.inner.geometry = gap > 0.006 ? shapeGeo(upperIn, lowerIn) : new THREE.BufferGeometry();
+    };
+
+    let lastFaceT = 0;
+    const updateFace = (target: FaceParams, now: number) => {
+      // Ease by time, not frames, so slow screens keep up (about 0.3 s to settle)
+      const dt = lastFaceT ? Math.min(0.2, now - lastFaceT) : 0;
+      lastFaceT = now;
+      const k = 1 - Math.exp(-dt * 10);
+      (Object.keys(face) as (keyof FaceParams)[]).forEach((n) => {
+        face[n] += (target[n] - face[n]) * k;
+      });
+      const rig = faceRig;
+      if (!rig) return;
+      for (const b of rig.brows) {
+        // Lowered brows stay in front of her sunglasses: they drop a little and come forward
+        const lift = face.raise > 0 ? face.raise * 0.075 : face.raise * 0.03;
+        const together = Math.min(0, face.raise) * 0.04;
+        b.mesh.position.set(b.x + b.side * together, b.y + lift, b.z - Math.min(0, face.raise) * 0.05);
+        b.mesh.rotation.set(0, b.yaw, -b.side * (0.1 + face.inner * 0.35));
+      }
+      updateMouth(rig, face);
     };
     let disposed = false;
     if (avatarSource) {
@@ -1328,7 +1501,18 @@ export const Hand3DVisualizer: React.FC<Hand3DVisualizerProps> = ({
       holding: boolean;
       R: HandSample | null;
       L: HandSample | null;
+      face: FaceExpression;
+      mood: FaceExpression | null;
     }
+    // The face set by the latest key at time t
+    const faceAt = (sign: AvatarSign, t: number): FaceExpression => {
+      let f: FaceExpression = 'neutral';
+      for (const k of sign.keys) {
+        if (k.t > t + 1e-4) break;
+        if (k.face) f = k.face;
+      }
+      return f;
+    };
     // Where the sign is now: blend weight, and each hand's target
     const sampleSign = (now: number): SignFrame | null => {
       const sign = play.sign;
@@ -1352,7 +1536,27 @@ export const Hand3DVisualizer: React.FC<Hand3DVisualizerProps> = ({
         holding: el <= playEnd,
         R: sampleHand(sign, 'r', t, 'Right'),
         L: frames.Left.ready ? sampleHand(sign, 'l', t, 'Left') : null,
+        face: faceAt(sign, t),
+        mood: sign.mood ?? null,
       };
+    };
+
+    // A sentence's mood (from Talk), held across its signs and spelled words
+    let sentenceMood: FaceExpression | null = null;
+    const unsubscribeMood = onAvatarMood((m) => {
+      sentenceMood = m;
+    });
+    // The face she should make now: the sign's own face, with a question's brows and head over it
+    const faceTarget = (sf: SignFrame | null): FaceParams => {
+      const base = { ...EXPRESSIONS[sf && sf.holding ? sf.face : 'neutral'] };
+      const mood = sf?.mood ?? sentenceMood;
+      if (mood && base.nod === 0 && base.shake === 0) {
+        const m = EXPRESSIONS[mood];
+        base.raise = m.raise;
+        base.inner = m.inner;
+        base.tilt = m.tilt;
+      }
+      return base;
     };
     const ARM_BONES = ['Arm', 'ForeArm', 'Hand'];
     const LEFT_FINGER_BONES = [
@@ -1602,8 +1806,15 @@ export const Hand3DVisualizer: React.FC<Hand3DVisualizerProps> = ({
       if (modelReady) {
         poseMichelle(pose);
         if (signFrame) applySign(signFrame);
+        updateFace(faceTarget(signFrame), tNow);
         if (mBones.Head) {
-          setBone('Head', Math.sin(tNow * 0.5) * 0.03, Math.sin(tNow * 0.45) * 0.05, Math.sin(tNow * 0.7) * 0.03);
+          // Idle drift, plus the face's head moves: tilt, a nod for yes, a shake for no
+          setBone(
+            'Head',
+            Math.sin(tNow * 0.5) * 0.03 + face.tilt + face.nod * Math.sin(tNow * 9) * 0.13,
+            Math.sin(tNow * 0.45) * 0.05 + face.shake * Math.sin(tNow * 8) * 0.28,
+            Math.sin(tNow * 0.7) * 0.03
+          );
         }
       }
       renderer.render(scene, camera);
@@ -1628,6 +1839,7 @@ export const Hand3DVisualizer: React.FC<Hand3DVisualizerProps> = ({
     return () => {
       disposed = true;
       unsubscribeSigns();
+      unsubscribeMood();
       cancelAnimationFrame(animationFrameId);
       resizeObserver.disconnect();
 
@@ -1693,7 +1905,7 @@ export const Hand3DVisualizer: React.FC<Hand3DVisualizerProps> = ({
           <div>
             <h3 className="panel-title">ASL Signing Avatar</h3>
             <p className="panel-sub">
-              Fingerspells each letter • Drag to turn • Scroll to zoom
+              Signs with face and hands • Drag to turn • Scroll to zoom
             </p>
           </div>
         </div>

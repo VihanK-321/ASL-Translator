@@ -31,74 +31,8 @@ export interface LeaderboardEntry {
   isCurrentUser?: boolean;
 }
 
-const DEFAULT_LEADERBOARD_ENTRIES: LeaderboardEntry[] = [
-  {
-    id: 'lead-1',
-    userName: 'Vihan Khetpal',
-    userEmail: 'vihankhetpal@gmail.com',
-    score: 2850,
-    bestStreak: 12,
-    accuracy: 96,
-    avgReactionTime: 1.18,
-    mode: '10-Letter Sprint',
-    date: 'Today',
-  },
-  {
-    id: 'lead-2',
-    userName: 'Elena Rostova',
-    userEmail: 'elena.signs@glove.edu',
-    score: 2420,
-    bestStreak: 10,
-    accuracy: 92,
-    avgReactionTime: 1.34,
-    mode: '10-Letter Sprint',
-    date: 'Yesterday',
-  },
-  {
-    id: 'lead-3',
-    userName: 'Marcus Chen',
-    userEmail: 'm.chen@asl-lab.org',
-    score: 2150,
-    bestStreak: 9,
-    accuracy: 88,
-    avgReactionTime: 1.52,
-    mode: '3 Strikes Survival',
-    date: '2 days ago',
-  },
-  {
-    id: 'lead-4',
-    userName: 'Sarah Jenkins',
-    userEmail: 'sarah.j@mit.edu',
-    score: 1890,
-    bestStreak: 8,
-    accuracy: 85,
-    avgReactionTime: 1.68,
-    mode: '10-Letter Sprint',
-    date: '3 days ago',
-  },
-  {
-    id: 'lead-5',
-    userName: 'Devin Thorne',
-    userEmail: 'dthorne@berkeley.edu',
-    score: 1720,
-    bestStreak: 7,
-    accuracy: 82,
-    avgReactionTime: 1.84,
-    mode: 'Classic Speed',
-    date: '4 days ago',
-  },
-  {
-    id: 'lead-6',
-    userName: 'Priya Patel',
-    userEmail: 'priya.asl@stanford.edu',
-    score: 1540,
-    bestStreak: 6,
-    accuracy: 80,
-    avgReactionTime: 1.95,
-    mode: '10-Letter Sprint',
-    date: '5 days ago',
-  },
-];
+// Sample names shipped in older versions; dropped from saved boards so only real results show
+const OLD_SAMPLE_IDS = new Set(['lead-1', 'lead-2', 'lead-3', 'lead-4', 'lead-5', 'lead-6']);
 
 interface ASLLeaderboardProps {
   currentScore?: number;
@@ -121,10 +55,10 @@ export const ASLLeaderboard: React.FC<ASLLeaderboardProps> = ({
       const saved = localStorage.getItem('asl_learning_leaderboard');
       if (saved) {
         const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+        if (Array.isArray(parsed)) return parsed.filter((e: LeaderboardEntry) => !OLD_SAMPLE_IDS.has(e.id));
       }
     } catch {}
-    return DEFAULT_LEADERBOARD_ENTRIES;
+    return [];
   });
 
   const [selectedFilter, setSelectedFilter] = useState<'all' | 'sprint' | 'survival' | 'speed'>('all');
@@ -180,7 +114,7 @@ export const ASLLeaderboard: React.FC<ASLLeaderboardProps> = ({
       isCurrentUser: true,
     };
 
-    const updated = [...entries, newEntry].sort((a, b) => b.score - a.score);
+    const updated = [...entries.filter((e) => !OLD_SAMPLE_IDS.has(e.id)), newEntry].sort((a, b) => b.score - a.score);
     setEntries(updated);
     setSubmittedCurrent(true);
 
@@ -305,6 +239,17 @@ export const ASLLeaderboard: React.FC<ASLLeaderboardProps> = ({
         </div>
       </div>
 
+      {filteredEntries.length === 0 && (
+        <div className="p-8 rounded-2xl border border-dashed border-slate-300 bg-slate-50 text-center" role="status">
+          <Trophy className="w-8 h-8 text-slate-300 mx-auto mb-2" aria-hidden="true" />
+          <p className="text-sm font-bold text-slate-700">
+            {entries.length === 0 || !searchQuery.trim()
+              ? 'No one has completed the challenge yet.'
+              : 'No signers match your search.'}
+          </p>
+        </div>
+      )}
+
       {/* Top 3 Podium Cards */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
         {filteredEntries.slice(0, 3).map((podium, index) => {
@@ -358,6 +303,7 @@ export const ASLLeaderboard: React.FC<ASLLeaderboardProps> = ({
       </div>
 
       {/* Full Leaderboard Table */}
+      {filteredEntries.length > 0 && (
       <div className="space-y-1.5">
         <div className="text-xs font-bold text-slate-500 uppercase tracking-wider px-2 flex justify-between">
           <span>Rank &amp; Learner</span>
@@ -433,6 +379,7 @@ export const ASLLeaderboard: React.FC<ASLLeaderboardProps> = ({
           ))}
         </div>
       </div>
+      )}
     </div>
   );
 };
