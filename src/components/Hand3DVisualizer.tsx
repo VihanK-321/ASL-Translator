@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState, useMemo } from 'react';
 import * as THREE from 'three';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { SensorReading } from '../types.ts';
 import { AnimatedNumber } from './AnimatedNumber.tsx';
 import { ASL_RULES, zoneName } from '../utils/aslRules.ts';
@@ -439,6 +440,18 @@ function getSensorsPose(sensors: SensorReading): HandPose {
 // How far the camera sits from the signing avatar (head, hands and chest in view)
 const AVATAR_ZOOM = 8.4;
 
+// Michelle's pose: arm angles (degrees, added to her T-pose) and which local axis bends each finger joint
+const AVATAR_CFG = {
+  height: 13.7,
+  headY: 0.6,
+  offsetX: 0.7,
+  arm: [50, 0, -35],
+  fore: [-135, 90, 0],
+  hand: [0, -12, 0],
+  lArm: [75, 0, 0],
+  lFore: [0, 0, 0],
+};
+
 export const Hand3DVisualizer: React.FC<Hand3DVisualizerProps> = ({
   sensors,
   detectedLetter,
@@ -875,6 +888,166 @@ export const Hand3DVisualizer: React.FC<Hand3DVisualizerProps> = ({
       upperArm.scale.y = dir.length();
     };
 
+    // 4c. Michelle: a detailed rigged character (Adobe Mixamo, from the three.js examples).
+    // While she loads, or if she can't load, the simple avatar above stays on screen.
+    const avatarRoot = new THREE.Group();
+    scene.add(avatarRoot);
+    const mBones: Record<string, THREE.Object3D> = {};
+    const mRest: Record<string, THREE.Quaternion> = {};
+    let modelReady = false;
+    // Pose settings for her arms and finger axes (degrees), tuned by eye
+    const cfg = AVATAR_CFG;
+    new GLTFLoader().load(
+      '/models/michelle.glb',
+      (gltf) => {
+        const model = gltf.scene;
+        model.traverse((o) => {
+          if ((o as THREE.Bone).isBone) {
+            const key = o.name.replace(/^mixamorig:?/, '');
+            mBones[key] = o;
+            mRest[key] = o.quaternion.clone();
+          }
+          const mesh = o as THREE.Mesh;
+          if (mesh.isMesh) {
+            mesh.castShadow = true;
+            mesh.frustumCulled = false;
+          }
+        });
+        // Scale her to the scene and stand her so her head sits where the simple avatar's is
+        const box = new THREE.Box3().setFromObject(model);
+        const h = box.max.y - box.min.y || 1;
+        model.scale.setScalar(cfg.height / h);
+        model.updateMatrixWorld(true);
+        const headPos = new THREE.Vector3();
+        mBones.Head?.getWorldPosition(headPos);
+        model.position.set(-headPos.x + cfg.offsetX, cfg.headY - headPos.y, -headPos.z);
+        avatarRoot.add(model);
+        figure.visible = false;
+        modelReady = true;
+      },
+      undefined,
+      () => {
+        /* keep the simple avatar */
+      }
+    );
+
+    const tmpQ = new THREE.Quaternion();
+    const tmpE = new THREE.Euler();
+    const setBone = (name: string, x: number, y: number, z: number) => {
+      const b = mBones[name];
+      const r = mRest[name];
+      if (!b || !r) return;
+      tmpE.set(x, y, z, 'XYZ');
+      b.quaternion.copy(r).multiply(tmpQ.setFromEuler(tmpE));
+    };
+
+    // Her hand's own frame, measured once from the skeleton (in the RightHand bone's space).
+    // It matches the original hand rig's frame: X toward the little-finger side, Y along the
+    // fingers, Z out of the back of the hand. Letter joint angles then carry over exactly.
+    const X_h = new THREE.Vector3();
+    const Y_h = new THREE.Vector3();
+    const Z_h = new THREE.Vector3();
+    const qMh = new THREE.Quaternion();
+    const qMhInv = new THREE.Quaternion();
+    const thumbDir = new THREE.Vector3();
+    let handFrameReady = false;
+    const measureHand = () => {
+      const m1 = mBones.RightHandMiddle1, i1 = mBones.RightHandIndex1, p1 = mBones.RightHandPinky1;
+      const t2 = mBones.RightHandThumb2;
+      if (!m1 || !i1 || !p1 || !t2) return;
+      Y_h.copy(m1.position).normalize();
+      const across = i1.position.clone().sub(p1.position).normalize(); // toward the thumb side
+      const palm = new THREE.Vector3().crossVectors(across, Y_h).normalize(); // right hand: palm side
+      Z_h.copy(palm).negate();
+      X_h.crossVectors(Y_h, Z_h).normalize();
+      qMh.setFromRotationMatrix(new THREE.Matrix4().makeBasis(X_h, Y_h, Z_h));
+      qMhInv.copy(qMh).invert();
+      thumbDir.copy(t2.position).applyQuaternion(mRest.RightHandThumb1).normalize();
+      handFrameReady = true;
+    };
+
+    // Where her hand should face, in the avatar's own space: fingers up, palm toward the viewer
+    const qTargetBase = new THREE.Quaternion().setFromRotationMatrix(
+      new THREE.Matrix4().makeBasis(new THREE.Vector3(-1, 0, 0), new THREE.Vector3(0, 1, 0), new THREE.Vector3(0, 0, -1))
+    );
+    const vA = new THREE.Vector3();
+    const qA = new THREE.Quaternion();
+    const qB = new THREE.Quaternion();
+    const qC = new THREE.Quaternion();
+    const qRootInv = new THREE.Quaternion();
+    const qParent = new THREE.Quaternion();
+    const eOrig = new THREE.Euler();
+
+    // Rotate a bone about an axis given in the hand's frame, on top of its rest pose.
+    // `chain` is the product of the current local rotations from the hand down to this bone's parent.
+    const turnBone = (name: string, axisHand: THREE.Vector3, angle: number, chain: THREE.Quaternion) => {
+      const b = mBones[name];
+      const r = mRest[name];
+      if (!b || !r) return;
+      vA.copy(axisHand).applyQuaternion(qA.copy(chain).invert()).normalize();
+      b.quaternion.copy(qB.setFromAxisAngle(vA, angle)).multiply(r);
+      chain.multiply(b.quaternion);
+    };
+
+    const poseMichelle = (pose: HandPose) => {
+      const D = Math.PI / 180;
+      const c = AVATAR_CFG;
+      setBone('RightArm', c.arm[0] * D, c.arm[1] * D, c.arm[2] * D);
+      setBone('RightForeArm', c.fore[0] * D, c.fore[1] * D, c.fore[2] * D);
+      setBone('LeftArm', c.lArm[0] * D, c.lArm[1] * D, c.lArm[2] * D);
+      setBone('LeftForeArm', c.lFore[0] * D, c.lFore[1] * D, c.lFore[2] * D);
+      if (!handFrameReady) measureHand();
+      const hand = mBones.RightHand;
+      const fore = mBones.RightForeArm;
+      if (!handFrameReady || !hand || !fore) return;
+
+      // Hand: aim it (fingers up, palm to the viewer, a slight turn toward her face), then add the letter's wrist bend
+      avatarRoot.updateMatrixWorld(true);
+      avatarRoot.getWorldQuaternion(qRootInv).invert();
+      fore.getWorldQuaternion(qParent);
+      qParent.premultiply(qRootInv); // forearm, in the avatar's space
+      tmpE.set(c.hand[0] * D, c.hand[1] * D, c.hand[2] * D, 'XYZ');
+      const qTarget = qC.setFromEuler(tmpE).multiply(qTargetBase).multiply(qMhInv);
+      eOrig.set(pose.wrist.pitch, pose.wrist.yaw, 0, 'XYZ');
+      const qWrist = new THREE.Quaternion().setFromEuler(eOrig);
+      const qWristLocal = qMh.clone().multiply(qWrist).multiply(qMhInv);
+      hand.quaternion.copy(qParent.invert()).multiply(qTarget).multiply(qWristLocal);
+
+      // Fingers: the same joint angles as the original rig, about the hand's X (curl) and Z (spread) axes
+      const fingers: [string, HandPose['index']][] = [
+        ['Index', pose.index],
+        ['Middle', pose.middle],
+        ['Ring', pose.ring],
+        ['Pinky', pose.pinky],
+      ];
+      for (const [n, f] of fingers) {
+        const b1 = mBones[`RightHand${n}1`];
+        const r1 = mRest[`RightHand${n}1`];
+        if (!b1 || !r1) continue;
+        // Knuckle: spread first, then curl (the original's X-then-Z Euler order)
+        const qSpread = new THREE.Quaternion().setFromAxisAngle(Z_h, -f.spread); // letter data: + spreads toward the little finger
+        const qCurl = new THREE.Quaternion().setFromAxisAngle(X_h, -f.mcp);
+        b1.quaternion.copy(qCurl.multiply(qSpread)).multiply(r1);
+        const chain = b1.quaternion.clone();
+        turnBone(`RightHand${n}2`, X_h, -f.pip, chain);
+        turnBone(`RightHand${n}3`, X_h, -f.dip, chain);
+      }
+
+      // Thumb: point it where the original thumb points, then bend its two joints
+      const t = pose.thumb;
+      const t1 = mBones.RightHandThumb1;
+      const tr1 = mRest.RightHandThumb1;
+      if (t1 && tr1) {
+        const rCmc = new THREE.Quaternion().setFromEuler(new THREE.Euler(t.cmcForward || 0, -t.cmcOpposition, t.cmcSpread, 'YXZ'));
+        const dir = new THREE.Vector3(0, 1, 0).applyQuaternion(rCmc).applyQuaternion(qMh);
+        const curlAxis = new THREE.Vector3(1, 0, 0).applyQuaternion(rCmc).applyQuaternion(qMh);
+        t1.quaternion.copy(new THREE.Quaternion().setFromUnitVectors(thumbDir, dir.normalize())).multiply(tr1);
+        const chain = t1.quaternion.clone();
+        turnBone('RightHandThumb2', curlAxis, -t.mcp, chain);
+        turnBone('RightHandThumb3', curlAxis, -t.ip, chain);
+      }
+    };
+
     // 5. Mouse Interaction / Orbit controls
     const onMouseDown = (e: MouseEvent) => {
       isDraggingRef.current = true;
@@ -1075,6 +1248,14 @@ export const Hand3DVisualizer: React.FC<Hand3DVisualizerProps> = ({
       }
 
       placeUpperArm();
+      avatarRoot.rotation.x = handRotationRef.current.x;
+      avatarRoot.rotation.y = handRotationRef.current.y;
+      if (modelReady) {
+        poseMichelle(pose);
+        if (mBones.Head) {
+          setBone('Head', Math.sin(tNow * 0.5) * 0.03, Math.sin(tNow * 0.45) * 0.05, Math.sin(tNow * 0.7) * 0.03);
+        }
+      }
       renderer.render(scene, camera);
     };
 
