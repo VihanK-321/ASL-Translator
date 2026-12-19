@@ -911,6 +911,16 @@ export const Hand3DVisualizer: React.FC<Hand3DVisualizerProps> = ({
           if (mesh.isMesh) {
             mesh.castShadow = true;
             mesh.frustumCulled = false;
+            // Matte finish: no shine or reflections on her skin, clothes or glasses
+            const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+            for (const m of mats as THREE.MeshStandardMaterial[]) {
+              if ('metalness' in m) m.metalness = 0;
+              if ('roughness' in m) m.roughness = 1;
+              m.metalnessMap = null;
+              m.roughnessMap = null;
+              m.envMap = null;
+              m.needsUpdate = true;
+            }
           }
         });
         // Scale her to the scene and stand her so her head sits where the simple avatar's is
