@@ -69,59 +69,91 @@ export const TwoWayIntercom: React.FC<TwoWayIntercomProps> = ({ onFingerspellLet
   const stepsRef = useRef<Step[]>([]);
   const currentIndexRef = useRef<number>(-1);
 
-  // Initialize Web Speech API recognition if supported
+  // What the microphone is doing, shown under the text box
+  const [micNote, setMicNote] = useState<{ text: string; error: boolean } | null>(null);
+  const sendRef = useRef<(t?: string) => void>(() => {});
+
+  // Stop listening and tidy up when leaving Talk
   useEffect(() => {
-    const SpeechRecognition =
-      (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
-
-    if (SpeechRecognition) {
-      const recognition = new SpeechRecognition();
-      recognition.continuous = false;
-      recognition.interimResults = true;
-      recognition.lang = 'en-US';
-
-      recognition.onstart = () => setIsListening(true);
-      recognition.onend = () => setIsListening(false);
-      recognition.onerror = () => setIsListening(false);
-
-      recognition.onresult = (event: any) => {
-        let transcript = '';
-        for (let i = event.resultIndex; i < event.results.length; i++) {
-          transcript += event.results[i][0].transcript;
-        }
-        if (transcript) {
-          setInputText(transcript.toUpperCase());
-        }
-      };
-
-      recognitionRef.current = recognition;
-    }
-
     return () => {
       setAvatarMood(null);
-      if (recognitionRef.current) {
-        recognitionRef.current.abort();
-      }
-      if (playbackTimerRef.current) {
-        clearTimeout(playbackTimerRef.current);
-      }
+      recognitionRef.current?.abort?.();
+      if (playbackTimerRef.current) clearTimeout(playbackTimerRef.current);
     };
   }, []);
 
+  const MIC_ERRORS: Record<string, string> = {
+    'not-allowed':
+      'The microphone is blocked. Click the lock (or tune) icon next to the web address, allow the microphone, then try again.',
+    'service-not-allowed':
+      "This browser won't let the page use speech recognition. Try Chrome or Edge.",
+    'audio-capture': 'No microphone was found. Plug one in or check your sound settings, then try again.',
+    network:
+      "Dictation couldn't reach the speech service. It needs an internet connection; some browsers (like Brave) don't support it. Try Chrome or Edge.",
+    'no-speech': "Didn't hear anything. Press Dictate and start speaking.",
+    'language-not-supported': "Speech recognition doesn't support English (US) in this browser.",
+  };
+
+  // Dictate: listen once, put the words in the box, and sign them when you stop talking.
+  // A fresh recogniser each time, so a stuck one can't block the next try.
   const toggleListening = () => {
-    if (!recognitionRef.current) {
-      alert('Speech recognition is not supported in this browser. You can still type phrases below!');
+    if (isListening) {
+      recognitionRef.current?.stop();
       return;
     }
+    const SpeechRecognition = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
+    if (!SpeechRecognition) {
+      setMicNote({
+        text: "This browser can't turn speech into text. Use Chrome, Edge or Safari, or type instead.",
+        error: true,
+      });
+      return;
+    }
+    recognitionRef.current?.abort?.();
+    const recognition = new SpeechRecognition();
+    recognition.continuous = false;
+    recognition.interimResults = true;
+    recognition.lang = 'en-US';
+    let finalText = '';
+    let failed = false;
 
-    if (isListening) {
-      recognitionRef.current.stop();
-    } else {
-      try {
-        recognitionRef.current.start();
-      } catch (err) {
-        console.error('Speech recognition start error:', err);
+    recognition.onstart = () => {
+      setIsListening(true);
+      setMicNote({ text: 'Listening… speak now.', error: false });
+    };
+    recognition.onresult = (event: any) => {
+      let interim = '';
+      finalText = '';
+      for (let i = 0; i < event.results.length; i++) {
+        const t = event.results[i][0].transcript;
+        if (event.results[i].isFinal) finalText += t;
+        else interim += t;
       }
+      const shown = (finalText + interim).trim();
+      if (shown) setInputText(shown.toUpperCase());
+    };
+    recognition.onerror = (e: any) => {
+      if (e.error === 'aborted') return;
+      failed = true;
+      setMicNote({ text: MIC_ERRORS[e.error] ?? `Dictation stopped (${e.error}). Try again or type instead.`, error: true });
+    };
+    recognition.onend = () => {
+      setIsListening(false);
+      if (recognitionRef.current === recognition) recognitionRef.current = null;
+      const said = finalText.trim();
+      if (said) {
+        setMicNote(null);
+        sendRef.current(said);
+      } else if (!failed) {
+        setMicNote((n) => (n && !n.error ? { text: "Didn't catch that. Press Dictate and try again.", error: true } : n));
+      }
+    };
+
+    recognitionRef.current = recognition;
+    try {
+      recognition.start();
+    } catch {
+      setMicNote({ text: 'Dictation is busy. Wait a second and press Dictate again.', error: true });
     }
   };
 
@@ -154,6 +186,7 @@ export const TwoWayIntercom: React.FC<TwoWayIntercomProps> = ({ onFingerspellLet
 
     startFingerspellSequence(text);
   };
+  sendRef.current = handleSendAndPlay;
 
   // The avatar's script for a message: whole signs where it knows them, fingerspelling for the rest
   const buildSteps = (text: string): Step[] => {
@@ -355,7 +388,7 @@ export const TwoWayIntercom: React.FC<TwoWayIntercomProps> = ({ onFingerspellLet
                 ? 'bg-[#0d1321] text-white ring-4 ring-[#ff5b2e]/40 mic-live'
                 : 'bg-white hover:bg-[#eef0f3] text-[#0d1321] border border-[#d9dde3]'
             }`}
-            title={isListening ? 'Stop listening' : 'Dictate: talk into the microphone to type'}
+            title={isListening ? 'Stop listening' : 'Dictate: say something and the avatar signs it'}
             aria-label={isListening ? 'Stop listening' : 'Dictate into the microphone'}
             aria-pressed={isListening}
           >
@@ -385,6 +418,15 @@ export const TwoWayIntercom: React.FC<TwoWayIntercomProps> = ({ onFingerspellLet
             <ArrowRight className="w-4 h-4" />
           </button>
         </div>
+
+        {micNote && (
+          <p
+            role={micNote.error ? 'alert' : 'status'}
+            className={`text-[13px] font-semibold ${micNote.error ? 'text-[#c2361a]' : 'text-emerald-700'}`}
+          >
+            {micNote.text}
+          </p>
+        )}
 
         {/* Playback speed slider & preset quick phrases */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-2">
