@@ -43,16 +43,22 @@ export const AccessibilityPanel: React.FC<Props> = ({ open, onClose, volume, onV
   const dialogRef = useRef<HTMLDivElement>(null);
   const returnFocusRef = useRef<HTMLElement | null>(null);
 
-  // Move focus into the dialog, trap Tab inside it, close on Escape, and return focus after.
+  // Latest onClose without re-running the effect: the app redraws often (glove readings), and
+  // re-running it moved focus to the first button each time, jumping the list back to the top.
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
+
+  // Move focus into the dialog (once, when it opens), trap Tab inside it, close on Escape,
+  // and return focus after.
   useEffect(() => {
     if (!open) return;
     returnFocusRef.current = document.activeElement as HTMLElement;
     const dialog = dialogRef.current;
-    dialog?.querySelector<HTMLElement>('button, input')?.focus();
+    dialog?.querySelector<HTMLElement>('button, input')?.focus({ preventScroll: true });
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         e.preventDefault();
-        onClose();
+        onCloseRef.current();
       } else if (e.key === 'Tab' && dialog) {
         const items = [...dialog.querySelectorAll<HTMLElement>('button, input, [href], select')].filter(
           (el) => !el.hasAttribute('disabled')
@@ -71,9 +77,9 @@ export const AccessibilityPanel: React.FC<Props> = ({ open, onClose, volume, onV
     document.addEventListener('keydown', onKey);
     return () => {
       document.removeEventListener('keydown', onKey);
-      returnFocusRef.current?.focus?.();
+      returnFocusRef.current?.focus?.({ preventScroll: true });
     };
-  }, [open, onClose]);
+  }, [open]);
 
   if (!open) return null;
   const VolIcon = volume === 0 ? VolumeX : volume < 0.5 ? Volume1 : Volume2;
