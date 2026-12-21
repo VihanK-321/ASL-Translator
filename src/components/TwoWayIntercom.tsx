@@ -116,12 +116,46 @@ export const TwoWayIntercom: React.FC<TwoWayIntercomProps> = ({ onFingerspellLet
     recognition.lang = 'en-US';
     let finalText = '';
     let failed = false;
+    // How far this try got, so a stuck try can say where it stuck
+    const stage = { audio: false, sound: false, speech: false, result: false };
+    let watchdog: ReturnType<typeof setTimeout> | null = null;
+    const fail = (text: string) => {
+      failed = true;
+      setMicNote({ text, error: true });
+      try {
+        recognition.abort();
+      } catch {}
+    };
+    const check = () => {
+      if (stage.result || failed) return;
+      if (!stage.audio) {
+        fail(
+          "Chrome didn't open your microphone. Check it's allowed for this site (icon next to the address) and that no other app is using it."
+        );
+      } else if (!stage.sound) {
+        fail(
+          "Your microphone isn't picking up any sound. In Chrome, open Settings → Privacy and security → Site settings → Microphone and pick the right microphone, and check it isn't muted in Windows."
+        );
+      } else if (!stage.speech) {
+        fail("Chrome hears sound but no speech. Speak a little louder or closer to the microphone, then try again.");
+      } else {
+        fail(
+          "Chrome heard you, but its online speech service didn't send any words back. Check your internet connection, or try Microsoft Edge."
+        );
+      }
+    };
+    recognition.onaudiostart = () => (stage.audio = true);
+    recognition.onsoundstart = () => (stage.sound = true);
+    recognition.onspeechstart = () => (stage.speech = true);
 
     recognition.onstart = () => {
       setIsListening(true);
       setMicNote({ text: 'Listening… speak now.', error: false });
+      // Give up after 8 s with no words, and say why
+      watchdog = setTimeout(check, 8000);
     };
     recognition.onresult = (event: any) => {
+      stage.result = true;
       let interim = '';
       finalText = '';
       for (let i = 0; i < event.results.length; i++) {
@@ -133,11 +167,13 @@ export const TwoWayIntercom: React.FC<TwoWayIntercomProps> = ({ onFingerspellLet
       if (shown) setInputText(shown.toUpperCase());
     };
     recognition.onerror = (e: any) => {
-      if (e.error === 'aborted') return;
+      if (e.error === 'aborted' || failed) return;
       failed = true;
       setMicNote({ text: MIC_ERRORS[e.error] ?? `Dictation stopped (${e.error}). Try again or type instead.`, error: true });
     };
     recognition.onend = () => {
+      if (watchdog) clearTimeout(watchdog);
+      if (!failed && !finalText.trim() && !stage.result) check();
       setIsListening(false);
       if (recognitionRef.current === recognition) recognitionRef.current = null;
       const said = finalText.trim();
