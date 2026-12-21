@@ -8,10 +8,11 @@ import { FingerCheck } from './FingerCheck.tsx';
 const SETUP_DONE_KEY = 'asl_glove_setup_done';
 const SETUP_SHOWN_KEY = 'asl_glove_setup_shown';
 
-/** Show the setup pop-up once per sign-in session, until setup has been finished on this device. */
+/** Show the setup pop-up on every sign-in (not on a reload), until it is closed for that sign-in. */
 export function shouldOfferSetup(): boolean {
   try {
-    return localStorage.getItem(SETUP_DONE_KEY) !== '1' && sessionStorage.getItem(SETUP_SHOWN_KEY) !== '1';
+    // Every sign-in, until it's closed for that sign-in (finishing setup doesn't stop it next time)
+    return sessionStorage.getItem(SETUP_SHOWN_KEY) !== '1';
   } catch {
     return false;
   }
