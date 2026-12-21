@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState, useMemo } from 'react';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { SensorReading } from '../types.ts';
 import { AnimatedNumber } from './AnimatedNumber.tsx';
@@ -502,7 +503,8 @@ let avatarSource: THREE.Object3D | null = null;
 let avatarPromise: Promise<THREE.Object3D> | null = null;
 const loadAvatar = () => {
   if (!avatarPromise) {
-    avatarPromise = new GLTFLoader().loadAsync('/models/avatar.glb').then((gltf) => {
+    // The avatar file is compressed (meshopt geometry, WebP textures) to load quickly
+    avatarPromise = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync('/models/avatar.glb').then((gltf) => {
       gltf.scene.traverse((o) => {
         const mesh = o as THREE.Mesh;
         if (!mesh.isMesh) return;
