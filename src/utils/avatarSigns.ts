@@ -1275,6 +1275,288 @@ export const AVATAR_SIGNS: Record<string, AvatarSign> = {
       { t: 0.85, r: k([0.75, 0.05, 1.6], [0.4, 0.8, 0.3], FWD, 'POINT'), l: k([-0.75, 0.05, 1.6], [-0.4, 0.8, 0.3], FWD, 'POINT') },
     ],
   },
+  // ---- Fifth batch: describing, doing, places, food and feelings ----
+  bad: {
+    id: 'bad',
+    label: 'BAD',
+    keys: [
+      { t: 0, r: k(CHIN, UP, BACK, 'FLAT') },
+      { t: 0.25, r: k(CHIN, UP, BACK, 'FLAT') },
+      { t: 0.85, r: k([0.3, 0.2, 1.6], [0, -0.3, 1], DOWN, 'FLAT') },
+    ],
+  },
+  big: {
+    id: 'big',
+    label: 'BIG',
+    keys: [
+      { t: 0, r: k([0.3, 0.1, 1.6], FWD, IN, 'L'), l: k([-0.3, 0.1, 1.6], FWD, OUT, 'L') },
+      { t: 0.8, r: k([1.0, 0.1, 1.55], FWD, IN, 'L'), l: k([-1.0, 0.1, 1.55], FWD, OUT, 'L') },
+    ],
+  },
+  small: {
+    id: 'small',
+    label: 'SMALL',
+    keys: [
+      { t: 0, r: k([0.5, 0.1, 1.6], FWD, IN, 'FLAT'), l: k([-0.5, 0.1, 1.6], FWD, OUT, 'FLAT') },
+      { t: 0.7, r: k([0.15, 0.1, 1.6], FWD, IN, 'FLAT'), l: k([-0.15, 0.1, 1.6], FWD, OUT, 'FLAT') },
+    ],
+  },
+  beautiful: {
+    id: 'beautiful',
+    label: 'BEAUTIFUL',
+    keys: [
+      { t: 0, r: k([0.35, 1.3, 1.6], UP, BACK, 'OPEN') },
+      { t: 0.3, r: k([-0.1, 1.15, 1.6], UP, BACK, 'OPEN') },
+      { t: 0.6, r: k([0.0, 0.85, 1.6], UP, BACK, 'OPEN') },
+      { t: 1.0, r: k([0.3, 0.9, 1.6], UP, BACK, 'O') },
+    ],
+  },
+  easy: {
+    id: 'easy',
+    label: 'EASY',
+    keys: [
+      { t: 0, l: k([-0.15, -0.15, 1.5], [0.6, 0.4, 0.8], UP, 'BENT'), r: k([0.0, -0.25, 1.55], [-0.6, 0.4, 0.8], UP, 'BENT') },
+      { t: 0.3, r: k([0.0, 0.05, 1.6], [-0.6, 0.4, 0.8], UP, 'BENT') },
+      { t: 0.6, r: k([0.0, -0.25, 1.55], [-0.6, 0.4, 0.8], UP, 'BENT') },
+      { t: 0.9, r: k([0.0, 0.05, 1.6], [-0.6, 0.4, 0.8], UP, 'BENT') },
+    ],
+  },
+  hard: {
+    id: 'hard',
+    label: 'HARD',
+    keys: [
+      { t: 0, l: k([-0.1, -0.15, 1.55], IN, DOWN, 'X'), r: k([0.1, 0.35, 1.55], [-1, 0, 0.3], DOWN, 'X') },
+      { t: 0.35, r: k([0.0, -0.02, 1.55], [-1, 0, 0.3], DOWN, 'X') },
+      { t: 0.8, r: k([0.0, -0.02, 1.55], [-1, 0, 0.3], DOWN, 'X') },
+    ],
+  },
+  ready: {
+    id: 'ready',
+    label: 'READY',
+    keys: [
+      { t: 0, r: k([0.0, 0.0, 1.6], FWD, DOWN, 'R'), l: k([-0.6, 0.0, 1.6], FWD, DOWN, 'R') },
+      { t: 0.8, r: k([0.8, 0.0, 1.6], FWD, DOWN, 'R'), l: k([0.2, 0.0, 1.6], FWD, DOWN, 'R') },
+    ],
+  },
+  wrong: {
+    id: 'wrong',
+    label: 'WRONG',
+    keys: [
+      { t: 0, r: k([0.1, 0.75, 1.55], UP, BACK, 'Y') },
+      { t: 0.35, r: k([0.1, 0.8, 1.35], UP, BACK, 'Y') },
+      { t: 0.9, r: k([0.1, 0.8, 1.35], UP, BACK, 'Y') },
+    ],
+  },
+  right: {
+    id: 'right',
+    label: 'RIGHT',
+    keys: [
+      { t: 0, l: k([-0.1, -0.1, 1.55], FWD, IN, 'POINT'), r: k([0.05, 0.3, 1.6], FWD, IN, 'POINT') },
+      { t: 0.35, r: k([0.0, 0.02, 1.6], FWD, IN, 'POINT') },
+      { t: 0.8, r: k([0.0, 0.02, 1.6], FWD, IN, 'POINT') },
+    ],
+  },
+  run: {
+    id: 'run',
+    label: 'RUN',
+    keys: [
+      { t: 0, r: k([0.25, 0.0, 1.35], FWD, IN, 'L'), l: k([-0.1, -0.05, 1.25], FWD, IN, 'L') },
+      { t: 0.25, r: k([0.25, 0.05, 1.7], FWD, IN, 'POINT'), l: k([-0.1, 0.0, 1.6], FWD, IN, 'POINT') },
+      { t: 0.5, r: k([0.25, 0.0, 1.95], FWD, IN, 'L'), l: k([-0.1, -0.05, 1.85], FWD, IN, 'L') },
+    ],
+  },
+  dance: {
+    id: 'dance',
+    label: 'DANCE',
+    keys: [
+      { t: 0, l: k(LEFT_PALM, [0.6, 0, 1], UP, 'FLAT'), r: k([-0.35, 0.15, 1.5], DOWN, BACK, 'V') },
+      { t: 0.35, r: k([0.05, 0.15, 1.5], DOWN, BACK, 'V') },
+      { t: 0.7, r: k([-0.35, 0.15, 1.5], DOWN, BACK, 'V') },
+      { t: 1.05, r: k([0.05, 0.15, 1.5], DOWN, BACK, 'V') },
+    ],
+  },
+  swim: {
+    id: 'swim',
+    label: 'SWIM',
+    keys: [
+      { t: 0, r: k([0.15, 0.0, 1.8], FWD, [0.5, -1, 0], 'FLAT'), l: k([-0.15, 0.0, 1.8], FWD, [-0.5, -1, 0], 'FLAT') },
+      { t: 0.5, r: k([0.8, 0.0, 1.5], [0.6, 0, 0.6], [0.5, -1, 0], 'FLAT'), l: k([-0.8, 0.0, 1.5], [-0.6, 0, 0.6], [-0.5, -1, 0], 'FLAT') },
+      { t: 0.8, r: k([0.15, 0.0, 1.8], FWD, [0.5, -1, 0], 'FLAT'), l: k([-0.15, 0.0, 1.8], FWD, [-0.5, -1, 0], 'FLAT') },
+      { t: 1.3, r: k([0.8, 0.0, 1.5], [0.6, 0, 0.6], [0.5, -1, 0], 'FLAT'), l: k([-0.8, 0.0, 1.5], [-0.6, 0, 0.6], [-0.5, -1, 0], 'FLAT') },
+    ],
+  },
+  try: {
+    id: 'try',
+    label: 'TRY',
+    keys: [
+      { t: 0, r: k([0.45, 0.3, 1.35], UP, IN, 'S'), l: k([-0.45, 0.3, 1.35], UP, OUT, 'S') },
+      { t: 0.8, r: k([0.5, -0.1, 1.9], [0, 0.4, 1], IN, 'S'), l: k([-0.5, -0.1, 1.9], [0, 0.4, 1], OUT, 'S') },
+    ],
+  },
+  make: {
+    id: 'make',
+    label: 'MAKE',
+    keys: [
+      { t: 0, l: k([-0.05, -0.15, 1.55], [0.3, 1, 0], OUT, 'S'), r: k([0.02, 0.1, 1.55], [-0.3, 1, 0], IN, 'S') },
+      { t: 0.35, r: k([0.02, 0.1, 1.55], [-0.3, 1, 0], BACK, 'S') },
+      { t: 0.7, r: k([0.02, 0.1, 1.55], [-0.3, 1, 0], IN, 'S') },
+      { t: 1.05, r: k([0.02, 0.1, 1.55], [-0.3, 1, 0], BACK, 'S') },
+    ],
+  },
+  start: {
+    id: 'start',
+    label: 'START',
+    keys: [
+      { t: 0, l: k([-0.1, 0.0, 1.5], [0.4, 1, 0], [0, 0, 1], 'OPEN'), r: k([0.15, 0.05, 1.65], IN, DOWN, 'POINT') },
+      { t: 0.4, r: k([-0.05, 0.05, 1.6], IN, DOWN, 'POINT') },
+      { t: 0.8, r: k([-0.05, 0.05, 1.6], IN, UP, 'POINT') },
+    ],
+  },
+  store: {
+    id: 'store',
+    label: 'STORE',
+    keys: [
+      { t: 0, r: k([0.45, 0.1, 1.5], DOWN, BACK, 'O'), l: k([-0.45, 0.1, 1.5], DOWN, BACK, 'O') },
+      { t: 0.3, r: k([0.5, 0.2, 1.75], [0, -0.3, 1], DOWN, 'O'), l: k([-0.5, 0.2, 1.75], [0, -0.3, 1], DOWN, 'O') },
+      { t: 0.6, r: k([0.45, 0.1, 1.5], DOWN, BACK, 'O'), l: k([-0.45, 0.1, 1.5], DOWN, BACK, 'O') },
+      { t: 0.9, r: k([0.5, 0.2, 1.75], [0, -0.3, 1], DOWN, 'O'), l: k([-0.5, 0.2, 1.75], [0, -0.3, 1], DOWN, 'O') },
+    ],
+  },
+  hospital: {
+    id: 'hospital',
+    label: 'HOSPITAL',
+    keys: [
+      { t: 0, r: k([-0.85, 0.55, 1.15], DOWN, BACK, 'U') },
+      { t: 0.4, r: k([-0.85, 0.2, 1.15], DOWN, BACK, 'U') },
+      { t: 0.6, r: k([-0.65, 0.4, 1.2], IN, BACK, 'U') },
+      { t: 1.0, r: k([-1.0, 0.4, 1.15], IN, BACK, 'U') },
+    ],
+  },
+  computer: {
+    id: 'computer',
+    label: 'COMPUTER',
+    keys: [
+      { t: 0, l: k([-0.2, -0.2, 1.45], OUT, DOWN, 'FLAT'), r: k([-0.35, -0.05, 1.5], UP, OUT, 'C') },
+      { t: 0.8, r: k([-0.7, 0.25, 1.3], UP, OUT, 'C') },
+    ],
+  },
+  paper: {
+    id: 'paper',
+    label: 'PAPER',
+    keys: [
+      { t: 0, l: k(LEFT_PALM, [0.6, 0, 1], UP, 'FLAT'), r: k([0.05, 0.1, 1.5], [-0.6, 0, 1], DOWN, 'FLAT') },
+      { t: 0.3, r: k([-0.15, -0.1, 1.5], [-0.6, 0, 1], DOWN, 'FLAT') },
+      { t: 0.6, r: k([0.05, 0.1, 1.5], [-0.6, 0, 1], DOWN, 'FLAT') },
+      { t: 0.9, r: k([-0.15, -0.1, 1.5], [-0.6, 0, 1], DOWN, 'FLAT') },
+    ],
+  },
+  tea: {
+    id: 'tea',
+    label: 'TEA',
+    keys: [
+      { t: 0, l: k([-0.1, -0.2, 1.5], UP, IN, 'O'), r: k([-0.05, 0.05, 1.55], DOWN, IN, 'F') },
+      { t: 0.3, r: k([0.05, 0.05, 1.6], DOWN, IN, 'F') },
+      { t: 0.6, r: k([-0.05, 0.05, 1.65], DOWN, IN, 'F') },
+      { t: 0.9, r: k([-0.15, 0.05, 1.6], DOWN, IN, 'F') },
+      { t: 1.2, r: k([-0.05, 0.05, 1.55], DOWN, IN, 'F') },
+    ],
+  },
+  bread: {
+    id: 'bread',
+    label: 'BREAD',
+    keys: [
+      { t: 0, l: k([-0.15, 0.0, 1.45], OUT, BACK, 'FLAT'), r: k([0.1, 0.25, 1.6], DOWN, IN, 'FLAT') },
+      { t: 0.3, r: k([0.1, -0.15, 1.6], DOWN, IN, 'FLAT') },
+      { t: 0.5, r: k([0.25, 0.25, 1.6], DOWN, IN, 'FLAT') },
+      { t: 0.8, r: k([0.25, -0.15, 1.6], DOWN, IN, 'FLAT') },
+    ],
+  },
+  apple: {
+    id: 'apple',
+    label: 'APPLE',
+    keys: [
+      { t: 0, r: k([0.45, 0.95, 1.3], [-0.3, 0.3, -1], DOWN, 'X') },
+      { t: 0.3, r: k([0.45, 0.95, 1.3], [-0.3, 0.3, -1], BACK, 'X') },
+      { t: 0.6, r: k([0.45, 0.95, 1.3], [-0.3, 0.3, -1], DOWN, 'X') },
+      { t: 0.9, r: k([0.45, 0.95, 1.3], [-0.3, 0.3, -1], BACK, 'X') },
+    ],
+  },
+  candy: {
+    id: 'candy',
+    label: 'CANDY',
+    keys: [
+      { t: 0, r: k([0.25, 0.85, 1.4], [-0.3, 0.3, -1], DOWN, 'POINT') },
+      { t: 0.3, r: k([0.25, 0.85, 1.4], [-0.3, 0.3, -1], IN, 'POINT') },
+      { t: 0.6, r: k([0.25, 0.85, 1.4], [-0.3, 0.3, -1], DOWN, 'POINT') },
+      { t: 0.9, r: k([0.25, 0.85, 1.4], [-0.3, 0.3, -1], IN, 'POINT') },
+    ],
+  },
+  month: {
+    id: 'month',
+    label: 'MONTH',
+    keys: [
+      { t: 0, l: k([-0.1, 0.1, 1.55], UP, FWD, 'POINT'), r: k([0.0, 0.45, 1.6], IN, BACK, 'POINT') },
+      { t: 0.8, r: k([0.0, 0.0, 1.6], IN, BACK, 'POINT') },
+    ],
+  },
+  late: {
+    id: 'late',
+    label: 'LATE',
+    keys: [
+      { t: 0, r: k([1.0, -0.4, 1.05], DOWN, BACK, 'FLAT') },
+      { t: 0.3, r: k([1.0, -0.4, 0.85], DOWN, BACK, 'FLAT') },
+      { t: 0.6, r: k([1.0, -0.4, 1.05], DOWN, BACK, 'FLAT') },
+      { t: 0.9, r: k([1.0, -0.4, 0.85], DOWN, BACK, 'FLAT') },
+    ],
+  },
+  early: {
+    id: 'early',
+    label: 'EARLY',
+    keys: [
+      { t: 0, l: k([-0.15, -0.15, 1.5], OUT, DOWN, 'S'), r: k([0.15, 0.0, 1.55], [-1, -0.3, 0], DOWN, 'BENT') },
+      { t: 0.7, r: k([-0.25, 0.0, 1.6], [-1, -0.3, 0], DOWN, 'BENT') },
+    ],
+  },
+  excited: {
+    id: 'excited',
+    label: 'EXCITED',
+    keys: [
+      { t: 0, r: k([0.25, -0.3, 1.0], [-0.6, 0.6, 0], BACK, 'OPEN'), l: k([-0.25, 0.1, 1.0], [0.6, 0.6, 0], BACK, 'OPEN') },
+      { t: 0.35, r: k([0.25, 0.1, 1.0], [-0.6, 0.6, 0], BACK, 'OPEN'), l: k([-0.25, -0.3, 1.0], [0.6, 0.6, 0], BACK, 'OPEN') },
+      { t: 0.7, r: k([0.25, -0.3, 1.0], [-0.6, 0.6, 0], BACK, 'OPEN'), l: k([-0.25, 0.1, 1.0], [0.6, 0.6, 0], BACK, 'OPEN') },
+      { t: 1.05, r: k([0.25, 0.1, 1.0], [-0.6, 0.6, 0], BACK, 'OPEN'), l: k([-0.25, -0.3, 1.0], [0.6, 0.6, 0], BACK, 'OPEN') },
+    ],
+  },
+  bored: {
+    id: 'bored',
+    label: 'BORED',
+    keys: [
+      { t: 0, r: k([0.2, 1.05, 1.45], UP, IN, 'POINT') },
+      { t: 0.4, r: k([0.2, 1.05, 1.45], UP, BACK, 'POINT') },
+      { t: 0.8, r: k([0.2, 1.05, 1.45], UP, IN, 'POINT') },
+      { t: 1.2, r: k([0.2, 1.05, 1.45], UP, BACK, 'POINT') },
+    ],
+  },
+  cry: {
+    id: 'cry',
+    label: 'CRY',
+    keys: [
+      { t: 0, r: k([0.3, 1.15, 1.4], UP, BACK, 'POINT'), l: k([-0.3, 1.15, 1.4], UP, BACK, 'POINT') },
+      { t: 0.5, r: k([0.3, 0.8, 1.4], UP, BACK, 'POINT'), l: k([-0.3, 0.8, 1.4], UP, BACK, 'POINT') },
+      { t: 0.7, r: k([0.3, 1.15, 1.4], UP, BACK, 'POINT'), l: k([-0.3, 1.15, 1.4], UP, BACK, 'POINT') },
+      { t: 1.2, r: k([0.3, 0.8, 1.4], UP, BACK, 'POINT'), l: k([-0.3, 0.8, 1.4], UP, BACK, 'POINT') },
+    ],
+  },
+  laugh: {
+    id: 'laugh',
+    label: 'LAUGH',
+    keys: [
+      { t: 0, r: k([0.2, 0.8, 1.45], IN, BACK, 'L'), l: k([-0.2, 0.8, 1.45], OUT, BACK, 'L') },
+      { t: 0.3, r: k([0.45, 1.0, 1.45], IN, BACK, 'L'), l: k([-0.45, 1.0, 1.45], OUT, BACK, 'L') },
+      { t: 0.6, r: k([0.2, 0.8, 1.45], IN, BACK, 'L'), l: k([-0.2, 0.8, 1.45], OUT, BACK, 'L') },
+      { t: 0.9, r: k([0.45, 1.0, 1.45], IN, BACK, 'L'), l: k([-0.45, 1.0, 1.45], OUT, BACK, 'L') },
+    ],
+  },
   seeyoulater: {
     id: 'seeyoulater',
     label: 'SEE YOU LATER',
@@ -1408,6 +1690,22 @@ const SIGN_FACES: Record<string, FaceExpression> = {
   always: 'yes',
   never: 'no',
   different: 'concern',
+  bad: 'no',
+  big: 'aha',
+  small: 'calm',
+  beautiful: 'smile',
+  easy: 'happy',
+  hard: 'concern',
+  ready: 'yn',
+  wrong: 'no',
+  right: 'yes',
+  excited: 'smile',
+  bored: 'sad',
+  cry: 'sad',
+  laugh: 'smile',
+  late: 'concern',
+  apple: 'happy',
+  candy: 'smile',
 };
 for (const s of Object.values(AVATAR_SIGNS)) {
   if (s.keys.length) s.keys[0] = { ...s.keys[0], face: SIGN_FACES[s.id] ?? 'neutral' };
@@ -1770,6 +2068,86 @@ const DICTIONARY: Record<string, string[]> = {
   'me too': ['same'],
   'same here': ['same'],
   different: ['different'],
+
+  // Fifth batch: describing
+  bad: ['bad'],
+  'not good': ['good', 'no'],
+  big: ['big'],
+  large: ['big'],
+  small: ['small'],
+  little: ['small'],
+  beautiful: ['beautiful'],
+  pretty: ['beautiful'],
+  'you are beautiful': ['you', 'beautiful'],
+  easy: ['easy'],
+  'its easy': ['easy'],
+  hard: ['hard'],
+  difficult: ['hard'],
+  'its hard': ['hard'],
+  ready: ['ready'],
+  'are you ready': ['you', 'ready'],
+  'i am ready': ['me', 'ready'],
+  'im ready': ['me', 'ready'],
+  wrong: ['wrong'],
+  'whats wrong': ['wrong', 'what'],
+  'what is wrong': ['wrong', 'what'],
+  right: ['right'],
+  correct: ['right'],
+  'thats right': ['right'],
+  'you are right': ['you', 'right'],
+  'youre right': ['you', 'right'],
+
+  // Doing
+  run: ['run'],
+  dance: ['dance'],
+  'lets dance': ['dance'],
+  swim: ['swim'],
+  'can you swim': ['you', 'swim'],
+  try: ['try'],
+  'try again': ['try', 'again'],
+  'lets try': ['try'],
+  make: ['make'],
+  start: ['start'],
+  begin: ['start'],
+  'lets start': ['start'],
+
+  // Places and things
+  store: ['store'],
+  shop: ['store'],
+  'go to the store': ['go', 'store'],
+  hospital: ['hospital'],
+  'go to the hospital': ['go', 'hospital'],
+  computer: ['computer'],
+  paper: ['paper'],
+  tea: ['tea'],
+  bread: ['bread'],
+  apple: ['apple'],
+  candy: ['candy'],
+  'i want tea': ['me', 'want', 'tea'],
+
+  // Time
+  month: ['month'],
+  'next month': ['month'],
+  late: ['late'],
+  'i am late': ['me', 'late'],
+  'im late': ['me', 'late'],
+  'sorry i am late': ['sorry', 'me', 'late'],
+  'sorry im late': ['sorry', 'me', 'late'],
+  early: ['early'],
+
+  // Feelings
+  excited: ['excited'],
+  'i am excited': ['me', 'excited'],
+  'im excited': ['me', 'excited'],
+  bored: ['bored'],
+  'i am bored': ['me', 'bored'],
+  'im bored': ['me', 'bored'],
+  cry: ['cry'],
+  crying: ['cry'],
+  'dont cry': ['cry', 'no'],
+  laugh: ['laugh'],
+  funny: ['laugh'],
+  'thats funny': ['laugh'],
 };
 
 /** Little words ASL leaves out ("nice TO meet you"), skipped when the rest has signs. */
