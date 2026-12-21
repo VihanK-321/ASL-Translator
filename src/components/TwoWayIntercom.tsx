@@ -242,10 +242,10 @@ export const TwoWayIntercom: React.FC<TwoWayIntercomProps> = ({ onFingerspellLet
           </div>
           <div>
             <h2 className="panel-title">
-              Two-Way Intercom (Speech &rarr; ASL Avatar)
+              Say something to sign
             </h2>
             <p className="panel-sub">
-              Speak or type, and the avatar signs it: whole signs for words she knows, fingerspelling for the rest
+              Speak or type, and the avatar signs it
             </p>
           </div>
         </div>
@@ -317,37 +317,6 @@ export const TwoWayIntercom: React.FC<TwoWayIntercomProps> = ({ onFingerspellLet
         </div>
       )}
 
-      {/* Real-signer clip for a phrase that has one */}
-      {clip && (
-        <div className="rounded-2xl border border-[#e4e7ec] bg-[#f7f8fa] p-3 sm:p-4 space-y-2">
-          <div className="flex items-center justify-between gap-2">
-            <div className="text-[13px] font-bold text-[#0d1321]">
-              How a person signs "{clip.phrase}"
-              <span className="font-normal text-[#5b6372]"> — the whole sign, not spelled</span>
-            </div>
-            <button
-              onClick={() => setClip(null)}
-              className="text-[12px] font-semibold text-[#5b6372] hover:text-[#0d1321] px-2 py-1 rounded-lg hover:bg-white cursor-pointer"
-              aria-label="Close the signing clip"
-            >
-              Close
-            </button>
-          </div>
-          <div className="relative w-full max-w-md aspect-video rounded-xl overflow-hidden bg-[#0d1321]">
-            <iframe
-              key={clip.youtubeId}
-              className="absolute inset-0 w-full h-full"
-              src={`https://www.youtube-nocookie.com/embed/${clip.youtubeId}?autoplay=1&mute=1&loop=1&playlist=${clip.youtubeId}&rel=0&playsinline=1&cc_load_policy=0`}
-              title={`ASL sign for ${clip.phrase}, signed by Dr. Bill Vicars`}
-              allow="autoplay; encrypted-media; picture-in-picture"
-              allowFullScreen
-            />
-          </div>
-          <p className="text-[12px] text-[#5b6372]">
-            {clip.how} Signed by Dr. Bill Vicars, ASL University (Lifeprint.com).
-          </p>
-        </div>
-      )}
 
       {/* Voice & Text Input Box */}
       <div className="space-y-3">
@@ -458,39 +427,6 @@ export const TwoWayIntercom: React.FC<TwoWayIntercomProps> = ({ onFingerspellLet
         </div>
       </div>
 
-      {/* Conversation History Stream */}
-      <div className="space-y-2 border-t border-slate-100 pt-4">
-        <h3 className="font-display text-[15px] font-bold text-[#0d1321]">Recent Intercom Dialogue</h3>
-        <div className="space-y-2 max-h-56 overflow-y-auto pr-1">
-          {messages.map((m) => (
-            <div
-              key={m.id}
-              className="flex items-center justify-between gap-3 p-3 rounded-2xl bg-[#f6f7f9] border border-[#eef0f3] hover:bg-[#eef0f3] transition-colors"
-            >
-              <div className="flex items-center gap-3 min-w-0">
-                <div
-                  className="w-9 h-9 rounded-xl bg-[#0d1321] text-white flex items-center justify-center font-bold text-[11px] shrink-0"
-                  aria-hidden="true"
-                >
-                  ASL
-                </div>
-                <div className="min-w-0">
-                  <div className="text-[15px] font-bold text-[#0d1321] truncate">{m.text}</div>
-                  <div className="text-[12px] text-[#5b6372]">{m.timestamp}</div>
-                </div>
-              </div>
-              <button
-                onClick={() => startFingerspellSequence(m.text)}
-                className="h-10 px-3 rounded-xl text-[13px] font-semibold bg-white border border-[#d9dde3] hover:border-[#ff9e7d] hover:text-[#c2361a] text-[#0d1321] transition-colors flex items-center gap-1.5 shrink-0 cursor-pointer"
-                aria-label={`Replay ${m.text} on the avatar`}
-              >
-                <Play className="w-3.5 h-3.5" aria-hidden="true" />
-                Replay
-              </button>
-            </div>
-          ))}
-        </div>
-      </div>
     </div>
   );
 };

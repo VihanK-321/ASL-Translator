@@ -402,9 +402,6 @@ function ASLTranslatorApp() {
             >
               <Icon className="w-5 h-5" aria-hidden="true" />
               <span>{m.label}</span>
-              <span className="rail-key hidden lg:block" aria-hidden="true">
-                {i + 1}
-              </span>
             </button>
           );
         })}
@@ -429,7 +426,6 @@ function ASLTranslatorApp() {
             </div>
 
             <div className="flex items-center gap-1.5 sm:gap-2">
-              <JumpMenu modeKey={activeTab} />
               <div className="flex items-center">
                 <button
                   onClick={toggleSound}
@@ -440,18 +436,6 @@ function ASLTranslatorApp() {
                 >
                   {soundEnabled && volume > 0 ? <Volume2 className="w-5 h-5" /> : <VolumeX className="w-5 h-5" />}
                 </button>
-                <input
-                  type="range"
-                  min={0}
-                  max={100}
-                  step={5}
-                  value={soundEnabled ? Math.round(volume * 100) : 0}
-                  onChange={(e) => setVolume(Number(e.target.value) / 100)}
-                  className="volume-range hidden md:block w-24 mr-1"
-                  aria-label="App volume"
-                  aria-valuetext={`${soundEnabled ? Math.round(volume * 100) : 0} percent`}
-                  title={`Volume ${soundEnabled ? Math.round(volume * 100) : 0}%`}
-                />
               </div>
               <button
                 onClick={() => setShowA11y(true)}
@@ -462,24 +446,6 @@ function ASLTranslatorApp() {
               >
                 <Accessibility className="w-5 h-5" />
               </button>
-              <button
-                onClick={() => switchMode('guide')}
-                className="icon-btn"
-                title="How the glove works (press 5)"
-                aria-label="How the glove works"
-              >
-                <HelpCircle className="w-5 h-5" />
-              </button>
-              <a
-                href={typeof window !== 'undefined' ? window.location.href : '#'}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="icon-btn max-sm:!hidden"
-                title="Open in its own tab (needed for USB in embedded previews)"
-                aria-label="Open in its own tab"
-              >
-                <ExternalLink className="w-5 h-5" />
-              </a>
               {user && (
                 <div className="flex items-center gap-2 sm:pl-2 sm:ml-1 sm:border-l border-[#d9dde3]">
                   <div className="w-9 h-9 rounded-full bg-[#0d1321] text-white hidden sm:flex items-center justify-center font-bold text-sm uppercase shrink-0 overflow-hidden">
@@ -559,8 +525,6 @@ function ASLTranslatorApp() {
                   />
                 </div>
               </div>
-              {sensorPanel}
-              <ArduinoCodeViewer sensors={sensors} detectedLetter={detectedLetter} />
             </main>
           </>
         )}
@@ -570,8 +534,7 @@ function ASLTranslatorApp() {
           <main className="mode-enter flex-1 max-w-[1240px] w-full mx-auto px-4 sm:px-6 py-6">
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
               <div className="lg:col-span-5 space-y-6 min-w-0">
-                {renderHand(true)}
-                {connector}
+                {hand}
               </div>
               <div className="lg:col-span-7 space-y-6 min-w-0">
                 <TwoWayIntercom onFingerspellLetter={handleEmitLetter} />
@@ -586,7 +549,6 @@ function ASLTranslatorApp() {
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
               <div className="lg:col-span-5 space-y-6 min-w-0">
                 {hand}
-                {sensorPanel}
               </div>
               <div className="lg:col-span-7 space-y-6 min-w-0">
                 <ASLTrainer
@@ -609,10 +571,6 @@ function ASLTranslatorApp() {
               onSetSensors={updateSensors}
               onRulesUpdated={() => setActiveRules(getAllActiveRules())}
             />
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-              <div className="lg:col-span-6 min-w-0">{hand}</div>
-              <div className="lg:col-span-6 min-w-0">{sensorPanel}</div>
-            </div>
           </main>
         )}
 
@@ -632,7 +590,6 @@ function ASLTranslatorApp() {
         </div>
       </div>
 
-      <BackToTop />
       <AccessibilityPanel open={showA11y} onClose={() => setShowA11y(false)} volume={volume} onVolume={setVolume} />
 
     </div>

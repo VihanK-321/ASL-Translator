@@ -278,40 +278,12 @@ export const TranslationPanel: React.FC<TranslationPanelProps> = ({
           </div>
           <div>
             <h2 className="panel-title">Translation</h2>
-            <p className="panel-sub">Your sentence so far, with speech, copy and saved translations</p>
+            <p className="panel-sub">Your sentence so far</p>
           </div>
         </div>
       </div>
       {/* Written English Real-time Translation Canvas */}
       <div className="space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <label className="text-xs font-semibold uppercase tracking-wider text-slate-600 flex items-center gap-1.5">
-            <Sparkles className="w-3.5 h-3.5 text-signal-600" />
-            Translated Written English
-          </label>
-          <div className="flex items-center gap-2">
-            <button
-              onClick={() => setAutoSpeak(!autoSpeak)}
-              className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-medium transition-colors ${
-                autoSpeak
-                  ? 'bg-signal-100 text-signal-700 border border-signal-300 font-semibold'
-                  : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-              }`}
-              title="Automatically speak completed words out loud"
-            >
-              {autoSpeak ? <Volume2 className="w-3.5 h-3.5 text-signal-600" /> : <VolumeX className="w-3.5 h-3.5" />}
-              Auto-Speech: {autoSpeak ? 'ON' : 'OFF'}
-            </button>
-            <button
-              onClick={() => setShowHistory(!showHistory)}
-              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-medium bg-slate-100 text-slate-600 hover:bg-slate-200 transition-colors"
-            >
-              <History className="w-3.5 h-3.5" />
-              History ({savedList.length})
-            </button>
-          </div>
-        </div>
-
         {/* Big Translation Display Area */}
         <div className="min-h-[90px] p-4 rounded-2xl bg-slate-50 border border-slate-200/90 text-slate-900 flex flex-col justify-between">
           <div className="text-xl sm:text-2xl font-semibold tracking-normal break-words leading-relaxed min-h-[36px]">
@@ -319,29 +291,11 @@ export const TranslationPanel: React.FC<TranslationPanelProps> = ({
               <span>{assembledText}</span>
             ) : (
               <span className="text-slate-400 font-normal italic text-base">
-                Incoming ASL signals will transcribe into real-time written English here...
+                Letters you sign appear here
               </span>
             )}
           </div>
 
-          {/* Letter Token Stream pills */}
-          {tokenHistory.length > 0 && (
-            <div className="mt-3 pt-2.5 border-t border-slate-200/60 flex flex-wrap items-center gap-1">
-              <span className="text-[10px] uppercase font-bold text-slate-400 mr-1">Tokens:</span>
-              {tokenHistory.slice(-16).map((t) => (
-                <span
-                  key={t.id}
-                  className={`px-1.5 py-0.5 rounded text-xs font-mono font-bold ${
-                    t.letter === ' '
-                      ? 'bg-amber-100 text-amber-800'
-                      : 'bg-white border border-slate-200 text-slate-800 shadow-2xs'
-                  }`}
-                >
-                  {t.letter === ' ' ? '␣' : t.letter.toUpperCase()}
-                </span>
-              ))}
-            </div>
-          )}
         </div>
 
         {/* Word suggestions: look-alike letters (U/H/R/V and others) count as the same */}
@@ -377,13 +331,6 @@ export const TranslationPanel: React.FC<TranslationPanelProps> = ({
           </div>
         )}
 
-        {/* One-tap phrases spoken aloud */}
-        <QuickSpeak
-          onSpeak={(t) => {
-            speakText(t);
-            playPhrase(t); // the avatar signs it too, when it has the signs
-          }}
-        />
 
         {/* Translation Action Toolbar */}
         <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
@@ -437,66 +384,9 @@ export const TranslationPanel: React.FC<TranslationPanelProps> = ({
               {copied ? 'Copied' : 'Copy'}
             </button>
 
-            <button
-              onClick={handleDownload}
-              disabled={!assembledText.trim() && savedList.length === 0}
-              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-medium bg-slate-100 text-slate-700 hover:bg-slate-200 disabled:opacity-40 transition-colors"
-              title="Download the sentence and saved translations as a text file"
-            >
-              <Download className="w-3.5 h-3.5" />
-              Download
-            </button>
-
-            <button
-              onClick={handleSaveToFirebase}
-              disabled={!assembledText.trim() || isSaving}
-              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-signal-600 text-white hover:bg-signal-700 disabled:opacity-40 transition-colors shadow-2xs"
-            >
-              <Save className="w-3.5 h-3.5" />
-              {savedSuccess ? 'Saved to Cloud!' : isSaving ? 'Saving...' : 'Save to Firebase'}
-            </button>
           </div>
         </div>
 
-        {/* User Saved Translations Drawer */}
-        {showHistory && (
-          <div className="mt-3 p-4 bg-slate-50 border border-slate-200 rounded-2xl animate-in fade-in duration-200">
-            <div className="flex items-center justify-between mb-2">
-              <span className="text-xs font-bold uppercase tracking-wider text-slate-600">
-                Firestore Saved Translations ({user?.email || 'Guest'})
-              </span>
-              <button
-                onClick={() => setShowHistory(false)}
-                className="text-xs text-slate-400 hover:text-slate-700"
-              >
-                Close
-              </button>
-            </div>
-            {savedList.length === 0 ? (
-              <p className="text-xs text-slate-400 italic py-2">
-                No saved translations yet. Click "Save to Firebase" after signing a sentence.
-              </p>
-            ) : (
-              <div className="space-y-2 max-h-48 overflow-y-auto">
-                {savedList.map((item) => (
-                  <div
-                    key={item.id}
-                    className="p-2.5 bg-white rounded-xl border border-slate-200/80 flex items-center justify-between text-xs"
-                  >
-                    <div className="font-medium text-slate-800 truncate mr-2">"{item.text}"</div>
-                    <button
-                      onClick={() => speakText(item.text)}
-                      className="p-1 rounded-lg text-signal-600 hover:bg-signal-50"
-                      title="Speak"
-                    >
-                      <Volume2 className="w-3.5 h-3.5" />
-                    </button>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-        )}
       </div>
     </div>
   );

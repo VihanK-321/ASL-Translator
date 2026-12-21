@@ -625,9 +625,9 @@ export const ASLTrainer: React.FC<ASLTrainerProps> = ({
             <Trophy />
           </div>
           <div>
-            <h2 className="panel-title">Interactive ASL Learning &amp; Trainer Studio</h2>
+            <h2 className="panel-title">Practice</h2>
             <p className="panel-sub">
-              Practice fingerspelling accuracy, test your speed, and master sign vocabulary
+              Learn letters, test your speed, and spell words
             </p>
           </div>
         </div>
@@ -676,28 +676,6 @@ export const ASLTrainer: React.FC<ASLTrainerProps> = ({
             <Play className="w-3.5 h-3.5" />
             <span>Phrase Videos</span>
           </button>
-          <button
-            onClick={() => setTrainerMode('analytics')}
-            className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 whitespace-nowrap cursor-pointer ${
-              trainerMode === 'analytics'
-                ? 'bg-ink-600 text-white shadow-xs'
-                : 'text-ink-700 hover:text-ink-900 hover:bg-ink-100/60'
-            }`}
-          >
-            <TrendingUp className="w-3.5 h-3.5" />
-            <span>Reflex Analytics</span>
-          </button>
-          <button
-            onClick={() => setTrainerMode('leaderboard')}
-            className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 whitespace-nowrap cursor-pointer ${
-              trainerMode === 'leaderboard'
-                ? 'bg-signal-500 text-white shadow-xs'
-                : 'text-signal-700 hover:text-signal-900 hover:bg-signal-100/60'
-            }`}
-          >
-            <Trophy className="w-3.5 h-3.5" />
-            <span>Leaderboard</span>
-          </button>
         </div>
       </div>
 
@@ -706,52 +684,6 @@ export const ASLTrainer: React.FC<ASLTrainerProps> = ({
       {/* ========================================================= */}
       {trainerMode === 'cards' && (
         <div className="space-y-4">
-          {/* Trickiest letters, from Timed Challenge results */}
-          <div className="rounded-2xl border border-[#ffd9cc] bg-[#fff6f2] p-3">
-            <div className="flex items-center justify-between gap-2 mb-2">
-              <h3 className="text-[13px] font-bold text-[#0d1321]" data-jump-label="Your trickiest letters">
-                Your trickiest letters
-              </h3>
-              {tricky.length > 0 && (
-                <button
-                  onClick={() => {
-                    clearLetterStats();
-                    setLetterStats({});
-                  }}
-                  className="text-[12px] font-semibold text-[#5b6372] hover:text-[#c2361a] cursor-pointer"
-                >
-                  Reset
-                </button>
-              )}
-            </div>
-            {tricky.length ? (
-              <div className="flex flex-wrap gap-2">
-                {tricky.map((t) => (
-                  <button
-                    key={t.letter}
-                    onClick={() => setSelectedCardLetter(t.letter)}
-                    className={`flex items-center gap-2 pl-2 pr-3 py-1.5 rounded-xl border bg-white cursor-pointer transition-colors ${
-                      selectedCardLetter === t.letter ? 'border-[#ff5b2e] ring-2 ring-[#ffd9cc]' : 'border-[#d9dde3] hover:border-[#ff5b2e]'
-                    }`}
-                    title={`${t.misses} missed of ${t.hits + t.misses} tries — study ${t.letter}`}
-                  >
-                    <span className="w-7 h-7 rounded-lg bg-[#ff5b2e] text-white font-display font-bold flex items-center justify-center">
-                      {t.letter}
-                    </span>
-                    <span className="text-[12px] text-[#3a4150] leading-tight text-left">
-                      <strong className="block text-[#c2361a]">{Math.round(t.missRate * 100)}% missed</strong>
-                      {t.misses} of {t.hits + t.misses}
-                    </span>
-                  </button>
-                ))}
-              </div>
-            ) : (
-              <p className="text-[13px] text-[#5b6372]">
-                Play the Timed Challenge and the letters you miss most will show up here to study.
-              </p>
-            )}
-          </div>
-
           {/* Alphabet Grid */}
           <div>
             <div className="flex items-center justify-between text-xs text-slate-500 mb-2">

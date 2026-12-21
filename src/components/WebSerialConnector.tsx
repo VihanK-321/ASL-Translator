@@ -446,8 +446,8 @@ wss.on('connection', (ws) => {
             <Usb />
           </div>
           <div>
-            <h3 className="panel-title">Hardware Glove Serial Interface</h3>
-            <p className="panel-sub">Connect the glove by USB, a local bridge, or try the simulator</p>
+            <h3 className="panel-title">Glove connection</h3>
+            <p className="panel-sub">Plug in by USB, or try it without a glove</p>
           </div>
         </div>
         <div className="flex items-center gap-2">
@@ -489,18 +489,7 @@ wss.on('connection', (ws) => {
           }`}
         >
           <Usb className="w-3.5 h-3.5 text-signal-600" />
-          Web Serial (USB)
-        </button>
-        <button
-          onClick={() => setActiveMode('bridge')}
-          className={`flex-1 flex items-center justify-center gap-1.5 py-1.5 px-2 rounded-lg transition-all cursor-pointer ${
-            activeMode === 'bridge'
-              ? 'bg-white text-slate-900 shadow-xs font-bold'
-              : 'text-slate-600 hover:text-slate-900'
-          }`}
-        >
-          <Radio className="w-3.5 h-3.5 text-ink-600" />
-          Local Bridge (Iframe Fix)
+          USB
         </button>
         <button
           onClick={() => setActiveMode('simulator')}
@@ -511,7 +500,7 @@ wss.on('connection', (ws) => {
           }`}
         >
           <Play className="w-3.5 h-3.5 text-emerald-600" />
-          Simulator &amp; Test
+          No glove
         </button>
       </div>
 
@@ -551,12 +540,6 @@ wss.on('connection', (ws) => {
               {copiedUrl ? 'URL Copied!' : 'Copy Direct URL'}
             </button>
 
-            <button
-              onClick={() => setActiveMode('bridge')}
-              className="inline-flex items-center gap-1 px-2.5 py-1.5 text-[11px] font-semibold text-amber-800 hover:text-amber-950 underline underline-offset-2 cursor-pointer"
-            >
-              Or use Local WebSocket Bridge (works in iframe) →
-            </button>
           </div>
         </div>
       )}
@@ -565,7 +548,7 @@ wss.on('connection', (ws) => {
       {activeMode === 'webserial' && (
         <div className="space-y-3">
           <p className="text-xs text-slate-500 leading-relaxed">
-            Connect your physical Arduino glove running <code className="bg-slate-100 px-1 py-0.5 rounded text-signal-700 font-mono text-[11px]">Serial.begin(9600)</code> via USB to stream live ASL signals into this applet.
+            Plug the glove into this computer, then press Connect.
           </p>
 
           <div className="flex flex-wrap items-center gap-2">
@@ -583,13 +566,10 @@ wss.on('connection', (ws) => {
                 className="flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold bg-signal-600 text-white hover:bg-signal-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors cursor-pointer shadow-xs"
               >
                 <Usb className="w-3.5 h-3.5" />
-                Connect Arduino Glove via USB
+                Connect glove
               </button>
             )}
 
-            <span className="text-[11px] text-slate-400">
-              Streams <code className="font-mono text-slate-600">Serial.println("a")</code> or CSV values
-            </span>
           </div>
 
           {status.error && (
@@ -598,7 +578,7 @@ wss.on('connection', (ws) => {
               <div className="space-y-1">
                 <span className="font-semibold block">{status.error}</span>
                 <span className="text-[11px] text-rose-700 block">
-                  Tip: If using this embedded preview, click <strong>"Open in Direct Standalone Tab"</strong> above or switch to <strong>"Local Bridge"</strong> to connect immediately.
+                  Tip: use Chrome or Edge, and close the Arduino Serial Monitor if it is open.
                 </span>
               </div>
             </div>
@@ -679,7 +659,7 @@ wss.on('connection', (ws) => {
       {activeMode === 'simulator' && (
         <div className="space-y-3">
           <p className="text-xs text-slate-500">
-            Send simulated serial lines to test letter recognition and phrase builder without hardware:
+            Tap a letter to send it as if the glove signed it:
           </p>
 
           <div className="flex flex-wrap items-center gap-1.5">
@@ -707,40 +687,10 @@ wss.on('connection', (ws) => {
             >
               Stream "HELLO"
             </button>
-            <button
-              onClick={() => {
-                if (onSensorsReceived) {
-                  // Flat hand ADC snapshot
-                  onSensorsReceived({ a: 950, c: 950, d: 950, b: 950, e: 950 });
-                  addLog('Simulated RX: "950,950,950,950,950" (Flat Hand)');
-                }
-              }}
-              className="px-2.5 py-1 text-xs font-medium rounded-lg bg-slate-100 text-slate-700 hover:bg-slate-200 transition-colors cursor-pointer"
-            >
-              Simulate Flat Hand ADC
-            </button>
           </div>
         </div>
       )}
 
-      {/* Manual Terminal Line Injection Form */}
-      <form onSubmit={handleSimulateInput} className="flex gap-2 pt-1">
-        <div className="relative flex-1">
-          <input
-            type="text"
-            value={manualInput}
-            onChange={(e) => setManualInput(e.target.value)}
-            placeholder="Type serial output (e.g. 'a', 'b', or '850,950,950,950,950') to inject..."
-            className="w-full px-3 py-1.5 text-xs bg-slate-50 border border-slate-300 rounded-xl font-mono text-slate-800 focus:bg-white focus:ring-1 focus:ring-signal-500"
-          />
-        </div>
-        <button
-          type="submit"
-          className="px-3.5 py-1.5 text-xs font-semibold bg-slate-800 text-slate-100 rounded-xl hover:bg-slate-700 transition-colors cursor-pointer shrink-0"
-        >
-          Inject Line
-        </button>
-      </form>
 
       {/* Troubleshooting Checklist Accordion */}
       {showTroubleshoot && (
@@ -767,27 +717,10 @@ wss.on('connection', (ws) => {
             <li>
               <strong>Baud Rate:</strong> Confirm your Arduino code initializes at 9600 baud: <code className="font-mono bg-white px-1 py-0.5 rounded text-signal-700">Serial.begin(9600);</code>
             </li>
-            <li>
-              <strong>Local Bridge Alternative:</strong> If you prefer staying in the iframe, switch to the <em>"Local Bridge"</em> tab and run the 1-line Python bridge.
-            </li>
           </ol>
         </div>
       )}
 
-      {/* Terminal Log Output */}
-      <div className="bg-slate-900 rounded-xl p-3 text-slate-300 font-mono text-[11px] h-28 overflow-y-auto border border-slate-800 flex flex-col-reverse">
-        {logs.length === 0 ? (
-          <div className="text-slate-500 italic">
-            Waiting for serial traffic from USB / COM port or Local Bridge...
-          </div>
-        ) : (
-          logs.map((l, i) => (
-            <div key={i} className="leading-tight py-0.5 font-mono">
-              {l}
-            </div>
-          ))
-        )}
-      </div>
     </div>
   );
 };
