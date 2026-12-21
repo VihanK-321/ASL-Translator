@@ -16,7 +16,7 @@ import { AccessibilityPanel } from './components/AccessibilityPanel.tsx';
 import { JumpMenu, BackToTop } from './components/PageNav.tsx';
 import { GloveGuide } from './components/GloveGuide.tsx';
 import { GloveSetup, GloveSetupDialog, shouldOfferSetup, markSetupOffered, resetSetupOffer } from './components/GloveSetup.tsx';
-import { setGloveHandlers } from './utils/gloveLink.ts';
+import { setGloveHandlers, isAppleMobile } from './utils/gloveLink.ts';
 import { useA11y } from './utils/a11y.ts';
 import { soundFx } from './utils/soundEffects.ts';
 import { SensorReading, TranslationToken, ASLRule } from './types.ts';
@@ -49,6 +49,7 @@ import {
   Accessibility,
   BookOpen,
   Plug,
+  Smartphone,
 } from 'lucide-react';
 
 type Tab = 'glove' | 'intercom' | 'trainer' | 'calibration' | 'guide' | 'setup';
@@ -86,7 +87,23 @@ function ASLTranslatorApp() {
   const [activeTab, setActiveTab] = useState<Tab>('glove');
   const [soundEnabled, setSoundEnabled] = useState(true);
   const [activeRules, setActiveRules] = useState<ASLRule[]>(getAllActiveRules());
-  const [isMirrorReceiver, setIsMirrorReceiver] = useState(false);
+  // This device either has the glove, or shows the glove of another device signed in to the same account
+  const [isMirrorReceiver, setIsMirrorReceiverState] = useState(() => {
+    try {
+      const saved = localStorage.getItem('asl_device_role');
+      // iPhone and iPad can't plug the glove in, so they start as viewers
+      return saved ? saved === 'viewer' : isAppleMobile();
+    } catch {
+      return false;
+    }
+  });
+  const setIsMirrorReceiver = (v: boolean) => {
+    setIsMirrorReceiverState(v);
+    try {
+      localStorage.setItem('asl_device_role', v ? 'viewer' : 'glove');
+    } catch {}
+  };
+  const [lastReceivedAt, setLastReceivedAt] = useState<number | null>(null);
   const lastEmitTimeRef = useRef<number>(0);
   const lastBroadcastTimeRef = useRef<number>(0);
 
@@ -152,24 +169,48 @@ function ASLTranslatorApp() {
     return unsub;
   }, []);
 
-  // Cross-device live broadcast (throttled at 120ms to prevent quota exhaustion)
+  // Share each new letter and the sentence with this account's other devices (iPhone viewer).
+  // Saved only when the sentence changes, so a session costs a few saves a minute.
+  const sentenceText = tokens.map((t) => t.letter).join('');
+  const sensorsForShareRef = useRef(sensors);
+  sensorsForShareRef.current = sensors;
   useEffect(() => {
     if (!user || user.isLocalMode || isMirrorReceiver) return;
-    const now = Date.now();
-    if (now - lastBroadcastTimeRef.current > 150) {
-      lastBroadcastTimeRef.current = now;
-      broadcastLiveGloveState(sensors, lastEmittedLetter);
-    }
-  }, [sensors, lastEmittedLetter, user, isMirrorReceiver]);
+    lastBroadcastTimeRef.current = Date.now();
+    broadcastLiveGloveState(sensorsForShareRef.current, lastEmittedLetter, {
+      text: sentenceText,
+      seq: lastBroadcastTimeRef.current,
+    });
+  }, [sentenceText, tokens.length, lastEmittedLetter, user, isMirrorReceiver]);
 
   // Mirror receiver mode: listen to glove stream broadcasted from user's primary glove station
   useEffect(() => {
     if (!user || user.isLocalMode || !isMirrorReceiver) return;
+    let lastSeq = -1;
     const unsub = subscribeToLiveGloveStream((payload) => {
-      updateSensors(payload.sensors);
+      if (payload.seq === undefined || payload.seq === lastSeq) return;
+      const first = lastSeq === -1;
+      lastSeq = payload.seq;
+      setSensors(payload.sensors);
       if (payload.detectedLetter) {
         setStudyLetter(payload.detectedLetter.toUpperCase());
+        setLastEmittedLetter(payload.detectedLetter);
       }
+      if (typeof payload.text === 'string') {
+        const now = new Date();
+        setTokens(
+          [...payload.text].map((ch, i) => ({
+            id: `remote-${payload.seq}-${i}`,
+            letter: ch,
+            timestamp: now,
+            source: 'serial' as const,
+            sensorSnapshot: payload.sensors,
+          }))
+        );
+      }
+      // Beep for a new letter, not for the state already there when the viewer opened
+      if (!first) soundFx.playLetterBlip();
+      setLastReceivedAt(Date.now());
     });
     return unsub;
   }, [user, isMirrorReceiver]);
@@ -228,7 +269,7 @@ function ASLTranslatorApp() {
 
   useEffect(() => {
     holdRef.current = { letter: evaluatedLetter, emittedAt: 0 };
-    if (receivedLetter || !evaluatedLetter) {
+    if (receivedLetter || !evaluatedLetter || isMirrorReceiver) {
       setHolding(null);
       return;
     }
@@ -238,11 +279,11 @@ function ASLTranslatorApp() {
       emitDetected(evaluatedLetter, sensorsRef.current);
     }, HOLD_MS);
     return () => clearTimeout(t);
-  }, [evaluatedLetter, receivedLetter, emitDetected, HOLD_MS]);
+  }, [evaluatedLetter, receivedLetter, emitDetected, HOLD_MS, isMirrorReceiver]);
 
   useEffect(() => {
     const h = holdRef.current;
-    if (receivedLetter || !evaluatedLetter || h.letter !== evaluatedLetter || !h.emittedAt) return;
+    if (isMirrorReceiver || receivedLetter || !evaluatedLetter || h.letter !== evaluatedLetter || !h.emittedAt) return;
     if (Date.now() - h.emittedAt >= REPEAT_MS) emitDetected(evaluatedLetter, sensors);
   }, [sensors, evaluatedLetter, receivedLetter, emitDetected, REPEAT_MS]);
 
@@ -286,7 +327,7 @@ function ASLTranslatorApp() {
 
   // Glove setup pop-up, offered right after signing in until setup is finished
   // (marked as offered only once it is closed: sign-in can mount the app twice)
-  const [showSetup, setShowSetup] = useState(() => shouldOfferSetup());
+  const [showSetup, setShowSetup] = useState(() => shouldOfferSetup() && !isMirrorReceiver);
   const closeSetup = useCallback(() => {
     markSetupOffered();
     setShowSetup(false);
@@ -373,7 +414,67 @@ function ASLTranslatorApp() {
       onEmitLetter={handleEmitLetter}
     />
   );
-  const connector = <WebSerialConnector />;
+  const canShare = !!user && !user.isLocalMode && !user.isAnonymous;
+  const viewerStatus = (
+    <section className="panel panel-pad space-y-3" aria-live="polite">
+      <div className="flex items-center gap-3">
+        <div className="panel-icon" aria-hidden="true">
+          <Smartphone />
+        </div>
+        <div>
+          <h3 className="panel-title">Showing your glove from another device</h3>
+          <p className="panel-sub">
+            {lastReceivedAt
+              ? 'Receiving. Letters appear here as the glove signs them.'
+              : 'Waiting for your glove. Sign in to this account on the device the glove is plugged into.'}
+          </p>
+        </div>
+      </div>
+      <button onClick={() => setIsMirrorReceiver(false)} className="panel-btn">
+        This device has the glove instead
+      </button>
+    </section>
+  );
+  const roleChooser = (
+    <section className="panel panel-pad space-y-3">
+      <div>
+        <h3 className="panel-title">Which device is this?</h3>
+        <p className="panel-sub">
+          The glove plugs into a computer or Android phone. An iPhone or iPad can show it from there.
+        </p>
+      </div>
+      <div className="grid sm:grid-cols-2 gap-2" role="radiogroup" aria-label="Device role">
+        {[
+          { v: false, title: 'This device has the glove', sub: 'Plugged in here by USB', Icon: Plug },
+          { v: true, title: 'Show my glove from another device', sub: 'For iPhone and iPad', Icon: Smartphone },
+        ].map(({ v, title, sub, Icon }) => (
+          <button
+            key={String(v)}
+            role="radio"
+            aria-checked={isMirrorReceiver === v}
+            disabled={v && !canShare}
+            onClick={() => setIsMirrorReceiver(v)}
+            className={`text-left p-3 rounded-2xl border-2 flex items-start gap-3 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${
+              isMirrorReceiver === v ? 'border-[#ff5b2e] bg-[#fff3ee]' : 'border-[#d9dde3] hover:border-[#8a93a3]'
+            }`}
+          >
+            <Icon className="w-5 h-5 mt-0.5 shrink-0" aria-hidden="true" />
+            <span>
+              <span className="block font-semibold text-[14px]">{title}</span>
+              <span className="block text-[13px] text-[#5b6372]">{sub}</span>
+            </span>
+          </button>
+        ))}
+      </div>
+      {!canShare && (
+        <p className="text-[13px] text-[#5b6372]">
+          To show your glove on another device, sign in with Google or email on both devices (offline and guest
+          sessions stay on one device).
+        </p>
+      )}
+    </section>
+  );
+  const connector = isMirrorReceiver ? viewerStatus : <WebSerialConnector />;
   const mode = MODES.find((m) => m.id === activeTab)!;
 
   // Screen reader announcement each time a letter (or space) is added.
@@ -595,10 +696,13 @@ function ASLTranslatorApp() {
         {/* SETUP */}
         {activeTab === 'setup' && (
           <main className="mode-enter flex-1 max-w-[760px] w-full mx-auto px-4 sm:px-6 py-6">
-            <section className="panel panel-pad">
+            {roleChooser}
+            {!isMirrorReceiver && (
+            <section className="panel panel-pad mt-6">
               <GloveSetup sensors={sensors} lastLetter={lastEmittedLetter}
         letterCount={tokens.length} onFinish={() => switchMode('glove')} />
             </section>
+            )}
           </main>
         )}
 

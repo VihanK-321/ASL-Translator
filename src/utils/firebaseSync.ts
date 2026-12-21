@@ -209,7 +209,9 @@ export async function saveTranslationToCloud(token: TranslationToken): Promise<v
  */
 export async function broadcastLiveGloveState(
   sensors: SensorReading,
-  detectedLetter: string | null
+  detectedLetter: string | null,
+  /** The sentence so far, and a number that goes up with every new letter (even a repeat) */
+  sentence?: { text: string; seq: number }
 ): Promise<void> {
   const user = auth.currentUser;
   if (!user) return;
@@ -224,6 +226,7 @@ export async function broadcastLiveGloveState(
         userId: user.uid,
         sensors,
         detectedLetter,
+        ...(sentence ? { text: sentence.text, seq: sentence.seq } : {}),
         updatedAt: serverTimestamp(),
       },
       { merge: true }
@@ -238,7 +241,12 @@ export async function broadcastLiveGloveState(
  * Subscribe to live broadcast from master glove device
  */
 export function subscribeToLiveGloveStream(
-  onStreamUpdate: (payload: { sensors: SensorReading; detectedLetter: string | null }) => void
+  onStreamUpdate: (payload: {
+    sensors: SensorReading;
+    detectedLetter: string | null;
+    text?: string;
+    seq?: number;
+  }) => void
 ): () => void {
   const user = auth.currentUser;
   if (!user) return () => {};
@@ -255,6 +263,8 @@ export function subscribeToLiveGloveStream(
           onStreamUpdate({
             sensors: data.sensors as SensorReading,
             detectedLetter: data.detectedLetter || null,
+            text: typeof data.text === 'string' ? data.text : undefined,
+            seq: typeof data.seq === 'number' ? data.seq : undefined,
           });
         }
       }
