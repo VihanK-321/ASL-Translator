@@ -15,6 +15,8 @@ import { ScrollMotion } from './components/ScrollMotion.tsx';
 import { AccessibilityPanel } from './components/AccessibilityPanel.tsx';
 import { JumpMenu, BackToTop } from './components/PageNav.tsx';
 import { GloveGuide } from './components/GloveGuide.tsx';
+import { GloveSetup, GloveSetupDialog, shouldOfferSetup, markSetupOffered, resetSetupOffer } from './components/GloveSetup.tsx';
+import { setGloveHandlers } from './utils/gloveLink.ts';
 import { useA11y } from './utils/a11y.ts';
 import { soundFx } from './utils/soundEffects.ts';
 import { SensorReading, TranslationToken, ASLRule } from './types.ts';
@@ -46,9 +48,10 @@ import {
   GraduationCap,
   Accessibility,
   BookOpen,
+  Plug,
 } from 'lucide-react';
 
-type Tab = 'glove' | 'intercom' | 'trainer' | 'calibration' | 'guide';
+type Tab = 'glove' | 'intercom' | 'trainer' | 'calibration' | 'guide' | 'setup';
 
 const MODES: { id: Tab; label: string; hint: string; icon: React.ComponentType<{ className?: string }> }[] = [
   { id: 'glove', label: 'Translate', hint: 'Glove to English', icon: Hand },
@@ -56,6 +59,7 @@ const MODES: { id: Tab; label: string; hint: string; icon: React.ComponentType<{
   { id: 'trainer', label: 'Learn', hint: 'Practice letters', icon: GraduationCap },
   { id: 'calibration', label: 'Tune', hint: 'Calibrate and record', icon: Sliders },
   { id: 'guide', label: 'Guide', hint: 'How the glove works', icon: BookOpen },
+  { id: 'setup', label: 'Setup', hint: 'Connect your glove', icon: Plug },
 ];
 
 /**
@@ -129,7 +133,7 @@ function ASLTranslatorApp() {
       const t = e.target as HTMLElement | null;
       if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
       if (document.querySelector('[role="dialog"][aria-modal="true"]')) return;
-      const i = ['1', '2', '3', '4', '5'].indexOf(e.key);
+      const i = ['1', '2', '3', '4', '5', '6'].indexOf(e.key);
       if (i >= 0) {
         e.preventDefault();
         switchMode(MODES[i].id);
@@ -269,8 +273,24 @@ function ASLTranslatorApp() {
     [activeRules]
   );
 
-  // Raw CSV readings from the glove: switch to live detection.
-  const handleSensorsReceived = updateSensors;
+  // The glove connection is shared by the whole app, so it stays open across tabs and setup.
+  const letterHandlerRef = useRef(handleLetterReceived);
+  letterHandlerRef.current = handleLetterReceived;
+  useEffect(() => {
+    setGloveHandlers({
+      onLetter: (l, src) => letterHandlerRef.current(l, src),
+      onSensors: (s) => updateSensors(s),
+    });
+    return () => setGloveHandlers(null);
+  }, [updateSensors]);
+
+  // Glove setup pop-up, offered right after signing in until setup is finished
+  // (marked as offered only once it is closed: sign-in can mount the app twice)
+  const [showSetup, setShowSetup] = useState(() => shouldOfferSetup());
+  const closeSetup = useCallback(() => {
+    markSetupOffered();
+    setShowSetup(false);
+  }, []);
 
   const handleAddSpace = () => {
     setTokens((prev) => [
@@ -353,9 +373,7 @@ function ASLTranslatorApp() {
       onEmitLetter={handleEmitLetter}
     />
   );
-  const connector = (
-    <WebSerialConnector onLetterReceived={handleLetterReceived} onSensorsReceived={handleSensorsReceived} />
-  );
+  const connector = <WebSerialConnector />;
   const mode = MODES.find((m) => m.id === activeTab)!;
 
   // Screen reader announcement each time a letter (or space) is added.
@@ -461,7 +479,7 @@ function ASLTranslatorApp() {
                       {user.email || (user.isLocalMode ? 'Local session' : 'Guest')}
                     </span>
                   </div>
-                  <button onClick={logOut} className="icon-btn hover:text-[#c2361a]" title="Sign out" aria-label="Sign out">
+                  <button onClick={() => { resetSetupOffer(); logOut(); }} className="icon-btn hover:text-[#c2361a]" title="Sign out" aria-label="Sign out">
                     <LogOut className="w-5 h-5" />
                   </button>
                 </div>
@@ -574,6 +592,16 @@ function ASLTranslatorApp() {
           </main>
         )}
 
+        {/* SETUP */}
+        {activeTab === 'setup' && (
+          <main className="mode-enter flex-1 max-w-[760px] w-full mx-auto px-4 sm:px-6 py-6">
+            <section className="panel panel-pad">
+              <GloveSetup sensors={sensors} lastLetter={lastEmittedLetter}
+        letterCount={tokens.length} onFinish={() => switchMode('glove')} />
+            </section>
+          </main>
+        )}
+
         {/* GUIDE */}
         {activeTab === 'guide' && (
           <main className="mode-enter flex-1 max-w-[1240px] w-full mx-auto px-4 sm:px-6 py-6">
@@ -590,6 +618,17 @@ function ASLTranslatorApp() {
         </div>
       </div>
 
+      <GloveSetupDialog
+        open={showSetup}
+        onClose={closeSetup}
+        sensors={sensors}
+        lastLetter={lastEmittedLetter}
+        letterCount={tokens.length}
+        onFinish={() => {
+          closeSetup();
+          switchMode('glove');
+        }}
+      />
       <AccessibilityPanel open={showA11y} onClose={() => setShowA11y(false)} volume={volume} onVolume={setVolume} />
 
     </div>
