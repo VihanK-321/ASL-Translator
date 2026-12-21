@@ -603,6 +603,23 @@ html[data-text="xlarge"] body {
   zoom: 1.25;
 }
 
+/* Pop-ups (settings, glove setup) scroll inside themselves and always fit the screen.
+   The text size zoom enlarges them too, so their height limit shrinks to match. */
+[role="dialog"][aria-modal="true"] {
+  max-height: 90vh;
+  overscroll-behavior: contain;
+}
+html[data-text="large"] [role="dialog"][aria-modal="true"] {
+  max-height: calc(90vh / 1.125);
+}
+html[data-text="xlarge"] [role="dialog"][aria-modal="true"] {
+  max-height: calc(90vh / 1.25);
+}
+/* The page behind an open pop-up doesn't scroll */
+body:has([role="dialog"][aria-modal="true"]) {
+  overflow: hidden;
+}
+
 /* High contrast setting */
 html[data-contrast="high"] {
   --hc-muted: #1f2633;

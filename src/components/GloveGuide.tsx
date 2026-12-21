@@ -18,6 +18,7 @@ import {
 } from 'lucide-react';
 import { STANDARD_ASL_RULES, WORD_SIGN_RULES, STRAIGHT_MAX, BENT_MIN, bendLevel, BendLevel } from '../utils/aslRules.ts';
 import { SensorReading } from '../types.ts';
+import { GloveCode } from './GloveCode.tsx';
 
 /**
  * The Guide page: how the glove turns finger bends into English letters.
@@ -469,6 +470,11 @@ export const GloveGuide: React.FC<Props> = ({ holdMs, repeatMs, onTryLetter }) =
             Close the Arduino IDE's Serial Monitor before connecting: only one program can use the port at a time.
           </p>
         </div>
+      </Section>
+
+      {/* The Arduino code */}
+      <Section icon={Usb} title="The glove's code" sub="The Arduino sketches to upload to the glove">
+        <GloveCode />
       </Section>
     </div>
   );
