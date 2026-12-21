@@ -502,7 +502,7 @@ let avatarSource: THREE.Object3D | null = null;
 let avatarPromise: Promise<THREE.Object3D> | null = null;
 const loadAvatar = () => {
   if (!avatarPromise) {
-    avatarPromise = new GLTFLoader().loadAsync('/models/michelle.glb').then((gltf) => {
+    avatarPromise = new GLTFLoader().loadAsync('/models/avatar.glb').then((gltf) => {
       gltf.scene.traverse((o) => {
         const mesh = o as THREE.Mesh;
         if (!mesh.isMesh) return;
@@ -998,6 +998,7 @@ export const Hand3DVisualizer: React.FC<Hand3DVisualizerProps> = ({
     const mBones: Record<string, THREE.Object3D> = {};
     const mRest: Record<string, THREE.Quaternion> = {};
     let modelReady = false;
+    let currentModel: THREE.Object3D | null = null;
     // Pose settings for her arms and finger axes (degrees), tuned by eye
     const cfg = AVATAR_CFG;
     // Her model is loaded once per visit and kept, so switching tabs shows her straight away
@@ -1022,8 +1023,60 @@ export const Hand3DVisualizer: React.FC<Hand3DVisualizerProps> = ({
       mBones.Head?.getWorldPosition(headPos);
       model.position.set(-headPos.x + cfg.offsetX, cfg.headY - headPos.y, -headPos.z);
       avatarRoot.add(model);
+      currentModel = model;
       modelReady = true;
-      buildFace(model);
+      findFaceMorphs(model);
+      // The add-on brows and mouth were made for Michelle's painted face; other avatars
+      // either have their own moving face (driven below) or keep their own static one
+      let isMichelle = false;
+      model.traverse((o) => {
+        if ((o as THREE.Mesh).isMesh && /Ch03/.test(String((o as THREE.Mesh).material && ((o as THREE.Mesh).material as THREE.Material).name)))
+          isMichelle = true;
+      });
+      if (isMichelle && !faceMorphs.length) buildFace(model);
+    };
+
+    // ---- Face shapes in the model itself (ARKit names, as Avaturn and similar avatars use) ----
+    const faceMorphs: { mesh: THREE.Mesh; dict: Record<string, number> }[] = [];
+    const findFaceMorphs = (model: THREE.Object3D) => {
+      faceMorphs.length = 0;
+      model.traverse((o) => {
+        const m = o as THREE.Mesh;
+        if (m.isMesh && m.morphTargetDictionary && m.morphTargetInfluences) {
+          const names = Object.keys(m.morphTargetDictionary);
+          if (names.some((n) => /^(browInnerUp|jawOpen|mouthSmile)/.test(n)))
+            faceMorphs.push({ mesh: m, dict: m.morphTargetDictionary });
+        }
+      });
+    };
+    const setMorph = (name: string, v: number) => {
+      for (const fm of faceMorphs) {
+        const i = fm.dict[name];
+        if (i !== undefined) fm.mesh.morphTargetInfluences![i] = Math.max(0, Math.min(1, v));
+      }
+    };
+    let nextBlink = 2;
+    const driveFaceMorphs = (p: FaceParams, now: number) => {
+      if (!faceMorphs.length) return;
+      const up = Math.max(0, p.raise);
+      const down = Math.max(0, -p.raise);
+      setMorph('browInnerUp', Math.max(up * 0.7, p.inner));
+      setMorph('browOuterUpLeft', up);
+      setMorph('browOuterUpRight', up);
+      setMorph('browDownLeft', down + Math.max(0, -p.inner) * 0.5);
+      setMorph('browDownRight', down + Math.max(0, -p.inner) * 0.5);
+      setMorph('mouthSmileLeft', Math.max(0, p.smile));
+      setMorph('mouthSmileRight', Math.max(0, p.smile));
+      setMorph('mouthFrownLeft', Math.max(0, -p.smile));
+      setMorph('mouthFrownRight', Math.max(0, -p.smile));
+      setMorph('jawOpen', p.open * 0.7);
+      setMorph('mouthPucker', Math.max(0, 1 - p.width) * 2);
+      // A natural blink every few seconds
+      const since = now - nextBlink;
+      const blink = since > 0 && since < 0.16 ? Math.sin((since / 0.16) * Math.PI) : 0;
+      if (since >= 0.16) nextBlink = now + 2.5 + Math.random() * 3;
+      setMorph('eyeBlinkLeft', blink);
+      setMorph('eyeBlinkRight', blink);
     };
 
     // ---- Face: brows and a mouth that move with each sign ----
@@ -1184,6 +1237,7 @@ export const Hand3DVisualizer: React.FC<Hand3DVisualizerProps> = ({
       (Object.keys(face) as (keyof FaceParams)[]).forEach((n) => {
         face[n] += (target[n] - face[n]) * k;
       });
+      driveFaceMorphs(face, now);
       const rig = faceRig;
       if (!rig) return;
       for (const b of rig.brows) {
@@ -1378,8 +1432,59 @@ export const Hand3DVisualizer: React.FC<Hand3DVisualizerProps> = ({
 
     // ---- Whole signs: both arms move, aimed at points around her body ----
     // Her body's own measuring frame (avatar space): origin mid-chest, one unit = half her shoulder width
-    const body = { origin: new THREE.Vector3(), unit: 1, ready: false };
+    // Sign spots near the face were placed on Michelle, a cartoon whose big head sits far forward.
+    // Each avatar's own face is measured (chin, forehead, how far forward it sits), and spots above
+    // the shoulders are moved onto it, so CHIN lands on this avatar's chin.
+    const REF = { shoulderY: 0.5, chinY: 0.85, foreheadY: 1.7, faceZ: 1.15 };
+    const body = {
+      origin: new THREE.Vector3(),
+      unit: 1,
+      ready: false,
+      chinY: REF.chinY,
+      foreheadY: REF.foreheadY,
+      faceZ: REF.faceZ,
+    };
     const toAvatarSpace = (o: THREE.Object3D) => avatarRoot.worldToLocal(o.getWorldPosition(new THREE.Vector3()));
+    // The front of the face down the middle: the furthest-forward point in each 0.1-unit band
+    const measureFace = () => {
+      if (!currentModel) return;
+      const bands = new Map<number, number>();
+      let top = -Infinity;
+      const v = new THREE.Vector3();
+      currentModel.traverse((o) => {
+        const sk = o as THREE.SkinnedMesh;
+        if (!sk.isSkinnedMesh || /hair|look|shoe|glass/i.test(sk.name)) return;
+        const n = sk.geometry.attributes.position.count;
+        for (let i = 0; i < n; i++) {
+          sk.getVertexPosition(i, v);
+          v.applyMatrix4(sk.matrixWorld);
+          const p = avatarRoot.worldToLocal(v).sub(body.origin).divideScalar(body.unit);
+          if (Math.abs(p.x) > 0.08 || p.y < REF.shoulderY) continue;
+          const k = Math.round(p.y * 10);
+          bands.set(k, Math.max(bands.get(k) ?? -Infinity, p.z));
+          if (p.y > top) top = p.y;
+        }
+      });
+      if (!bands.size || !isFinite(top)) return;
+      // The face's front: the most forward band in the top half of the head
+      const ys = [...bands.keys()].sort((a, b) => a - b);
+      const upper = ys.filter((k) => k / 10 > top - 1.0);
+      const faceZ = Math.max(...upper.map((k) => bands.get(k)!));
+      // The chin: going down from the face, the first band that drops well back (to the neck)
+      let chin = upper[0] / 10;
+      for (let k = Math.round((top - 0.5) * 10); k > ys[0]; k--) {
+        const z = bands.get(k);
+        if (z !== undefined && z < faceZ - 0.2) {
+          chin = (k + 1) / 10;
+          break;
+        }
+      }
+      // Michelle's own measurements stay as they were (her spots were placed by eye)
+      if (faceZ > 0.9) return;
+      body.chinY = chin;
+      body.foreheadY = chin + (top - chin) * 0.72;
+      body.faceZ = faceZ;
+    };
     const measureBody = () => {
       const sp = mBones.Spine2;
       const ra = mBones.RightArm;
@@ -1388,15 +1493,34 @@ export const Hand3DVisualizer: React.FC<Hand3DVisualizerProps> = ({
       avatarRoot.updateMatrixWorld(true);
       body.origin.copy(toAvatarSpace(sp));
       body.unit = Math.abs(toAvatarSpace(ra).x - toAvatarSpace(la).x) / 2 || 1;
+      body.chinY = REF.chinY;
+      body.foreheadY = REF.foreheadY;
+      body.faceZ = REF.faceZ;
+      measureFace();
       body.ready = true;
     };
-    // Sign coordinates: x toward her right, y up, z toward the viewer
-    const bodyPos = (p: SignV3) =>
-      new THREE.Vector3(
+    const fitToFace = (p: SignV3): SignV3 => {
+      const [x, y, z] = p;
+      if (y <= REF.shoulderY) return p;
+      const k = (body.foreheadY - body.chinY) / (REF.foreheadY - REF.chinY); // face size against Michelle's
+      // From the shoulders up to the chin, ease from body spacing into face spacing
+      const b = Math.min(1, (y - REF.shoulderY) / (REF.chinY - REF.shoulderY));
+      const y2 =
+        y >= REF.chinY
+          ? body.chinY + (y - REF.chinY) * k
+          : REF.shoulderY + ((y - REF.shoulderY) * (body.chinY - REF.shoulderY)) / (REF.chinY - REF.shoulderY);
+      const s = 1 + (k - 1) * b;
+      return [x * s, y2, z + (body.faceZ - REF.faceZ) * b];
+    };
+    // Sign coordinates: x toward the signer's right, y up, z toward the viewer
+    const bodyPos = (p0: SignV3) => {
+      const p = fitToFace(p0);
+      return new THREE.Vector3(
         body.origin.x - p[0] * body.unit,
         body.origin.y + p[1] * body.unit,
         body.origin.z + p[2] * body.unit
       );
+    };
     const bodyDir = (d: SignV3) => new THREE.Vector3(-d[0], d[1], d[2]).normalize();
 
     // Hand bone orientation (avatar space) for fingers pointing one way and the palm facing another
@@ -1951,7 +2075,7 @@ export const Hand3DVisualizer: React.FC<Hand3DVisualizerProps> = ({
           <div>
             <h3 className="panel-title">ASL Signing Avatar</h3>
             <p className="panel-sub">
-              Drag to turn her
+              Drag to turn the avatar
             </p>
           </div>
         </div>

@@ -398,9 +398,9 @@ export const AVATAR_SIGNS: Record<string, AvatarSign> = {
     id: 'why',
     label: 'WHY',
     keys: [
-      { t: 0, r: k([0.6, 1.95, 1.2], UP, BACK, 'FLAT') },
-      { t: 0.25, r: k([0.6, 1.95, 1.2], UP, BACK, 'FLAT') },
-      { t: 0.8, r: k([0.85, 1.5, 1.75], UP, BACK, 'Y') },
+      { t: 0, r: k([0.45, 1.6, 1.25], UP, BACK, 'FLAT') },
+      { t: 0.25, r: k([0.45, 1.6, 1.25], UP, BACK, 'FLAT') },
+      { t: 0.8, r: k([0.7, 1.2, 1.75], UP, BACK, 'Y') },
     ],
   },
   time: {
@@ -507,10 +507,10 @@ export const AVATAR_SIGNS: Record<string, AvatarSign> = {
     id: 'sick',
     label: 'SICK',
     keys: [
-      { t: 0, r: k([0.35, 2.2, 1.25], [-0.3, 0.3, -1], BACK, 'BENT'), l: k([-0.3, -0.45, 1.1], [0.3, 0, -1], BACK, 'BENT') },
-      { t: 0.3, r: k([0.4, 2.2, 1.25], [-0.3, 0.3, -1], BACK, 'BENT'), l: k([-0.25, -0.45, 1.1], [0.3, 0, -1], BACK, 'BENT') },
-      { t: 0.6, r: k([0.3, 2.2, 1.25], [-0.3, 0.3, -1], BACK, 'BENT'), l: k([-0.35, -0.45, 1.1], [0.3, 0, -1], BACK, 'BENT') },
-      { t: 0.9, r: k([0.35, 2.2, 1.25], [-0.3, 0.3, -1], BACK, 'BENT'), l: k([-0.3, -0.45, 1.1], [0.3, 0, -1], BACK, 'BENT') },
+      { t: 0, r: k([0.35, 1.55, 1.35], [-0.3, 0.3, -1], BACK, 'BENT'), l: k([-0.3, -0.45, 1.1], [0.3, 0, -1], BACK, 'BENT') },
+      { t: 0.3, r: k([0.4, 1.55, 1.35], [-0.3, 0.3, -1], BACK, 'BENT'), l: k([-0.25, -0.45, 1.1], [0.3, 0, -1], BACK, 'BENT') },
+      { t: 0.6, r: k([0.3, 1.55, 1.35], [-0.3, 0.3, -1], BACK, 'BENT'), l: k([-0.35, -0.45, 1.1], [0.3, 0, -1], BACK, 'BENT') },
+      { t: 0.9, r: k([0.35, 1.55, 1.35], [-0.3, 0.3, -1], BACK, 'BENT'), l: k([-0.3, -0.45, 1.1], [0.3, 0, -1], BACK, 'BENT') },
     ],
   },
   deaf: {
@@ -539,7 +539,7 @@ export const AVATAR_SIGNS: Record<string, AvatarSign> = {
     keys: [
       { t: 0, l: k(LEFT_PALM, [0.6, 0, 1], UP, 'FLAT'), r: k([-0.15, -0.05, 1.5], DOWN, BACK, 'OPEN') },
       { t: 0.25, r: k([-0.15, -0.1, 1.5], DOWN, BACK, 'O') },
-      { t: 0.95, r: k([0.5, 2.2, 1.25], [-0.2, -0.3, -1], DOWN, 'O') },
+      { t: 0.95, r: k([0.45, 1.5, 1.35], [-0.2, -0.3, -1], DOWN, 'O') },
     ],
   },
   again: {
