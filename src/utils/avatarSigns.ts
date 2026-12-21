@@ -1838,6 +1838,278 @@ export const AVATAR_SIGNS: Record<string, AvatarSign> = {
       { t: 0.9, r: k([0.75, 0.9, 2.0], [0.5, 0.3, 1], DOWN, 'ILY') },
     ],
   },
+  // ---- Seventh batch: weather, animals, family, feelings, places, travel and events ----
+  rain: {
+    id: 'rain',
+    label: 'RAIN',
+    keys: [
+      { t: 0, r: k([0.45, 0.65, 1.6], FWD, DOWN, 'BENT'), l: k([-0.45, 0.65, 1.6], FWD, DOWN, 'BENT') },
+      { t: 0.35, r: k([0.45, 0.15, 1.6], FWD, DOWN, 'BENT'), l: k([-0.45, 0.15, 1.6], FWD, DOWN, 'BENT') },
+      { t: 0.55, r: k([0.45, 0.65, 1.6], FWD, DOWN, 'BENT'), l: k([-0.45, 0.65, 1.6], FWD, DOWN, 'BENT') },
+      { t: 0.9, r: k([0.45, 0.15, 1.6], FWD, DOWN, 'BENT'), l: k([-0.45, 0.15, 1.6], FWD, DOWN, 'BENT') },
+    ],
+  },
+  snow: {
+    id: 'snow',
+    label: 'SNOW',
+    keys: [
+      { t: 0, r: k([0.5, 0.8, 1.6], FWD, DOWN, 'OPEN'), l: k([-0.5, 0.8, 1.6], FWD, DOWN, 'OPEN') },
+      { t: 0.4, r: k([0.6, 0.5, 1.6], FWD, DOWN, 'BENT'), l: k([-0.4, 0.5, 1.6], FWD, DOWN, 'BENT') },
+      { t: 0.8, r: k([0.45, 0.2, 1.6], FWD, DOWN, 'OPEN'), l: k([-0.55, 0.2, 1.6], FWD, DOWN, 'OPEN') },
+      { t: 1.2, r: k([0.55, -0.1, 1.6], FWD, DOWN, 'BENT'), l: k([-0.45, -0.1, 1.6], FWD, DOWN, 'BENT') },
+    ],
+  },
+  sun: {
+    id: 'sun',
+    label: 'SUN',
+    keys: [
+      { t: 0, r: k([0.5, 2.2, 1.35], UP, FWD, 'C') },
+      { t: 0.3, r: k([0.5, 2.2, 1.35], UP, FWD, 'O') },
+      { t: 0.9, r: k([0.55, 1.6, 1.6], [0, -0.6, 0.8], DOWN, 'OPEN') },
+    ],
+  },
+  bird: {
+    id: 'bird',
+    label: 'BIRD',
+    keys: [
+      { t: 0, r: k([0.1, 0.82, 1.5], FWD, IN, 'L') },
+      { t: 0.25, r: k([0.1, 0.82, 1.5], FWD, IN, 'G') },
+      { t: 0.5, r: k([0.1, 0.82, 1.5], FWD, IN, 'L') },
+      { t: 0.75, r: k([0.1, 0.82, 1.5], FWD, IN, 'G') },
+    ],
+  },
+  horse: {
+    id: 'horse',
+    label: 'HORSE',
+    keys: [
+      { t: 0, r: k([0.7, 1.6, 1.15], UP, FWD, 'U') },
+      { t: 0.25, r: k([0.7, 1.6, 1.15], [0, 0.4, 1], FWD, 'U') },
+      { t: 0.5, r: k([0.7, 1.6, 1.15], UP, FWD, 'U') },
+      { t: 0.75, r: k([0.7, 1.6, 1.15], [0, 0.4, 1], FWD, 'U') },
+    ],
+  },
+  fish: {
+    id: 'fish',
+    label: 'FISH',
+    keys: [
+      { t: 0, r: k([0.3, 0.1, 1.6], [0.3, 0, 1], IN, 'FLAT') },
+      { t: 0.3, r: k([0.3, 0.1, 1.75], [-0.3, 0, 1], IN, 'FLAT') },
+      { t: 0.6, r: k([0.3, 0.1, 1.9], [0.3, 0, 1], IN, 'FLAT') },
+      { t: 0.9, r: k([0.3, 0.1, 2.05], [-0.3, 0, 1], IN, 'FLAT') },
+    ],
+  },
+  grandmother: {
+    id: 'grandmother',
+    label: 'GRANDMOTHER',
+    keys: [
+      { t: 0, r: k([0.35, 0.95, 1.4], UP, IN, 'OPEN') },
+      { t: 0.25, r: k([0.35, 0.95, 1.4], UP, IN, 'OPEN') },
+      { t: 0.55, r: k([0.45, 0.9, 1.65], [0.2, 1, 0.3], IN, 'OPEN') },
+      { t: 0.85, r: k([0.55, 0.85, 1.9], [0.2, 1, 0.3], IN, 'OPEN') },
+    ],
+  },
+  grandfather: {
+    id: 'grandfather',
+    label: 'GRANDFATHER',
+    keys: [
+      { t: 0, r: k([0.35, 1.7, 1.3], UP, IN, 'OPEN') },
+      { t: 0.25, r: k([0.35, 1.7, 1.3], UP, IN, 'OPEN') },
+      { t: 0.55, r: k([0.45, 1.65, 1.55], [0.2, 1, 0.3], IN, 'OPEN') },
+      { t: 0.85, r: k([0.55, 1.6, 1.8], [0.2, 1, 0.3], IN, 'OPEN') },
+    ],
+  },
+  son: {
+    id: 'son',
+    label: 'SON',
+    keys: [
+      { t: 0, l: k([-0.25, -0.3, 1.3], OUT, UP, 'FLAT'), r: k([0.45, 1.65, 1.3], [-0.25, 1, 0], FWD, 'FLAT') },
+      { t: 0.25, r: k([0.45, 1.65, 1.3], [-0.25, 1, 0], FWD, 'FLAT') },
+      { t: 0.95, r: k([0.05, -0.2, 1.4], IN, UP, 'FLAT') },
+    ],
+  },
+  daughter: {
+    id: 'daughter',
+    label: 'DAUGHTER',
+    keys: [
+      { t: 0, l: k([-0.25, -0.3, 1.3], OUT, UP, 'FLAT'), r: k([0.3, 0.85, 1.35], UP, IN, 'FLAT') },
+      { t: 0.25, r: k([0.3, 0.85, 1.35], UP, IN, 'FLAT') },
+      { t: 0.95, r: k([0.05, -0.2, 1.4], IN, UP, 'FLAT') },
+    ],
+  },
+  children: {
+    id: 'children',
+    label: 'CHILDREN',
+    keys: [
+      { t: 0, r: k([0.5, -0.2, 1.6], FWD, DOWN, 'FLAT') },
+      { t: 0.25, r: k([0.65, -0.35, 1.6], FWD, DOWN, 'FLAT') },
+      { t: 0.5, r: k([0.8, -0.2, 1.6], FWD, DOWN, 'FLAT') },
+      { t: 0.75, r: k([0.95, -0.35, 1.6], FWD, DOWN, 'FLAT') },
+    ],
+  },
+  worried: {
+    id: 'worried',
+    label: 'WORRIED',
+    keys: [
+      { t: 0, r: k([0.35, 1.25, 1.95], [-0.5, 1, 0], BACK, 'FLAT'), l: k([-0.35, 1.0, 1.95], [0.5, 1, 0], BACK, 'FLAT') },
+      { t: 0.35, r: k([0.35, 1.0, 1.95], [-0.5, 1, 0], BACK, 'FLAT'), l: k([-0.35, 1.25, 1.95], [0.5, 1, 0], BACK, 'FLAT') },
+      { t: 0.7, r: k([0.35, 1.25, 1.95], [-0.5, 1, 0], BACK, 'FLAT'), l: k([-0.35, 1.0, 1.95], [0.5, 1, 0], BACK, 'FLAT') },
+      { t: 1.05, r: k([0.35, 1.0, 1.95], [-0.5, 1, 0], BACK, 'FLAT'), l: k([-0.35, 1.25, 1.95], [0.5, 1, 0], BACK, 'FLAT') },
+    ],
+  },
+  surprised: {
+    id: 'surprised',
+    label: 'SURPRISED',
+    keys: [
+      { t: 0, r: k([0.3, 1.2, 1.45], IN, BACK, 'X'), l: k([-0.3, 1.2, 1.45], OUT, BACK, 'X') },
+      { t: 0.25, r: k([0.3, 1.2, 1.45], IN, BACK, 'X'), l: k([-0.3, 1.2, 1.45], OUT, BACK, 'X') },
+      { t: 0.5, r: k([0.5, 1.3, 1.5], UP, BACK, 'L'), l: k([-0.5, 1.3, 1.5], UP, BACK, 'L') },
+      { t: 0.9, r: k([0.5, 1.3, 1.5], UP, BACK, 'L'), l: k([-0.5, 1.3, 1.5], UP, BACK, 'L') },
+    ],
+  },
+  proud: {
+    id: 'proud',
+    label: 'PROUD',
+    keys: [
+      { t: 0, r: k([0.05, -0.4, 1.05], DOWN, BACK, 'A') },
+      { t: 0.2, r: k([0.05, -0.4, 1.05], DOWN, BACK, 'A') },
+      { t: 0.9, r: k([0.05, 0.35, 1.05], DOWN, BACK, 'A') },
+    ],
+  },
+  city: {
+    id: 'city',
+    label: 'CITY',
+    keys: [
+      { t: 0, r: k([0.25, 0.4, 1.6], [-0.7, 1, 0], [-0.7, -0.5, 0], 'FLAT'), l: k([0.0, 0.4, 1.6], [0.7, 1, 0], [0.7, -0.5, 0], 'FLAT') },
+      { t: 0.4, r: k([0.65, 0.4, 1.6], [-0.7, 1, 0], [-0.7, -0.5, 0], 'FLAT'), l: k([0.4, 0.4, 1.6], [0.7, 1, 0], [0.7, -0.5, 0], 'FLAT') },
+      { t: 0.8, r: k([1.0, 0.4, 1.6], [-0.7, 1, 0], [-0.7, -0.5, 0], 'FLAT'), l: k([0.75, 0.4, 1.6], [0.7, 1, 0], [0.7, -0.5, 0], 'FLAT') },
+    ],
+  },
+  church: {
+    id: 'church',
+    label: 'CHURCH',
+    keys: [
+      { t: 0, l: k([-0.1, -0.15, 1.55], OUT, DOWN, 'S'), r: k([-0.05, 0.2, 1.55], DOWN, IN, 'C') },
+      { t: 0.25, r: k([-0.05, 0.0, 1.55], DOWN, IN, 'C') },
+      { t: 0.5, r: k([-0.05, 0.2, 1.55], DOWN, IN, 'C') },
+      { t: 0.75, r: k([-0.05, 0.0, 1.55], DOWN, IN, 'C') },
+    ],
+  },
+  together: {
+    id: 'together',
+    label: 'TOGETHER',
+    keys: [
+      { t: 0, r: k([0.1, 0.05, 1.6], UP, IN, 'A'), l: k([-0.1, 0.05, 1.6], UP, OUT, 'A') },
+      { t: 0.35, r: k([0.35, 0.05, 1.8], UP, IN, 'A'), l: k([0.15, 0.05, 1.8], UP, OUT, 'A') },
+      { t: 0.7, r: k([0.1, 0.05, 1.95], UP, IN, 'A'), l: k([-0.1, 0.05, 1.95], UP, OUT, 'A') },
+      { t: 1.05, r: k([-0.15, 0.05, 1.8], UP, IN, 'A'), l: k([-0.35, 0.05, 1.8], UP, OUT, 'A') },
+      { t: 1.4, r: k([0.1, 0.05, 1.6], UP, IN, 'A'), l: k([-0.1, 0.05, 1.6], UP, OUT, 'A') },
+    ],
+  },
+  bus: {
+    id: 'bus',
+    label: 'BUS',
+    keys: [
+      { t: 0, r: k([0.15, 0.2, 1.45], UP, IN, 'B'), l: k([0.0, 0.2, 1.75], UP, OUT, 'B') },
+      { t: 0.8, r: k([0.25, 0.2, 1.15], UP, IN, 'B'), l: k([-0.1, 0.2, 2.0], UP, OUT, 'B') },
+    ],
+  },
+  train: {
+    id: 'train',
+    label: 'TRAIN',
+    keys: [
+      { t: 0, l: k([-0.15, -0.1, 1.55], [0.5, 0, 0.8], DOWN, 'U'), r: k([0.05, 0.02, 1.6], [-0.5, 0, 0.8], DOWN, 'U') },
+      { t: 0.3, r: k([-0.25, 0.02, 1.75], [-0.5, 0, 0.8], DOWN, 'U') },
+      { t: 0.6, r: k([0.05, 0.02, 1.6], [-0.5, 0, 0.8], DOWN, 'U') },
+      { t: 0.9, r: k([-0.25, 0.02, 1.75], [-0.5, 0, 0.8], DOWN, 'U') },
+    ],
+  },
+  bike: {
+    id: 'bike',
+    label: 'BIKE',
+    keys: [
+      { t: 0, r: k([0.4, 0.1, 1.6], FWD, DOWN, 'S'), l: k([-0.4, -0.2, 1.6], FWD, DOWN, 'S') },
+      { t: 0.3, r: k([0.4, -0.05, 1.8], FWD, DOWN, 'S'), l: k([-0.4, -0.05, 1.4], FWD, DOWN, 'S') },
+      { t: 0.6, r: k([0.4, -0.2, 1.6], FWD, DOWN, 'S'), l: k([-0.4, 0.1, 1.6], FWD, DOWN, 'S') },
+      { t: 0.9, r: k([0.4, -0.05, 1.4], FWD, DOWN, 'S'), l: k([-0.4, -0.05, 1.8], FWD, DOWN, 'S') },
+      { t: 1.2, r: k([0.4, 0.1, 1.6], FWD, DOWN, 'S'), l: k([-0.4, -0.2, 1.6], FWD, DOWN, 'S') },
+    ],
+  },
+  birthday: {
+    id: 'birthday',
+    label: 'BIRTHDAY',
+    keys: [
+      { t: 0, r: k([0.1, 0.8, 1.4], [-0.3, 0.6, -0.8], BACK, 'BENT') },
+      { t: 0.25, r: k([0.1, 0.8, 1.4], [-0.3, 0.6, -0.8], BACK, 'BENT') },
+      { t: 0.8, r: k([0.1, 0.0, 1.05], [-0.3, 0.6, -0.8], BACK, 'BENT') },
+    ],
+  },
+  party: {
+    id: 'party',
+    label: 'PARTY',
+    keys: [
+      { t: 0, r: k([0.55, 0.2, 1.6], FWD, DOWN, 'Y'), l: k([-0.25, 0.2, 1.6], FWD, DOWN, 'Y') },
+      { t: 0.35, r: k([0.25, 0.2, 1.6], FWD, DOWN, 'Y'), l: k([-0.55, 0.2, 1.6], FWD, DOWN, 'Y') },
+      { t: 0.7, r: k([0.55, 0.2, 1.6], FWD, DOWN, 'Y'), l: k([-0.25, 0.2, 1.6], FWD, DOWN, 'Y') },
+      { t: 1.05, r: k([0.25, 0.2, 1.6], FWD, DOWN, 'Y'), l: k([-0.55, 0.2, 1.6], FWD, DOWN, 'Y') },
+    ],
+  },
+  game: {
+    id: 'game',
+    label: 'GAME',
+    keys: [
+      { t: 0, r: k([0.4, 0.1, 1.55], UP, BACK, 'A'), l: k([-0.4, 0.1, 1.55], UP, BACK, 'A') },
+      { t: 0.3, r: k([0.12, 0.1, 1.55], UP, BACK, 'A'), l: k([-0.12, 0.1, 1.55], UP, BACK, 'A') },
+      { t: 0.55, r: k([0.4, 0.1, 1.55], UP, BACK, 'A'), l: k([-0.4, 0.1, 1.55], UP, BACK, 'A') },
+      { t: 0.85, r: k([0.12, 0.1, 1.55], UP, BACK, 'A'), l: k([-0.12, 0.1, 1.55], UP, BACK, 'A') },
+    ],
+  },
+  movie: {
+    id: 'movie',
+    label: 'MOVIE',
+    keys: [
+      { t: 0, l: k([-0.1, 0.15, 1.5], UP, [0.7, 0, 0.7], 'FLAT'), r: k([0.12, 0.25, 1.6], UP, [-0.7, 0, -0.3], 'OPEN') },
+      { t: 0.25, r: k([0.12, 0.25, 1.6], [-0.4, 1, 0], [-0.7, 0, -0.3], 'OPEN') },
+      { t: 0.5, r: k([0.12, 0.25, 1.6], [0.3, 1, 0], [-0.7, 0, -0.3], 'OPEN') },
+      { t: 0.75, r: k([0.12, 0.25, 1.6], [-0.4, 1, 0], [-0.7, 0, -0.3], 'OPEN') },
+    ],
+  },
+  picture: {
+    id: 'picture',
+    label: 'PICTURE',
+    keys: [
+      { t: 0, l: k([-0.1, 0.1, 1.55], UP, [0.6, 0, 0.8], 'FLAT'), r: k([0.4, 1.1, 1.55], UP, IN, 'C') },
+      { t: 0.3, r: k([0.4, 1.1, 1.55], UP, IN, 'C') },
+      { t: 0.9, r: k([0.1, 0.2, 1.65], UP, IN, 'C') },
+    ],
+  },
+  gift: {
+    id: 'gift',
+    label: 'GIFT',
+    keys: [
+      { t: 0, r: k([0.35, 0.1, 1.3], [0, 0.4, 1], IN, 'X'), l: k([-0.35, 0.1, 1.3], [0, 0.4, 1], OUT, 'X') },
+      { t: 0.25, r: k([0.35, 0.1, 1.3], [0, 0.4, 1], IN, 'X'), l: k([-0.35, 0.1, 1.3], [0, 0.4, 1], OUT, 'X') },
+      { t: 0.85, r: k([0.35, 0.05, 1.95], FWD, IN, 'X'), l: k([-0.35, 0.05, 1.95], FWD, OUT, 'X') },
+    ],
+  },
+  problem: {
+    id: 'problem',
+    label: 'PROBLEM',
+    keys: [
+      { t: 0, r: k([0.12, 0.1, 1.6], IN, DOWN, 'X'), l: k([-0.12, 0.1, 1.6], OUT, DOWN, 'X') },
+      { t: 0.35, r: k([0.12, 0.1, 1.6], IN, BACK, 'X'), l: k([-0.12, 0.1, 1.6], OUT, FWD, 'X') },
+      { t: 0.7, r: k([0.12, 0.1, 1.6], IN, DOWN, 'X'), l: k([-0.12, 0.1, 1.6], OUT, DOWN, 'X') },
+      { t: 1.05, r: k([0.12, 0.1, 1.6], IN, BACK, 'X'), l: k([-0.12, 0.1, 1.6], OUT, FWD, 'X') },
+    ],
+  },
+  idea: {
+    id: 'idea',
+    label: 'IDEA',
+    keys: [
+      { t: 0, r: k([0.45, 1.6, 1.35], UP, BACK, 'I') },
+      { t: 0.25, r: k([0.45, 1.6, 1.35], UP, BACK, 'I') },
+      { t: 0.85, r: k([0.7, 1.95, 1.6], [0.3, 1, 0.3], BACK, 'I') },
+    ],
+  },
   seeyoulater: {
     id: 'seeyoulater',
     label: 'SEE YOU LATER',
@@ -2000,6 +2272,22 @@ const SIGN_FACES: Record<string, FaceExpression> = {
   cookie: 'smile',
   nothing: 'no',
   visit: 'happy',
+  rain: 'calm',
+  sun: 'smile',
+  bird: 'happy',
+  grandmother: 'smile',
+  grandfather: 'smile',
+  children: 'smile',
+  worried: 'concern',
+  surprised: 'aha',
+  proud: 'happy',
+  together: 'smile',
+  birthday: 'smile',
+  party: 'smile',
+  game: 'happy',
+  gift: 'smile',
+  problem: 'concern',
+  idea: 'aha',
 };
 for (const s of Object.values(AVATAR_SIGNS)) {
   if (s.keys.length) s.keys[0] = { ...s.keys[0], face: SIGN_FACES[s.id] ?? 'neutral' };
@@ -2512,6 +2800,83 @@ const DICTIONARY: Record<string, string[]> = {
   eggs: ['egg'],
   'ice cream': ['icecream'],
   'i want ice cream': ['me', 'want', 'icecream'],
+
+  // Seventh batch: weather
+  rain: ['rain'],
+  raining: ['rain'],
+  'its raining': ['rain'],
+  snow: ['snow'],
+  snowing: ['snow'],
+  'its snowing': ['snow'],
+  sun: ['sun'],
+  sunny: ['sun'],
+  'its sunny': ['sun'],
+
+  // Animals
+  bird: ['bird'],
+  horse: ['horse'],
+  fish: ['fish'],
+
+  // Family
+  grandmother: ['grandmother'],
+  grandma: ['grandmother'],
+  grandfather: ['grandfather'],
+  grandpa: ['grandfather'],
+  son: ['son'],
+  daughter: ['daughter'],
+  children: ['children'],
+  kids: ['children'],
+  'my son': ['my', 'son'],
+  'my daughter': ['my', 'daughter'],
+  'my grandma': ['my', 'grandmother'],
+  'my grandpa': ['my', 'grandfather'],
+  'do you have kids': ['you', 'have', 'children'],
+
+  // Feelings
+  worried: ['worried'],
+  worry: ['worried'],
+  'dont worry': ['worried', 'no'],
+  'i am worried': ['me', 'worried'],
+  'im worried': ['me', 'worried'],
+  surprised: ['surprised'],
+  surprise: ['surprised'],
+  proud: ['proud'],
+  'i am proud of you': ['me', 'proud', 'you'],
+  'im proud of you': ['me', 'proud', 'you'],
+
+  // Places and getting around
+  city: ['city'],
+  town: ['city'],
+  church: ['church'],
+  together: ['together'],
+  'lets go together': ['go', 'together'],
+  bus: ['bus'],
+  'take the bus': ['bus'],
+  train: ['train'],
+  bike: ['bike'],
+  bicycle: ['bike'],
+
+  // Events and things
+  birthday: ['birthday'],
+  'happy birthday': ['happy', 'birthday'],
+  party: ['party'],
+  'lets party': ['party'],
+  game: ['game'],
+  'lets play a game': ['play', 'game'],
+  movie: ['movie'],
+  movies: ['movie'],
+  'watch a movie': ['look', 'movie'],
+  picture: ['picture'],
+  photo: ['picture'],
+  'take a picture': ['picture'],
+  gift: ['gift'],
+  present: ['gift'],
+  problem: ['problem'],
+  'no problem': ['problem', 'no'],
+  'whats the problem': ['problem', 'what'],
+  idea: ['idea'],
+  'good idea': ['good', 'idea'],
+  'i have an idea': ['me', 'have', 'idea'],
 };
 
 /** Little words ASL leaves out ("nice TO meet you"), skipped when the rest has signs. */

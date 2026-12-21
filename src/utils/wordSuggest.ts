@@ -92,7 +92,10 @@ const PHRASES = `how are you|i am fine|i am good|nice to meet you|thank you|than
 |go to the store|go to the hospital|sorry i am late|i am excited|i am bored|thats funny|dont cry
 |you are beautiful|its easy|its hard|not good|next month
 |tell me|show me|can i ask|do you have|i am lost|i found it|come visit|wake up|take a shower
-|brush your teeth|clean up|please be quiet|its nothing|go to the library|i want ice cream`
+|brush your teeth|clean up|please be quiet|its nothing|go to the library|i want ice cream
+|its raining|its snowing|its sunny|my son|my daughter|do you have kids|dont worry|i am proud of you
+|lets go together|take the bus|lets play a game|watch a movie|take a picture|whats the problem
+|good idea|i have an idea`
   .split('|')
   .map((p) => p.trim())
   .filter(Boolean);
