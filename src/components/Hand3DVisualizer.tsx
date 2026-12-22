@@ -559,6 +559,8 @@ export const Hand3DVisualizer: React.FC<Hand3DVisualizerProps> = ({
   const [cameraView, setCameraView] = useState<'perspective' | 'front' | 'side' | 'top'>('perspective');
   // The whole sign she is making right now ("THANK YOU"), if any
   const [signingLabel, setSigningLabel] = useState<string | null>(null);
+  // False until her model is on screen (shows a "Loading the avatar" note)
+  const [avatarShown, setAvatarShown] = useState(() => avatarSource !== null);
 
   // The letter shown now, for the 3D scene (some letters turn her whole hand)
   const shownLetterRef = useRef<string | null>(null);
@@ -1024,7 +1026,21 @@ export const Hand3DVisualizer: React.FC<Hand3DVisualizerProps> = ({
       const headPos = new THREE.Vector3();
       mBones.Head?.getWorldPosition(headPos);
       model.position.set(-headPos.x + cfg.offsetX, cfg.headY - headPos.y, -headPos.z);
-      avatarRoot.add(model);
+      // Get her ready on the graphics card (shaders and textures) before she appears, so the
+      // page doesn't freeze for a moment on her first frame
+      const reveal = () => {
+        if (disposed) return;
+        avatarRoot.add(model);
+        setAvatarShown(true);
+      };
+      model.traverse((o) => {
+        const mesh = o as THREE.Mesh;
+        if (!mesh.isMesh) return;
+        for (const m of (Array.isArray(mesh.material) ? mesh.material : [mesh.material]) as any[]) {
+          for (const v of Object.values(m)) if ((v as THREE.Texture)?.isTexture) renderer.initTexture(v as THREE.Texture);
+        }
+      });
+      renderer.compileAsync(model, camera, scene).then(reveal, reveal);
       currentModel = model;
       modelReady = true;
       findFaceMorphs(model);
@@ -1260,7 +1276,10 @@ export const Hand3DVisualizer: React.FC<Hand3DVisualizerProps> = ({
           if (!disposed) placeModel(src);
         },
         () => {
-          if (!disposed) figure.visible = true;
+          if (!disposed) {
+            figure.visible = true;
+            setAvatarShown(true);
+          }
         }
       );
     }
@@ -2101,6 +2120,14 @@ export const Hand3DVisualizer: React.FC<Hand3DVisualizerProps> = ({
       >
         {/* Three.js Mount Container */}
         <div ref={mountRef} className="w-full h-full" />
+        {!avatarShown && (
+          <div className="absolute inset-0 flex items-center justify-center pointer-events-none" role="status">
+            <div className="flex items-center gap-2 px-4 py-2 rounded-full bg-white/90 border border-slate-200 text-[13px] font-semibold text-slate-600">
+              <span className="w-4 h-4 rounded-full border-2 border-slate-300 border-t-[#ff5b2e] animate-spin" aria-hidden="true" />
+              Loading the avatar…
+            </div>
+          </div>
+        )}
 
         {/* Floating Active Letter Holographic Badge */}
         <div className="absolute top-3.5 left-4 pointer-events-none" aria-live="polite">
