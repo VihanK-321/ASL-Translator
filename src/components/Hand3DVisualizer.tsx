@@ -533,8 +533,69 @@ const loadAvatar = () => {
   }
   return avatarPromise;
 };
-// Start loading as soon as the app opens
-if (typeof window !== 'undefined') loadAvatar().catch(() => {});
+// One graphics context for the whole visit. Making a new one each time the avatar box appeared
+// threw away the prepared shaders, textures and face shapes, and redoing them took seconds.
+let sharedRenderer: THREE.WebGLRenderer | null = null;
+const getRenderer = () => {
+  if (!sharedRenderer) {
+    sharedRenderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
+    sharedRenderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    sharedRenderer.shadowMap.enabled = true;
+    sharedRenderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  }
+  return sharedRenderer;
+};
+let stagesMounted = 0;
+
+// Studio lighting, shared by the stage and the warm-up so their shaders match
+const addStageLights = (scene: THREE.Scene) => {
+  scene.add(new THREE.AmbientLight(0xffffff, 1.2));
+  const keyLight = new THREE.DirectionalLight(0xffffff, 2.2);
+  keyLight.position.set(4, 8, 6);
+  keyLight.castShadow = true;
+  keyLight.shadow.mapSize.width = 1024;
+  keyLight.shadow.mapSize.height = 1024;
+  keyLight.shadow.bias = -0.001;
+  scene.add(keyLight);
+  const rimLight = new THREE.DirectionalLight(0x38bdf8, 1.8); // Sky blue rim
+  rimLight.position.set(-6, 3, -4);
+  scene.add(rimLight);
+  const warmFillLight = new THREE.DirectionalLight(0xfef08a, 0.8); // Warm gold fill
+  warmFillLight.position.set(2, -4, 4);
+  scene.add(warmFillLight);
+};
+
+// Draw the avatar once, off screen, while the sign-in screen is up, so the graphics card has
+// everything ready (shaders, textures, face shapes) by the time the avatar box opens.
+const warmUpAvatar = async (source: THREE.Object3D) => {
+  if (stagesMounted > 0) return; // the stage is already preparing him itself
+  const renderer = getRenderer();
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0xffffff);
+  addStageLights(scene);
+  const model = cloneSkinned(source);
+  scene.add(model);
+  const box = new THREE.Box3().setFromObject(model);
+  const camera = new THREE.PerspectiveCamera(38, 1, 0.1, 1000);
+  const c = box.getCenter(new THREE.Vector3());
+  camera.position.set(c.x, c.y, c.z + (box.max.y - box.min.y) * 2);
+  camera.lookAt(c);
+  renderer.setSize(64, 64, false);
+  try {
+    await renderer.compileAsync(scene, camera);
+  } catch {}
+  if (stagesMounted > 0) return;
+  renderer.render(scene, camera);
+  markLoad('Avatar prepared in the background');
+};
+
+// Start loading as soon as the app opens, then get him ready on the graphics card
+if (typeof window !== 'undefined') {
+  loadAvatar().then(
+    (src) => setTimeout(() => warmUpAvatar(src), 0),
+    () => {}
+  );
+}
 const AVATAR_CFG = {
   height: 13.7,
   headY: 0.6,
@@ -631,32 +692,13 @@ export const Hand3DVisualizer: React.FC<Hand3DVisualizerProps> = ({
     const camera = new THREE.PerspectiveCamera(38, width / height, 0.1, 1000);
     camera.position.set(0, 0.7, cameraZoomRef.current);
 
-    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
+    stagesMounted++;
+    const renderer = getRenderer();
     renderer.setSize(width, height);
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-    renderer.shadowMap.enabled = true;
-    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     container.appendChild(renderer.domElement);
 
     // 2. Lighting Setup (Sleek Studio Lighting)
-    const ambientLight = new THREE.AmbientLight(0xffffff, 1.2);
-    scene.add(ambientLight);
-
-    const keyLight = new THREE.DirectionalLight(0xffffff, 2.2);
-    keyLight.position.set(4, 8, 6);
-    keyLight.castShadow = true;
-    keyLight.shadow.mapSize.width = 1024;
-    keyLight.shadow.mapSize.height = 1024;
-    keyLight.shadow.bias = -0.001;
-    scene.add(keyLight);
-
-    const rimLight = new THREE.DirectionalLight(0x38bdf8, 1.8); // Sky blue rim
-    rimLight.position.set(-6, 3, -4);
-    scene.add(rimLight);
-
-    const warmFillLight = new THREE.DirectionalLight(0xfef08a, 0.8); // Warm gold fill
-    warmFillLight.position.set(2, -4, 4);
-    scene.add(warmFillLight);
+    addStageLights(scene);
 
     // 3. Materials
     // The signing avatar's skin (the hand reuses the original rig, so every letter shape is unchanged)
@@ -2052,7 +2094,8 @@ export const Hand3DVisualizer: React.FC<Hand3DVisualizerProps> = ({
       if (container.contains(domEl)) {
         container.removeChild(domEl);
       }
-      renderer.dispose();
+      // The graphics context is kept for the next time the avatar box opens
+      stagesMounted--;
     };
   }, [autoRotate]);
 
