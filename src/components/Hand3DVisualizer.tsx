@@ -567,8 +567,14 @@ const addStageLights = (scene: THREE.Scene) => {
 
 // Draw the avatar once, off screen, while the sign-in screen is up, so the graphics card has
 // everything ready (shaders, textures, face shapes) by the time the avatar box opens.
+// Only then: if you're already signed in, the avatar box prepares him itself, and doing it twice
+// held up the rest of the app (sign-in included) for seconds.
+let warmUpWanted = false;
+let warmUpStarted = false;
 const warmUpAvatar = async (source: THREE.Object3D) => {
-  if (stagesMounted > 0) return; // the stage is already preparing him itself
+  if (warmUpStarted || !warmUpWanted || stagesMounted > 0) return;
+  if (typeof document !== 'undefined' && document.hidden) return; // a hidden tab runs it very slowly
+  warmUpStarted = true;
   const renderer = getRenderer();
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0xffffff);
@@ -589,13 +595,17 @@ const warmUpAvatar = async (source: THREE.Object3D) => {
   markLoad('Avatar prepared in the background');
 };
 
-// Start loading as soon as the app opens, then get him ready on the graphics card
-if (typeof window !== 'undefined') {
+/** Called while the sign-in screen is showing: a good time to get the avatar ready. */
+export function prepareAvatarWhileSigningIn(): void {
+  warmUpWanted = true;
   loadAvatar().then(
     (src) => setTimeout(() => warmUpAvatar(src), 0),
     () => {}
   );
 }
+
+// Start downloading as soon as the app opens
+if (typeof window !== 'undefined') loadAvatar().catch(() => {});
 const AVATAR_CFG = {
   height: 13.7,
   headY: 0.6,

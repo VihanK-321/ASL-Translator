@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { AuthProvider, useAuth } from './context/AuthContext.tsx';
 import { LoginScreen } from './components/LoginScreen.tsx';
-import { Hand3DVisualizer } from './components/Hand3DVisualizer.tsx';
+import { Hand3DVisualizer, prepareAvatarWhileSigningIn } from './components/Hand3DVisualizer.tsx';
 import { playPhrase } from './utils/avatarSigns.ts';
 import { SensorControlPanel } from './components/SensorControlPanel.tsx';
 import { WebSerialConnector } from './components/WebSerialConnector.tsx';
@@ -754,7 +754,8 @@ function AppContent() {
   const { user, loading } = useAuth();
   useEffect(() => {
     if (!loading) markLoad(user ? 'Sign-in checked (already signed in)' : 'Sign-in screen shown');
-  }, [loading]);
+    if (!loading && !user) prepareAvatarWhileSigningIn();
+  }, [loading, user]);
   useEffect(() => {
     if (user) markLoad('Signed in, app opening');
   }, [user]);
