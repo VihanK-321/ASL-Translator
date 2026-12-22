@@ -15,6 +15,8 @@ import { ScrollMotion } from './components/ScrollMotion.tsx';
 import { AccessibilityPanel } from './components/AccessibilityPanel.tsx';
 import { JumpMenu, BackToTop } from './components/PageNav.tsx';
 import { GloveGuide } from './components/GloveGuide.tsx';
+import { LoadTimingPanel } from './components/LoadTimingPanel.tsx';
+import { markLoad } from './utils/loadTiming.ts';
 import { GloveSetup, GloveSetupDialog, shouldOfferSetup, markSetupOffered, resetSetupOffer } from './components/GloveSetup.tsx';
 import { setGloveHandlers, isAppleMobile } from './utils/gloveLink.ts';
 import { useA11y } from './utils/a11y.ts';
@@ -743,12 +745,19 @@ export default function App() {
   return (
     <AuthProvider>
       <AppContent />
+      <LoadTimingPanel />
     </AuthProvider>
   );
 }
 
 function AppContent() {
   const { user, loading } = useAuth();
+  useEffect(() => {
+    if (!loading) markLoad(user ? 'Sign-in checked (already signed in)' : 'Sign-in screen shown');
+  }, [loading]);
+  useEffect(() => {
+    if (user) markLoad('Signed in, app opening');
+  }, [user]);
 
   if (loading) {
     return (

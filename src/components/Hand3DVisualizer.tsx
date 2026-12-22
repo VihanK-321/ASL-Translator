@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState, useMemo } from 'react';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
+import { markLoad } from '../utils/loadTiming.ts';
 import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { SensorReading } from '../types.ts';
 import { AnimatedNumber } from './AnimatedNumber.tsx';
@@ -504,7 +505,9 @@ let avatarPromise: Promise<THREE.Object3D> | null = null;
 const loadAvatar = () => {
   if (!avatarPromise) {
     // The avatar file is compressed (meshopt geometry, WebP textures) to load quickly
+    markLoad('App code running');
     avatarPromise = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync('/models/avatar.glb').then((gltf) => {
+      markLoad('Avatar file unpacked');
       gltf.scene.traverse((o) => {
         const mesh = o as THREE.Mesh;
         if (!mesh.isMesh) return;
@@ -1009,6 +1012,7 @@ export const Hand3DVisualizer: React.FC<Hand3DVisualizerProps> = ({
     // (the simple avatar appears only if she can't load at all)
     figure.visible = false;
     const placeModel = (source: THREE.Object3D) => {
+      markLoad('Avatar box ready, setting him up');
       const model = cloneSkinned(source);
       model.traverse((o) => {
         if ((o as THREE.Bone).isBone) {
@@ -1030,8 +1034,10 @@ export const Hand3DVisualizer: React.FC<Hand3DVisualizerProps> = ({
       // page doesn't freeze for a moment on her first frame
       const reveal = () => {
         if (disposed) return;
+        markLoad('Graphics card ready');
         avatarRoot.add(model);
         setAvatarShown(true);
+        requestAnimationFrame(() => requestAnimationFrame(() => markLoad('Avatar on screen')));
       };
       model.traverse((o) => {
         const mesh = o as THREE.Mesh;
