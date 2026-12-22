@@ -102,6 +102,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         };
         setUser(appUser);
         clearLocalSession();
+        // Open the app now; the user record below updates in the background. Waiting for those
+        // two database round trips kept the screen blank for about two seconds on every visit.
+        setLoading(false);
 
         try {
           const userDocRef = doc(db, 'users', currentUser.uid);
@@ -123,6 +126,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         } catch (err) {
           console.warn('Firestore user sync notice:', err);
         }
+        return;
       } else {
         // If not authenticated in Firebase, check for offline / local session
         setUser(loadSavedLocalSession());
