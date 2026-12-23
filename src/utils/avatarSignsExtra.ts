@@ -170,8 +170,8 @@ export const EXTRA_SIGNS: Record<string, AvatarSign> = Object.fromEntries([
     'mountain',
     'MOUNTAIN',
     two(
-      [h([0.05, 0.12, 1.55], OUT, BACK, 'S'), h([0.05, 0.12, 1.55], OUT, BACK, 'S'), h([0.3, 0.4, 1.65], [0.4, 1, 0.3], FWD, 'FLAT'), h([0.55, 0.9, 1.7], [0.4, 1, 0.3], FWD, 'FLAT')],
-      [FIST, FIST, h([-0.1, 0.3, 1.65], [0.4, 1, 0.3], FWD, 'FLAT'), h([0.15, 0.8, 1.7], [0.4, 1, 0.3], FWD, 'FLAT')],
+      [h([0.05, 0.12, 1.55], OUT, BACK, 'S'), h([0.05, 0.12, 1.55], OUT, BACK, 'S'), h([0.55, 0.35, 1.65], [0.4, 1, 0.3], FWD, 'FLAT'), h([0.85, 0.85, 1.7], [0.4, 1, 0.3], FWD, 'FLAT')],
+      [FIST, FIST, h([-0.35, 0.1, 1.65], [0.3, 1, 0.3], FWD, 'FLAT'), h([-0.1, 0.55, 1.7], [0.3, 1, 0.3], FWD, 'FLAT')],
       0.3
     )
   ),
@@ -198,9 +198,9 @@ export const EXTRA_SIGNS: Record<string, AvatarSign> = Object.fromEntries([
   sign(
     'husband',
     'HUSBAND',
-    mv(h(FOREHEAD, FWD, DOWN, 'C'), h([0.05, 0.1, 1.55], FWD, DOWN, 'C'), h([-0.05, -0.02, 1.55], FWD, UP, 'C'))
+    mv(h(FOREHEAD, [-0.6, 1, 0], IN, 'C'), h([0.05, 0.1, 1.55], FWD, DOWN, 'C'), h([-0.05, -0.02, 1.55], FWD, UP, 'C'))
   ),
-  sign('wife', 'WIFE', mv(h(CHEEK, FWD, DOWN, 'C'), h([0.05, 0.1, 1.55], FWD, DOWN, 'C'), h([-0.05, -0.02, 1.55], FWD, UP, 'C'))),
+  sign('wife', 'WIFE', mv(h(CHEEK, [-0.6, 1, 0], IN, 'C'), h([0.05, 0.1, 1.55], FWD, DOWN, 'C'), h([-0.05, -0.02, 1.55], FWD, UP, 'C'))),
   sign('parents', 'PARENTS', mv(h([0.35, 0.92, 1.4], UP, IN, 'OPEN'), h([0.4, 1.65, 1.35], UP, IN, 'OPEN'))),
   sign('uncle', 'UNCLE', rep(h(TEMPLE, UP, FWD, 'U'), h([0.72, 1.62, 1.22], UP, FWD, 'U'))),
   sign('aunt', 'AUNT', rep(h([0.55, 0.92, 1.3], UP, FWD, 'A'), h([0.65, 0.94, 1.3], UP, FWD, 'A'))),
@@ -337,7 +337,7 @@ export const EXTRA_SIGNS: Record<string, AvatarSign> = Object.fromEntries([
       0.3
     )
   ),
-  sign('stay', 'STAY', mv(h([0.6, 0.4, 1.6], OUT, DOWN, 'Y'), h([0.6, 0.0, 1.6], OUT, DOWN, 'Y'), 'mirror')),
+  sign('stay', 'STAY', mv(h([0.6, 0.4, 1.6], FWD, DOWN, 'Y'), h([0.6, 0.0, 1.6], FWD, DOWN, 'Y'), 'mirror')),
   sign(
     'leave',
     'LEAVE',
@@ -498,9 +498,9 @@ export const EXTRA_SIGNS: Record<string, AvatarSign> = Object.fromEntries([
   sign('hearing', 'HEARING PERSON', circ(h([0.12, 0.82, 1.62], IN, BACK, 'POINT'), 0.09, undefined, 'yz', 2, 0.16)),
   sign('face', 'FACE', circ(h([0.1, 1.2, 1.65], [-0.3, 0.8, -0.5], BACK, 'POINT'), 0.35, undefined, 'xy', 1, 0.24)),
   sign('hair', 'HAIR', rep(h([0.55, 1.95, 1.15], IN, BACK, 'F'), h([0.65, 1.95, 1.15], IN, BACK, 'F'))),
-  sign('boss', 'BOSS', rep(h([0.6, 0.62, 1.2], DOWN, DOWN, 'CLAW'), h([0.6, 0.52, 1.1], DOWN, DOWN, 'CLAW'))),
+  sign('boss', 'BOSS', rep(h([0.6, 0.62, 1.2], [-0.1, 0.8, -0.6], BACK, 'CLAW'), h([0.6, 0.52, 1.1], [-0.1, 0.8, -0.6], BACK, 'CLAW'))),
   sign('myself', 'MYSELF', rep(h([0.05, 0.05, 1.22], UP, IN, 'A'), h([0.05, 0.05, 1.08], UP, IN, 'A'))),
-  sign('responsibility', 'RESPONSIBLE', two([h([0.6, 0.5, 1.25], BACK, DOWN, 'BENT'), h([0.6, 0.48, 1.12], BACK, DOWN, 'BENT'), h([0.6, 0.5, 1.25], BACK, DOWN, 'BENT'), h([0.6, 0.48, 1.12], BACK, DOWN, 'BENT')], [h([0.35, 0.45, 1.28], BACK, DOWN, 'BENT'), h([0.35, 0.43, 1.15], BACK, DOWN, 'BENT'), h([0.35, 0.45, 1.28], BACK, DOWN, 'BENT'), h([0.35, 0.43, 1.15], BACK, DOWN, 'BENT')], 0.25)),
+  sign('responsibility', 'RESPONSIBLE', two([h([0.7, 0.5, 1.25], [-0.1, 0.8, -0.6], BACK, 'BENT'), h([0.7, 0.48, 1.12], [-0.1, 0.8, -0.6], BACK, 'BENT'), h([0.7, 0.5, 1.25], [-0.1, 0.8, -0.6], BACK, 'BENT'), h([0.7, 0.48, 1.12], [-0.1, 0.8, -0.6], BACK, 'BENT')], [h([0.4, 0.45, 1.28], [0.8, 0.4, -0.4], BACK, 'BENT'), h([0.4, 0.43, 1.15], [0.8, 0.4, -0.4], BACK, 'BENT'), h([0.4, 0.45, 1.28], [0.8, 0.4, -0.4], BACK, 'BENT'), h([0.4, 0.43, 1.15], [0.8, 0.4, -0.4], BACK, 'BENT')], 0.25)),
   sign('growup', 'GROW UP', mv(h([0.7, -0.4, 1.5], FWD, DOWN, 'FLAT'), h([0.7, 0.55, 1.5], FWD, DOWN, 'FLAT'), undefined, 0.2, 0.8)),
   sign('culture', 'CULTURE', path([h([0.08, 0.15, 1.55], UP, IN, 'C'), h([0.02, 0.15, 1.75], UP, [-0.6, 0, -0.8], 'C'), h([-0.18, 0.15, 1.85], UP, BACK, 'C')], h([-0.15, 0.05, 1.55], UP, FWD, 'POINT'))),
 

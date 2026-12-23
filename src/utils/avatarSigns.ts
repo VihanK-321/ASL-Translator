@@ -79,7 +79,7 @@ const EYES: V3 = [0.3, 1.2, 1.3]; // V fingertips by the eyes
 const CHEST: V3 = [0.0, -0.1, 0.9];
 const LEFT_PALM: V3 = [-0.2, -0.3, 1.45]; // where the left hand waits as a base, palm up
 // Where her hand sits for fingerspelling (the J and Z traces start there)
-const SPELL: V3 = [2.5, 1.3, 0.75];
+export const SPELL: V3 = [1.45, 0.72, 1.3];
 
 // A small circle on the chest (PLEASE, SORRY), as keys every 0.3 s
 const chestCircle = (fingers: V3, shape: string): SignKey[] =>
@@ -580,7 +580,7 @@ export const AVATAR_SIGNS: Record<string, AvatarSign> = {
     keys: [
       { t: 0, r: k([0.55, 0.35, 1.45], UP, BACK, 'OPEN'), l: k([-0.55, 0.35, 1.45], UP, BACK, 'OPEN') },
       { t: 0.25, r: k([0.55, 0.35, 1.45], UP, BACK, 'OPEN'), l: k([-0.55, 0.35, 1.45], UP, BACK, 'OPEN') },
-      { t: 0.75, r: k([0.95, 0.2, 1.6], [1, 0.3, 0.4], DOWN, 'OPEN'), l: k([-0.95, 0.2, 1.6], [-1, 0.3, 0.4], DOWN, 'OPEN') },
+      { t: 0.75, r: k([0.95, 0.2, 1.6], [0.5, 0.7, 0.7], FWD, 'OPEN'), l: k([-0.95, 0.2, 1.6], [-0.5, 0.7, 0.7], FWD, 'OPEN') },
     ],
   },
   go: {
@@ -1013,8 +1013,8 @@ export const AVATAR_SIGNS: Record<string, AvatarSign> = {
     id: 'brother',
     label: 'BROTHER',
     keys: [
-      { t: 0, l: k([-0.1, -0.05, 1.55], FWD, OUT, 'L'), r: k([0.45, 1.6, 1.35], FWD, IN, 'A') },
-      { t: 0.25, r: k([0.45, 1.6, 1.35], FWD, IN, 'A') },
+      { t: 0, l: k([-0.1, -0.05, 1.55], FWD, OUT, 'L'), r: k([0.45, 1.6, 1.35], [-0.4, 1, 0], IN, 'A') },
+      { t: 0.25, r: k([0.45, 1.6, 1.35], [-0.4, 1, 0], IN, 'A') },
       { t: 0.9, r: k([0.1, 0.1, 1.55], FWD, IN, 'L') },
     ],
   },
@@ -1022,8 +1022,8 @@ export const AVATAR_SIGNS: Record<string, AvatarSign> = {
     id: 'sister',
     label: 'SISTER',
     keys: [
-      { t: 0, l: k([-0.1, -0.05, 1.55], FWD, OUT, 'L'), r: k([0.35, 0.85, 1.35], FWD, IN, 'L') },
-      { t: 0.25, r: k([0.35, 0.85, 1.35], FWD, IN, 'L') },
+      { t: 0, l: k([-0.1, -0.05, 1.55], FWD, OUT, 'L'), r: k([0.35, 0.85, 1.35], [-0.4, 1, 0], IN, 'L') },
+      { t: 0.25, r: k([0.35, 0.85, 1.35], [-0.4, 1, 0], IN, 'L') },
       { t: 0.9, r: k([0.1, 0.1, 1.55], FWD, IN, 'L') },
     ],
   },
@@ -1077,8 +1077,8 @@ export const AVATAR_SIGNS: Record<string, AvatarSign> = {
     id: 'look',
     label: 'LOOK',
     keys: [
-      { t: 0, r: k([0.35, 1.15, 1.45], FWD, DOWN, 'V') },
-      { t: 0.25, r: k([0.35, 1.15, 1.45], FWD, DOWN, 'V') },
+      { t: 0, r: k([0.35, 1.15, 1.45], [-0.2, 0.7, 0.7], DOWN, 'V') },
+      { t: 0.25, r: k([0.35, 1.15, 1.45], [-0.2, 0.7, 0.7], DOWN, 'V') },
       { t: 0.85, r: k([0.4, 1.0, 2.0], FWD, DOWN, 'V') },
     ],
   },
@@ -1328,7 +1328,7 @@ export const AVATAR_SIGNS: Record<string, AvatarSign> = {
     id: 'hard',
     label: 'HARD',
     keys: [
-      { t: 0, l: k([-0.1, -0.15, 1.55], IN, DOWN, 'BENT_V'), r: k([0.1, 0.35, 1.55], [-1, 0, 0.3], DOWN, 'BENT_V') },
+      { t: 0, l: k([-0.1, -0.15, 1.55], [1, 0, 0.3], DOWN, 'BENT_V'), r: k([0.1, 0.35, 1.55], [-1, 0, 0.3], DOWN, 'BENT_V') },
       { t: 0.35, r: k([0.0, -0.02, 1.55], [-1, 0, 0.3], DOWN, 'BENT_V') },
       { t: 0.8, r: k([0.0, -0.02, 1.55], [-1, 0, 0.3], DOWN, 'BENT_V') },
     ],
@@ -1621,9 +1621,9 @@ export const AVATAR_SIGNS: Record<string, AvatarSign> = {
     id: 'have',
     label: 'HAVE',
     keys: [
-      { t: 0, r: k([0.45, 0.3, 1.45], BACK, IN, 'BENT'), l: k([-0.45, 0.3, 1.45], BACK, OUT, 'BENT') },
-      { t: 0.6, r: k([0.25, 0.2, 1.05], BACK, IN, 'BENT'), l: k([-0.25, 0.2, 1.05], BACK, OUT, 'BENT') },
-      { t: 0.9, r: k([0.25, 0.2, 1.05], BACK, IN, 'BENT'), l: k([-0.25, 0.2, 1.05], BACK, OUT, 'BENT') },
+      { t: 0, r: k([0.45, 0.3, 1.45], [-0.7, 0.2, -0.7], BACK, 'BENT'), l: k([-0.45, 0.3, 1.45], [0.7, 0.2, -0.7], BACK, 'BENT') },
+      { t: 0.6, r: k([0.25, 0.2, 1.05], [-0.7, 0.2, -0.7], BACK, 'BENT'), l: k([-0.25, 0.2, 1.05], [0.7, 0.2, -0.7], BACK, 'BENT') },
+      { t: 0.9, r: k([0.25, 0.2, 1.05], [-0.7, 0.2, -0.7], BACK, 'BENT'), l: k([-0.25, 0.2, 1.05], [0.7, 0.2, -0.7], BACK, 'BENT') },
     ],
   },
   tell: {
@@ -1837,7 +1837,7 @@ export const AVATAR_SIGNS: Record<string, AvatarSign> = {
     id: 'fly',
     label: 'FLY',
     keys: [
-      { t: 0, r: k([0.6, 0.35, 1.4], OUT, DOWN, 'ILY') },
+      { t: 0, r: k([0.6, 0.35, 1.4], [0.3, 0.2, 1], DOWN, 'ILY') },
       { t: 0.9, r: k([0.75, 0.9, 2.0], [0.5, 0.3, 1], DOWN, 'ILY') },
     ],
   },
@@ -2112,8 +2112,8 @@ export const AVATAR_SIGNS: Record<string, AvatarSign> = {
     keys: [
       { t: 0, l: k([-0.2, 0.0, 1.55], UP, BACK, 'POINT'), r: k([-0.1, 0.45, 1.6], DOWN, IN, 'FLAT_O') },
       { t: 0.4, r: k([-0.1, 0.0, 1.62], DOWN, IN, 'FLAT_O') },
-      { t: 0.6, r: k([-0.25, 0.45, 1.6], DOWN, OUT, 'FLAT_O') },
-      { t: 1.0, r: k([-0.25, 0.0, 1.62], DOWN, OUT, 'FLAT_O') },
+      { t: 0.6, r: k([-0.25, 0.45, 1.6], DOWN, BACK, 'FLAT_O') },
+      { t: 1.0, r: k([-0.25, 0.0, 1.62], DOWN, BACK, 'FLAT_O') },
     ],
   },
   orange: {
@@ -2170,7 +2170,7 @@ export const AVATAR_SIGNS: Record<string, AvatarSign> = {
     id: 'window',
     label: 'WINDOW',
     keys: [
-      { t: 0, l: k([-0.1, -0.1, 1.55], IN, BACK, 'FLAT'), r: k([-0.1, 0.0, 1.6], IN, BACK, 'FLAT') },
+      { t: 0, l: k([-0.1, -0.1, 1.55], OUT, BACK, 'FLAT'), r: k([-0.1, 0.0, 1.6], IN, BACK, 'FLAT') },
       { t: 0.35, r: k([-0.1, 0.35, 1.6], IN, BACK, 'FLAT') },
       { t: 0.7, r: k([-0.1, 0.0, 1.6], IN, BACK, 'FLAT') },
       { t: 1.05, r: k([-0.1, 0.35, 1.6], IN, BACK, 'FLAT') },
@@ -2230,9 +2230,9 @@ export const AVATAR_SIGNS: Record<string, AvatarSign> = {
     id: 'remember',
     label: 'REMEMBER',
     keys: [
-      { t: 0, l: k([-0.15, 0.0, 1.55], FWD, IN, 'A'), r: k([0.45, 1.6, 1.3], FWD, IN, 'A') },
-      { t: 0.3, r: k([0.45, 1.6, 1.3], FWD, IN, 'A') },
-      { t: 0.95, r: k([-0.05, 0.12, 1.55], FWD, IN, 'A') },
+      { t: 0, l: k([-0.15, 0.0, 1.55], [0.4, 0, 1], OUT, 'A'), r: k([0.45, 1.6, 1.3], [-0.4, 1, 0], IN, 'A') },
+      { t: 0.3, r: k([0.45, 1.6, 1.3], [-0.4, 1, 0], IN, 'A') },
+      { t: 0.95, r: k([-0.05, 0.12, 1.55], [-0.5, 0, 1], IN, 'A') },
     ],
   },
   hope: {
@@ -2608,8 +2608,8 @@ export const AVATAR_SIGNS: Record<string, AvatarSign> = {
     label: 'TEST',
     keys: [
       { t: 0, r: k([0.45, 0.6, 1.6], UP, FWD, 'POINT'), l: k([-0.45, 0.6, 1.6], UP, FWD, 'POINT') },
-      { t: 0.35, r: k([0.45, 0.25, 1.6], DOWN, FWD, 'X'), l: k([-0.45, 0.25, 1.6], DOWN, FWD, 'X') },
-      { t: 0.8, r: k([0.5, -0.2, 1.7], DOWN, FWD, 'OPEN'), l: k([-0.5, -0.2, 1.7], DOWN, FWD, 'OPEN') },
+      { t: 0.35, r: k([0.45, 0.25, 1.6], [0, 0.3, 1], DOWN, 'X'), l: k([-0.45, 0.25, 1.6], [0, 0.3, 1], DOWN, 'X') },
+      { t: 0.8, r: k([0.5, -0.2, 1.7], [0, -0.4, 1], DOWN, 'OPEN'), l: k([-0.5, -0.2, 1.7], [0, -0.4, 1], DOWN, 'OPEN') },
     ],
   },
   college: {
@@ -2682,18 +2682,18 @@ export const AVATAR_SIGNS: Record<string, AvatarSign> = {
     label: 'J',
     keys: [
       { t: 0, r: k(SPELL, UP, FWD, 'I') },
-      { t: 0.35, r: k([2.5, 0.95, 0.8], UP, [0.5, 0, 1], 'I') },
-      { t: 0.75, r: k([2.2, 0.95, 0.8], UP, BACK, 'I') },
+      { t: 0.35, r: k([1.45, 0.42, 1.35], UP, [0.5, 0, 1], 'I') },
+      { t: 0.75, r: k([1.15, 0.42, 1.35], UP, BACK, 'I') },
     ],
   },
   'letter-z': {
     id: 'letter-z',
     label: 'Z',
     keys: [
-      { t: 0, r: k([2.15, 1.45, 0.8], UP, FWD, 'POINT') },
-      { t: 0.35, r: k([2.7, 1.45, 0.8], UP, FWD, 'POINT') },
-      { t: 0.75, r: k([2.15, 1.0, 0.8], UP, FWD, 'POINT') },
-      { t: 1.1, r: k([2.7, 1.0, 0.8], UP, FWD, 'POINT') },
+      { t: 0, r: k([1.15, 0.8, 1.35], UP, FWD, 'POINT') },
+      { t: 0.35, r: k([1.65, 0.8, 1.35], UP, FWD, 'POINT') },
+      { t: 0.75, r: k([1.15, 0.45, 1.35], UP, FWD, 'POINT') },
+      { t: 1.1, r: k([1.65, 0.45, 1.35], UP, FWD, 'POINT') },
     ],
   },
 };
@@ -2704,12 +2704,12 @@ export const AVATAR_SIGNS: Record<string, AvatarSign> = {
  * curve reads. Positions are the palm centre, as for signs.
  */
 export const LETTER_AIMS: Record<string, { pos: V3; fingers: V3; palm: V3 }> = {
-  G: { pos: [2.0, 0.95, 1.0], fingers: [-1, 0, 0.15], palm: [0.1, 0, -1] },
-  H: { pos: [2.0, 0.95, 1.0], fingers: [-1, 0, 0.15], palm: [0.1, 0, -1] },
-  P: { pos: [2.25, 0.55, 1.05], fingers: [-0.1, -0.75, 0.65], palm: [-0.9, -0.2, -0.3] },
-  Q: { pos: [2.25, 0.5, 1.0], fingers: [-0.15, -1, 0.2], palm: [-0.3, 0.1, -1] },
-  C: { pos: [2.35, 1.2, 0.85], fingers: [0, 1, 0], palm: [-0.7, 0, 0.7] },
-  O: { pos: [2.35, 1.2, 0.85], fingers: [0, 1, 0], palm: [-0.85, 0, 0.5] },
+  G: { pos: [1.1, 0.5, 1.4], fingers: [-1, 0, 0.15], palm: [0.1, 0, -1] },
+  H: { pos: [1.1, 0.5, 1.4], fingers: [-1, 0, 0.15], palm: [0.1, 0, -1] },
+  P: { pos: [1.2, 0.35, 1.5], fingers: [-0.1, -0.75, 0.65], palm: [-0.9, -0.2, -0.3] },
+  Q: { pos: [1.2, 0.35, 1.45], fingers: [-0.15, -1, 0.2], palm: [-0.3, 0.1, -1] },
+  C: { pos: [1.4, 0.7, 1.35], fingers: [0, 1, 0], palm: [-0.7, 0, 0.7] },
+  O: { pos: [1.4, 0.7, 1.35], fingers: [0, 1, 0], palm: [-0.85, 0, 0.5] },
 };
 
 /**

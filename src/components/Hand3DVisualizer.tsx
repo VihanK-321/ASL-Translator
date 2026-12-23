@@ -18,7 +18,10 @@ import {
   onAvatarMood,
   onAvatarSign,
   playAvatarSign,
+  SPELL,
+  type SignKey,
 } from '../utils/avatarSigns.ts';
+import { settleArm, poseArm, type ArmBuild, type ArmPose } from '../utils/armPose.ts';
 import {
   Maximize2,
   Compass,
@@ -279,7 +282,7 @@ function getLetterPose(letter: string): HandPose {
       return {
         wrist: { pitch: deg(0), yaw: deg(0), roll: deg(0) },
         thumb: { cmcSpread: deg(-28), cmcOpposition: deg(72), cmcForward: deg(24), mcp: deg(65), ip: deg(45) },
-        index: { spread: deg(-6), mcp: deg(0), pip: deg(0), dip: deg(0), cross: deg(-3) },
+        index: { spread: deg(5), mcp: deg(0), pip: deg(0), dip: deg(0), cross: deg(-3) },
         middle: { spread: deg(16), mcp: deg(2), pip: deg(2), dip: deg(0), cross: deg(16) },
         ring: { spread: deg(0), mcp: deg(90), pip: deg(100), dip: deg(85) },
         pinky: { spread: deg(0), mcp: deg(90), pip: deg(100), dip: deg(85) },
@@ -323,8 +326,9 @@ function getLetterPose(letter: string): HandPose {
       return {
         wrist: { pitch: deg(0), yaw: deg(0), roll: deg(0) },
         thumb: { cmcSpread: deg(-30), cmcOpposition: deg(72), cmcForward: deg(24), mcp: deg(65), ip: deg(45) },
-        index: { spread: deg(16), mcp: deg(0), pip: deg(0), dip: deg(0) },
-        middle: { spread: deg(-16), mcp: deg(0), pip: deg(0), dip: deg(0) },
+        // + spread is toward the little finger, so the index leans the other way
+        index: { spread: deg(-13), mcp: deg(0), pip: deg(0), dip: deg(0) },
+        middle: { spread: deg(11), mcp: deg(0), pip: deg(0), dip: deg(0) },
         ring: { spread: deg(0), mcp: deg(90), pip: deg(100), dip: deg(85) },
         pinky: { spread: deg(0), mcp: deg(90), pip: deg(100), dip: deg(85) },
       };
@@ -569,7 +573,7 @@ function getSensorsPose(sensors: SensorReading): HandPose {
 // The camera never moves: it faces the avatar, centred, far enough back for the whole signing space.
 // On narrow panels it sits further back, so a hand out to the side (fingerspelling) isn't cut off.
 const CAMERA_Y = 0;
-const cameraDistance = (aspect: number) => Math.max(10.5, 13.4 / aspect);
+const cameraDistance = (aspect: number) => Math.max(13.8, 13.8 / aspect);
 
 // Michelle's pose: arm angles (degrees, added to her T-pose) and which local axis bends each finger joint
 // Load the avatar model once and keep it for the whole visit
@@ -1561,6 +1565,7 @@ export const Hand3DVisualizer: React.FC<Hand3DVisualizerProps> = ({
       }
     };
 
+    let spellSwivel: number | undefined;
     const poseMichelle = (pose: HandPose) => {
       const D = Math.PI / 180;
       const c = AVATAR_CFG;
@@ -1585,6 +1590,17 @@ export const Hand3DVisualizer: React.FC<Hand3DVisualizerProps> = ({
       const qWrist = new THREE.Quaternion().setFromEuler(eOrig);
       const qWristLocal = fr.q.clone().multiply(qWrist).multiply(fr.qInv);
       hand.quaternion.copy(qParent.invert()).multiply(qTarget).multiply(qWristLocal);
+      // Hold it beside the shoulder with the elbow hanging naturally
+      if (!body.ready) measureBody();
+      const rig = armRig('Right');
+      if (rig) {
+        const q = qTarget.clone().multiply(qWristLocal);
+        const at = bodyPos(SPELL);
+        const fingers = fingersOf('Right', q);
+        const palmN = palmOf('Right', q);
+        spellSwivel ??= settleArm(rig.build, 'Right', at, fingers, palmN).swivel;
+        applyArm('Right', rig, poseArm(rig.build, 'Right', at, fingers, palmN, spellSwivel));
+      }
       poseFingers('Right', pose);
     };
 
@@ -1648,6 +1664,10 @@ export const Hand3DVisualizer: React.FC<Hand3DVisualizerProps> = ({
       const ra = mBones.RightArm;
       const la = mBones.LeftArm;
       if (!sp || !ra || !la) return;
+      // Measure him standing still in his built pose. Measured mid-movement, a tilted head or a hand
+      // near his face could put his chin in the wrong place, and every sign with it.
+      const now = Object.entries(mBones).map(([n, b]) => [b, b.quaternion.clone(), mRest[n]] as const);
+      for (const [b, , rest] of now) if (rest) b.quaternion.copy(rest);
       avatarRoot.updateMatrixWorld(true);
       body.origin.copy(toAvatarSpace(sp));
       body.unit = Math.abs(toAvatarSpace(ra).x - toAvatarSpace(la).x) / 2 || 1;
@@ -1655,6 +1675,8 @@ export const Hand3DVisualizer: React.FC<Hand3DVisualizerProps> = ({
       body.foreheadY = REF.foreheadY;
       body.faceZ = REF.faceZ;
       measureFace();
+      for (const [b, q] of now) b.quaternion.copy(q);
+      avatarRoot.updateMatrixWorld(true);
       body.ready = true;
     };
     const fitToFace = (p: SignV3): SignV3 => {
@@ -1696,61 +1718,84 @@ export const Hand3DVisualizer: React.FC<Hand3DVisualizerProps> = ({
       return qt.multiply(qh.invert());
     };
 
-    // Turn a bone so its child, now in direction `cur`, lies in direction `des` (both in world space)
-    const aimBone = (bone: THREE.Object3D, cur: THREE.Vector3, des: THREE.Vector3) => {
-      const delta = new THREE.Quaternion().setFromUnitVectors(cur, des);
-      const boneW = bone.getWorldQuaternion(new THREE.Quaternion());
-      const parentW = bone.parent!.getWorldQuaternion(new THREE.Quaternion());
-      bone.quaternion.copy(parentW.invert().multiply(delta.multiply(boneW)));
-    };
-
-    // Two-bone arm reach: put the wrist at `target` (avatar space) with the elbow toward `pole`,
-    // and turn the hand to `handQ`, sharing half of the wrist's twist with the forearm
-    const solveArm = (side: Side, target: THREE.Vector3, handQ: THREE.Quaternion, poleDir: THREE.Vector3) => {
+    // His arms as built: joint positions and bone directions with the arm straight out at rest
+    interface ArmRig {
+      build: ArmBuild;
+      a0: THREE.Vector3;
+      f0: THREE.Vector3;
+      h0: THREE.Vector3; // the axis his elbow bends around, at rest
+      armQ: THREE.Quaternion;
+      foreQ: THREE.Quaternion;
+    }
+    const rigs: Partial<Record<Side, ArmRig>> = {};
+    const avatarQuat = (o: THREE.Object3D) =>
+      avatarRoot.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(o.getWorldQuaternion(new THREE.Quaternion()));
+    const armRig = (side: Side): ArmRig | null => {
+      const done = rigs[side];
+      if (done) return done;
       const arm = mBones[`${side}Arm`];
       const fore = mBones[`${side}ForeArm`];
       const hand = mBones[`${side}Hand`];
-      if (!arm || !fore || !hand) return;
+      if (!frames[side].ready) measureHand(side);
+      if (!body.ready || !frames[side].ready || !arm || !fore || !hand) return null;
+      const now = [arm.quaternion.clone(), fore.quaternion.clone()];
       arm.quaternion.copy(mRest[`${side}Arm`]);
       fore.quaternion.copy(mRest[`${side}ForeArm`]);
-      arm.updateMatrixWorld(true);
-      const S = arm.getWorldPosition(new THREE.Vector3());
-      const E = fore.getWorldPosition(new THREE.Vector3());
-      const W = hand.getWorldPosition(new THREE.Vector3());
-      const a = S.distanceTo(E);
-      const b = E.distanceTo(W);
-      const T = avatarRoot.localToWorld(target.clone());
-      const n = T.clone().sub(S);
-      const d = Math.min(Math.max(n.length(), Math.abs(a - b) + 1e-4), (a + b) * 0.999);
-      n.normalize();
-      const rootQ = avatarRoot.getWorldQuaternion(new THREE.Quaternion());
-      const pole = poleDir.clone().applyQuaternion(rootQ);
-      const u = pole.sub(n.clone().multiplyScalar(pole.dot(n))).normalize();
-      const cosA = Math.min(1, Math.max(-1, (a * a + d * d - b * b) / (2 * a * d)));
-      const sinA = Math.sqrt(1 - cosA * cosA);
-      const elbow = S.clone().addScaledVector(n, a * cosA).addScaledVector(u, a * sinA);
-      aimBone(arm, E.clone().sub(S).normalize(), elbow.sub(S).normalize());
-      arm.updateMatrixWorld(true);
-      const E2 = fore.getWorldPosition(new THREE.Vector3());
-      const W2 = hand.getWorldPosition(new THREE.Vector3());
-      const wrist = S.clone().addScaledVector(n, d);
-      aimBone(fore, W2.clone().sub(E2).normalize(), wrist.sub(E2).normalize());
-      fore.updateMatrixWorld(true);
-      const Hw = rootQ.clone().multiply(handQ);
-      const foreW = fore.getWorldQuaternion(new THREE.Quaternion());
-      const rel = foreW.clone().invert().multiply(Hw);
-      const axis = hand.position.clone().normalize();
-      const p = axis.clone().multiplyScalar(axis.dot(new THREE.Vector3(rel.x, rel.y, rel.z)));
-      const twist = new THREE.Quaternion(p.x, p.y, p.z, rel.w);
-      if (twist.lengthSq() > 1e-8) {
-        twist.normalize();
-        if (twist.w < 0) twist.set(-twist.x, -twist.y, -twist.z, -twist.w);
-        fore.quaternion.multiply(new THREE.Quaternion().slerp(twist, 0.5));
-        fore.updateMatrixWorld(true);
-        fore.getWorldQuaternion(foreW);
-      }
-      hand.quaternion.copy(foreW.invert().multiply(Hw));
+      avatarRoot.updateMatrixWorld(true);
+      const S = toAvatarSpace(arm);
+      const E = toAvatarSpace(fore);
+      const W = toAvatarSpace(hand);
+      const h0 = new THREE.Vector3(0, side === 'Right' ? 1 : -1, 0);
+      const rig: ArmRig = {
+        build: {
+          shoulder: S,
+          upper: S.distanceTo(E),
+          fore: E.distanceTo(W),
+          palm: 0.45 * body.unit,
+          unit: body.unit,
+          origin: body.origin.clone(),
+          chinY: body.chinY,
+          faceZ: body.faceZ,
+        },
+        a0: E.clone().sub(S).normalize(),
+        f0: W.clone().sub(E).normalize(),
+        h0,
+        armQ: avatarQuat(arm),
+        foreQ: avatarQuat(fore),
+      };
+      arm.quaternion.copy(now[0]);
+      fore.quaternion.copy(now[1]);
+      avatarRoot.updateMatrixWorld(true);
+      rigs[side] = rig;
+      return rig;
     };
+    const alongAndHinge = (along: THREE.Vector3, hinge: THREE.Vector3) => {
+      const h = hinge.clone().addScaledVector(along, -hinge.dot(along)).normalize();
+      return new THREE.Quaternion().setFromRotationMatrix(
+        new THREE.Matrix4().makeBasis(along, h, new THREE.Vector3().crossVectors(along, h))
+      );
+    };
+    // Put an arm in a pose: the shoulder turns so the elbow bends like a hinge, and the forearm
+    // carries half of the hand's turn, as real forearms do
+    const applyArm = (side: Side, rig: ArmRig, pose: ArmPose) => {
+      const arm = mBones[`${side}Arm`]!;
+      const fore = mBones[`${side}ForeArm`]!;
+      const hand = mBones[`${side}Hand`]!;
+      const a = pose.elbow.clone().sub(rig.build.shoulder).normalize();
+      const f = pose.wrist.clone().sub(pose.elbow).normalize();
+      const armQ = alongAndHinge(a, pose.hinge).multiply(alongAndHinge(rig.a0, rig.h0).invert()).multiply(rig.armQ);
+      const foreQ = new THREE.Quaternion()
+        .setFromAxisAngle(f, (side === 'Right' ? -1 : 1) * pose.pron * 0.5)
+        .multiply(alongAndHinge(f, pose.hinge))
+        .multiply(alongAndHinge(rig.f0, rig.h0).invert())
+        .multiply(rig.foreQ);
+      arm.quaternion.copy(avatarQuat(arm.parent!).invert().multiply(armQ));
+      fore.quaternion.copy(armQ.clone().invert().multiply(foreQ));
+      hand.quaternion.copy(foreQ.invert().multiply(handQuatFor(side, pose.fingers, pose.palmN)));
+      arm.updateMatrixWorld(true);
+    };
+    const fingersOf = (side: Side, q: THREE.Quaternion) => frames[side].Y.clone().applyQuaternion(q);
+    const palmOf = (side: Side, q: THREE.Quaternion) => frames[side].Z.clone().applyQuaternion(q).negate();
 
     // The sign being played, if any
     const play = { sign: null as AvatarSign | null, start: 0, speed: 1 };
@@ -1779,28 +1824,72 @@ export const Hand3DVisualizer: React.FC<Hand3DVisualizerProps> = ({
       return u * u * (3 - 2 * u);
     };
     interface HandSample {
-      pos: THREE.Vector3;
+      pos: THREE.Vector3; // middle of the palm
       q: THREE.Quaternion;
+      swivel: number; // how far the elbow swings out
+      curl: number; // extra knuckle bend, when the wrist alone can't point the fingers there
       shape: string;
     }
+    // Each key's hand, settled once into a pose his arm can really make
+    const settled = new WeakMap<AvatarSign, Partial<Record<Side, HandSample[]>>>();
+    const settle = (sign: AvatarSign, ks: SignKey[], which: 'r' | 'l', side: Side, rig: ArmRig): HandSample[] => {
+      const known = settled.get(sign) ?? {};
+      if (known[side]) return known[side]!;
+      const raw = ks.map((key) => {
+        const h = key[which]!;
+        const fingers = bodyDir(h.fingers);
+        const palmN = bodyDir(h.palm);
+        const pos = bodyPos(h.pos);
+        return { h, fingers, pos, ...settleArm(rig.build, side, pos, fingers, palmN) };
+      });
+      // The elbow stays fairly steady through a sign instead of flapping
+      const mean = raw.reduce((t, r) => t + r.swivel, 0) / raw.length;
+      const out = raw.map((r) => {
+        const swivel = mean + Math.max(-0.35, Math.min(0.35, r.swivel - mean));
+        const p = poseArm(rig.build, side, r.pos, r.fingers, r.palmN, swivel);
+        return {
+          pos: p.wrist.clone().addScaledVector(p.fingers, rig.build.palm),
+          q: handQuatFor(side, p.fingers, p.palmN),
+          swivel,
+          curl: p.curl,
+          shape: r.h.shape,
+        };
+      });
+      known[side] = out;
+      settled.set(sign, known);
+      return out;
+    };
     const sampleHand = (sign: AvatarSign, which: 'r' | 'l', t: number, side: Side): HandSample | null => {
       const ks = sign.keys.filter((key) => key[which]);
-      if (!ks.length) return null;
-      const at = (i: number) => {
-        const h = ks[i][which]!;
-        // Sign positions are the middle of the palm; the arm reaches for the wrist just behind it
-        const fingers = bodyDir(h.fingers);
-        const pos = bodyPos(h.pos).addScaledVector(fingers, -0.45 * body.unit);
-        return { pos, q: handQuatFor(side, fingers, bodyDir(h.palm)), shape: h.shape };
-      };
-      if (t <= ks[0].t) return at(0);
-      if (t >= ks[ks.length - 1].t) return at(ks.length - 1);
+      const rig = armRig(side);
+      if (!ks.length || !rig) return null;
+      const hs = settle(sign, ks, which, side, rig);
+      const last = ks.length - 1;
+      if (t <= ks[0].t) return hs[0];
+      if (t >= ks[last].t) return hs[last];
       let i = 0;
-      while (i < ks.length - 2 && t >= ks[i + 1].t) i++;
-      const A = at(i);
-      const B = at(i + 1);
+      while (i < last - 1 && t >= ks[i + 1].t) i++;
+      const A = hs[i];
+      const B = hs[i + 1];
       const e = smooth((t - ks[i].t) / Math.max(1e-3, ks[i + 1].t - ks[i].t));
-      return { pos: A.pos.lerp(B.pos, e), q: A.q.slerp(B.q, e), shape: e < 0.5 ? A.shape : B.shape };
+      const pos = A.pos.clone().lerp(B.pos, e);
+      // Longer moves swing slightly forward, the way an arm travels, rather than in a ruler line
+      const far = A.pos.distanceTo(B.pos);
+      if (far > 0.8 * body.unit) pos.z += 0.16 * far * Math.sin(Math.PI * e);
+      return {
+        pos,
+        q: A.q.clone().slerp(B.q, e),
+        swivel: A.swivel + (B.swivel - A.swivel) * e,
+        curl: A.curl + (B.curl - A.curl) * e,
+        shape: e < 0.5 ? A.shape : B.shape,
+      };
+    };
+    // A hand shape with its straight fingers bent further at the knuckles
+    const curledPose = (h: HandSample): HandPose => {
+      const p = shapePose(h.shape);
+      if (h.curl < 0.03) return p;
+      const bend = (f: FingerPose): FingerPose => (f.mcp < 0.6 ? { ...f, mcp: f.mcp + h.curl } : f);
+      return { ...p, index: bend(p.index), middle: bend(p.middle), ring: bend(p.ring), pinky: bend(p.pinky) };
     };
     interface SignFrame {
       w: number;
@@ -1898,6 +1987,7 @@ export const Hand3DVisualizer: React.FC<Hand3DVisualizerProps> = ({
         if (b && s0) b.quaternion.copy(s0.slerp(b.quaternion, w));
       });
     };
+    const aimSwivel = { of: null as (typeof LETTER_AIMS)[string] | null, v: 0 };
     const aimState = { w: 0, last: null as (typeof LETTER_AIMS)[string] | null, t: 0 };
     const applyLetterAim = (aim: (typeof LETTER_AIMS)[string] | undefined, now: number) => {
       const dt = aimState.t ? Math.min(0.2, now - aimState.t) : 0;
@@ -1910,10 +2000,16 @@ export const Hand3DVisualizer: React.FC<Hand3DVisualizerProps> = ({
       if (!body.ready || !frames.Right.ready) return;
       avatarRoot.updateMatrixWorld(true);
       const fingers = bodyDir(a.fingers);
-      const pos = bodyPos(a.pos).addScaledVector(fingers, -0.45 * body.unit);
-      const q = handQuatFor('Right', fingers, bodyDir(a.palm));
+      const pos = bodyPos(a.pos);
+      const palmN = bodyDir(a.palm);
+      const rig = armRig('Right');
+      if (!rig) return;
+      if (aimSwivel.of !== a) {
+        aimSwivel.of = a;
+        aimSwivel.v = settleArm(rig.build, 'Right', pos, fingers, palmN).swivel;
+      }
       const saved = ARM_BONES.map((n) => mBones['Right' + n]?.quaternion.clone());
-      solveArm('Right', pos, q, bodyDir([0.7, -1, -0.35]));
+      applyArm('Right', rig, poseArm(rig.build, 'Right', pos, fingers, palmN, aimSwivel.v));
       const w = smooth(aimState.w);
       ARM_BONES.forEach((n, i) => {
         const b = mBones['Right' + n];
@@ -1925,14 +2021,15 @@ export const Hand3DVisualizer: React.FC<Hand3DVisualizerProps> = ({
     // Blend the sign's arm poses over the letter pose already set this frame
     const applySign = (sf: SignFrame) => {
       avatarRoot.updateMatrixWorld(true);
-      const sides: [Side, HandSample | null, THREE.Vector3][] = [
-        ['Right', sf.R, bodyDir([0.7, -1, -0.35])],
-        ['Left', sf.L, bodyDir([-0.7, -1, -0.35])],
+      const sides: [Side, HandSample | null][] = [
+        ['Right', sf.R],
+        ['Left', sf.L],
       ];
-      for (const [side, smp, pole] of sides) {
-        if (!smp) continue;
+      for (const [side, smp] of sides) {
+        const rig = armRig(side);
+        if (!smp || !rig) continue;
         const saved = ARM_BONES.map((n) => mBones[side + n]?.quaternion.clone());
-        solveArm(side, smp.pos, smp.q, pole);
+        applyArm(side, rig, poseArm(rig.build, side, smp.pos, fingersOf(side, smp.q), palmOf(side, smp.q), smp.swivel));
         ARM_BONES.forEach((n, i) => {
           const b = mBones[side + n];
           const s0 = saved[i];
@@ -1941,7 +2038,7 @@ export const Hand3DVisualizer: React.FC<Hand3DVisualizerProps> = ({
       }
       // Left hand shape, eased in from (and back to) her relaxed hand
       if (sf.L && frames.Left.ready) {
-        lerpPose(leftPose, shapePose(sf.L.shape), ease(0.2));
+        lerpPose(leftPose, curledPose(sf.L), ease(0.2));
         poseFingers('Left', leftPose);
         for (const n of LEFT_FINGER_BONES) {
           const b = mBones[n];
@@ -2006,7 +2103,7 @@ export const Hand3DVisualizer: React.FC<Hand3DVisualizerProps> = ({
       const signFrame = sampleSign(performance.now());
       const shapeTarget =
         signFrame && signFrame.holding && signFrame.R
-          ? shapePose(signFrame.R.shape)
+          ? curledPose(signFrame.R)
           : resting
             ? shapePose('REST')
             : targetPoseRef.current;
