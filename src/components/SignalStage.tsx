@@ -30,6 +30,8 @@ const bendFraction = (v: number) => Math.max(0.06, Math.min(1, (v - 800) / 200))
 
 interface Props {
   hand: React.ReactNode;
+  /** Word suggestions and sentence buttons, under the caption */
+  tools?: React.ReactNode;
   sensors: SensorReading;
   detectedLetter: string | null;
   /** Letter currently being held but not yet counted (raw-sensor mode). */
@@ -48,6 +50,7 @@ export const SignalStage: React.FC<Props> = ({
   holdKey,
   holdMs,
   tokens,
+  tools,
 }) => {
   const sentence = tokens.map((t) => t.letter).join('');
   const shown = sentence.slice(-48);
@@ -161,6 +164,7 @@ export const SignalStage: React.FC<Props> = ({
               <span className="caret" aria-hidden="true" />
             </p>
           </div>
+          {tools}
         </div>
       </div>
     </section>

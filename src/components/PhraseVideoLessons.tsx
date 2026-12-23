@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight, ExternalLink, Gauge, Hand, PlayCircle, Repeat, WifiOff } from 'lucide-react';
+import { SubTabs } from './PageNav.tsx';
 import { playPhrase, signsForPhrase } from '../utils/avatarSigns.ts';
 import { motionReduced } from '../utils/a11y.ts';
 import { soundFx } from '../utils/soundEffects.ts';
@@ -83,6 +84,9 @@ function newQuestion(previous?: number): QuizQuestion {
 
 export const PhraseVideoLessons: React.FC = () => {
   const [index, setIndex] = useState(0);
+  // The list shows one kind of phrase at a time, following the phrase on screen
+  const [group, setGroup] = useState<string>(PHRASE_VIDEOS[0].group);
+  useEffect(() => setGroup(PHRASE_VIDEOS[index].group), [index]);
   const [slow, setSlow] = useState(false);
   const [online, setOnline] = useState(typeof navigator === 'undefined' ? true : navigator.onLine);
   const [quiz, setQuiz] = useState(false);
@@ -171,8 +175,7 @@ export const PhraseVideoLessons: React.FC = () => {
             Learn basic phrases from real signers
           </h3>
           <p className="text-[13px] text-[#5b6372] max-w-2xl">
-            Pick a phrase, watch it loop, then copy it. Slow it down to see each hand shape. Your glove reads finger
-            bends, so it can't check movement: these videos are for learning the whole sign.
+            Pick a phrase, watch it loop, then copy it. The glove can't check movement, so these are just for learning.
           </p>
         </div>
         <div className="flex p-1 bg-slate-100 rounded-2xl" role="group" aria-label="Phrase video mode">
@@ -197,10 +200,10 @@ export const PhraseVideoLessons: React.FC = () => {
         </div>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_280px] gap-4">
+      <div className="flex flex-col gap-4">
         {/* Video and caption */}
         <div className="space-y-3">
-          <div className="relative rounded-2xl overflow-hidden bg-[#0d1321] aspect-video shadow-sm">
+          <div className="relative rounded-2xl overflow-hidden bg-[#0d1321] aspect-video max-w-[440px] shadow-sm">
             {online ? (
               <iframe
                 key={video.youtubeId}
@@ -386,11 +389,11 @@ export const PhraseVideoLessons: React.FC = () => {
         {/* Phrase list */}
         <nav
           aria-label="Phrases"
-          className={`rounded-2xl border border-[#e4e7ec] bg-[#f7f8fa] p-3 space-y-3 ${quiz ? 'hidden' : ''}`}
+          className={`order-first space-y-3 ${quiz ? 'hidden' : ''}`}
         >
-          {GROUPS.map((g) => (
+          <SubTabs label="Kind of phrase" tabs={GROUPS.map((g) => ({ id: g as string, label: g }))} value={group} onChange={setGroup} />
+          {GROUPS.filter((g) => g === group).map((g) => (
             <div key={g}>
-              <h4 className="text-[12px] font-bold uppercase tracking-wide text-[#5b6372] mb-1.5">{g}</h4>
               <div className="flex flex-wrap gap-1.5">
                 {PHRASE_VIDEOS.map((p, i) =>
                   p.group !== g ? null : (

@@ -133,16 +133,23 @@ const WORD_CHALLENGES = [
   { word: 'ROBOT', level: 'Advanced' },
 ];
 
-export const ASLTrainer: React.FC<ASLTrainerProps> = ({
+export type PracticePart = 'cards' | 'timed' | 'words' | 'phrases';
+
+export const ASLTrainer: React.FC<ASLTrainerProps & { openPart?: { part: PracticePart; at: number } | null }> = ({
   currentDetectedLetter,
   sensors,
   onSetSensorsToSample,
   onEmitLetter,
   onSelectStudyLetter,
+  openPart,
 }) => {
   const [trainerMode, setTrainerMode] = useState<
     'cards' | 'timed' | 'words' | 'phrases' | 'analytics' | 'leaderboard'
-  >('timed');
+  >(openPart?.part ?? 'timed');
+  // Opened from the Go to menu
+  useEffect(() => {
+    if (openPart) setTrainerMode(openPart.part);
+  }, [openPart]);
 
   // Training Sessions History (Persistent for Recharts visualization)
   const [trainingSessions, setTrainingSessions] = useState<TrainingSession[]>(() => {
@@ -633,7 +640,7 @@ export const ASLTrainer: React.FC<ASLTrainerProps> = ({
         </div>
 
         {/* Mode Selector */}
-        <div className="flex items-center p-1 bg-slate-100 rounded-2xl overflow-x-auto max-w-full">
+        <div className="flex items-center p-1 bg-slate-100 rounded-2xl flex-wrap max-w-full">
           <button
             onClick={() => setTrainerMode('cards')}
             className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-colors whitespace-nowrap cursor-pointer ${
@@ -722,22 +729,24 @@ export const ASLTrainer: React.FC<ASLTrainerProps> = ({
           </div>
 
           {/* Flashcard Detail & Match Test */}
-          <div className="grid grid-cols-1 md:grid-cols-12 gap-5 p-5 bg-radial from-slate-50 to-slate-100/70 rounded-3xl border border-slate-200">
+          <div className="flex flex-col gap-4 p-4 bg-radial from-slate-50 to-slate-100/70 rounded-3xl border border-slate-200">
             {/* Left Big Sign Display */}
-            <div className="md:col-span-4 flex flex-col items-center justify-center p-6 bg-white rounded-2xl border border-slate-200 shadow-xs text-center">
-              <div className="mb-2">
-                <ASLHandShapeGraphic letter={selectedCardLetter} size={110} />
+            <div className="flex flex-wrap items-center gap-4 p-3 bg-white rounded-2xl border border-slate-200 shadow-xs">
+              <div>
+                <ASLHandShapeGraphic letter={selectedCardLetter} size={80} />
               </div>
+              <div className="flex-1 min-w-[160px]">
               <div className="text-sm font-bold text-slate-800">
                 ASL Letter "{selectedCardLetter}"
               </div>
-              <div className="text-xs text-slate-500 mt-1 max-w-[200px]">
+              <div className="text-xs text-slate-500 mt-1">
                 {activeRule?.description || 'ASL Sign'}
+              </div>
               </div>
 
               <button
                 onClick={applyCardPreset}
-                className="mt-4 px-4 py-2 rounded-xl text-xs font-bold bg-slate-900 hover:bg-slate-800 text-white transition-colors cursor-pointer"
+                className="px-4 py-2 rounded-xl text-xs font-bold bg-slate-900 hover:bg-slate-800 text-white transition-colors cursor-pointer"
               >
                 Auto-Simulate Pose
               </button>
@@ -782,6 +791,11 @@ export const ASLTrainer: React.FC<ASLTrainerProps> = ({
                   {techniqueTip.posture}
                 </div>
 
+                <details className="group">
+                <summary className="cursor-pointer text-[13px] font-semibold text-signal-700 py-1">
+                  More tips: finger placement step by step
+                </summary>
+                <div className="space-y-3 pt-2">
                 {/* Step-by-Step Physical Finger Guidance */}
                 <div className="space-y-1.5">
                   <div className="text-[10px] font-bold text-slate-600 uppercase tracking-wider flex items-center gap-1.5">
@@ -845,6 +859,8 @@ export const ASLTrainer: React.FC<ASLTrainerProps> = ({
                     </div>
                   </div>
                 )}
+                </div>
+                </details>
               </div>
 
               {/* Match Checker */}

@@ -47,11 +47,22 @@ import {
   SyncedCalibration,
 } from '../utils/firebaseSync.ts';
 import { useAuth } from '../context/AuthContext.tsx';
+import { SubTabs } from './PageNav.tsx';
+
+export const CALIBRATE_PARTS = [
+  { id: 'fingers', label: 'Check fingers' },
+  { id: 'range', label: 'Flat hand and fist' },
+  { id: 'record', label: 'Record a sign' },
+  { id: 'signs', label: 'My signs' },
+] as const;
+export type CalibratePart = (typeof CALIBRATE_PARTS)[number]['id'];
 
 interface SensorCalibrationStudioProps {
   currentSensors: SensorReading;
   onSetSensors?: (sensors: SensorReading) => void;
   onRulesUpdated?: () => void;
+  part: CalibratePart;
+  onPart: (p: CalibratePart) => void;
 }
 
 // Everyday words to record as custom signs. Hints describe the ASL hand shape; the
@@ -92,6 +103,8 @@ export const SensorCalibrationStudio: React.FC<SensorCalibrationStudioProps> = (
   currentSensors,
   onSetSensors,
   onRulesUpdated,
+  part,
+  onPart,
 }) => {
   const { user } = useAuth();
   const pinMap = usePinMap();
@@ -447,7 +460,7 @@ export const SensorCalibrationStudio: React.FC<SensorCalibrationStudioProps> = (
           </div>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className={part === 'range' ? 'flex items-center gap-2' : 'hidden'}>
           <button
             onClick={handleResetCalibration}
             className="px-3 py-1.5 rounded-xl text-xs font-semibold text-slate-500 hover:text-slate-800 hover:bg-slate-100 border border-slate-200 transition-colors flex items-center gap-1.5 cursor-pointer"
@@ -458,13 +471,27 @@ export const SensorCalibrationStudio: React.FC<SensorCalibrationStudioProps> = (
         </div>
       </div>
 
+      <SubTabs
+        label="Calibrate"
+        value={part}
+        onChange={onPart}
+        tabs={CALIBRATE_PARTS.map((p) =>
+          p.id === 'signs' && customRulesList.length > 0 ? { ...p, label: `My signs (${customRulesList.length})` } : p
+        )}
+      />
+
       {/* Finger check: which sensor is on which pin */}
-      <FingerCheck currentSensors={currentSensors} />
+      <div hidden={part !== 'fingers'}>
+        <FingerCheck currentSensors={currentSensors} />
+      </div>
 
       {/* ========================================================================= */}
       {/* SECTION 1: RECORD CUSTOM GESTURE (FEATURE PROMINENTLY POSITIONED) */}
       {/* ========================================================================= */}
-      <div className="bg-linear-to-br from-ink-900 via-slate-900 to-signal-950 text-white rounded-3xl p-5 sm:p-6 shadow-md border border-ink-800/60 space-y-6">
+      <div
+        hidden={part !== 'record'}
+        className="bg-linear-to-br from-ink-900 via-slate-900 to-signal-950 text-white rounded-3xl p-5 sm:p-6 shadow-md border border-ink-800/60 space-y-6"
+      >
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
             <div className="flex items-center gap-2">
@@ -745,7 +772,7 @@ export const SensorCalibrationStudio: React.FC<SensorCalibrationStudioProps> = (
       {/* ========================================================================= */}
       {/* SECTION 2: SAVED CUSTOM GESTURES LIBRARY (DICTIONARY MANAGER) */}
       {/* ========================================================================= */}
-      <div className="space-y-4">
+      <div hidden={part !== 'signs'} className="space-y-4">
         <div className="flex items-center justify-between border-b border-slate-100 pb-3">
           <div className="flex items-center gap-2">
             <Layers className="w-4 h-4 text-ink-600" />
@@ -773,7 +800,7 @@ export const SensorCalibrationStudio: React.FC<SensorCalibrationStudioProps> = (
           <div className="p-6 bg-slate-50 border border-dashed border-slate-200 rounded-2xl text-center space-y-1">
             <p className="text-xs font-semibold text-slate-700">No custom gestures recorded yet.</p>
             <p className="text-[11px] text-slate-500">
-              Use the recorder above to add custom signs like "ILY", "OK", "PEACE", or custom letters to your dictionary.
+              Use Record a sign to add custom signs like "ILY", "OK", "PEACE", or custom letters to your dictionary.
             </p>
           </div>
         ) : (
@@ -837,7 +864,7 @@ export const SensorCalibrationStudio: React.FC<SensorCalibrationStudioProps> = (
       {/* ========================================================================= */}
       {/* SECTION 3: 2-STEP HARDWARE CALIBRATION WIZARD */}
       {/* ========================================================================= */}
-      <div className="space-y-4 border-t border-slate-100 pt-5">
+      <div hidden={part !== 'range'} className="space-y-4">
         <div>
           <h3 className="text-sm font-bold text-slate-900">
             Hardware Sensor Range Calibration

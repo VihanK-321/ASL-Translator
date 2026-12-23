@@ -8,13 +8,13 @@ import { WebSerialConnector } from './components/WebSerialConnector.tsx';
 import { TranslationPanel } from './components/TranslationPanel.tsx';
 import { ArduinoCodeViewer } from './components/ArduinoCodeViewer.tsx';
 import { TwoWayIntercom } from './components/TwoWayIntercom.tsx';
-import { ASLTrainer } from './components/ASLTrainer.tsx';
-import { SensorCalibrationStudio } from './components/SensorCalibrationStudio.tsx';
+import { ASLTrainer, type PracticePart } from './components/ASLTrainer.tsx';
+import { SensorCalibrationStudio, CALIBRATE_PARTS, type CalibratePart } from './components/SensorCalibrationStudio.tsx';
 import { SignalStage } from './components/SignalStage.tsx';
 import { ScrollMotion } from './components/ScrollMotion.tsx';
 import { AccessibilityPanel } from './components/AccessibilityPanel.tsx';
-import { JumpMenu, BackToTop } from './components/PageNav.tsx';
-import { GloveGuide } from './components/GloveGuide.tsx';
+import { GoToMenu } from './components/PageNav.tsx';
+import { GloveGuide, GUIDE_PARTS, type GuidePart } from './components/GloveGuide.tsx';
 import { LoadTimingPanel } from './components/LoadTimingPanel.tsx';
 import { markLoad } from './utils/loadTiming.ts';
 import { GloveSetup, GloveSetupDialog, shouldOfferSetup, markSetupOffered, resetSetupOffer } from './components/GloveSetup.tsx';
@@ -57,6 +57,28 @@ import {
 type Tab = 'glove' | 'intercom' | 'trainer' | 'setup';
 type SetupPart = 'connect' | 'calibrate' | 'guide';
 
+// Everywhere the "Go to" menu leads: "page", or "page/topic", or "setup/part/topic"
+const GO_TO = [
+  { label: 'Talk with someone', items: [{ id: 'glove', label: 'Sign to Speech' }, { id: 'intercom', label: 'Speech to Sign' }] },
+  {
+    label: 'Practice',
+    items: [
+      { id: 'trainer/cards', label: 'Alphabet flashcards' },
+      { id: 'trainer/timed', label: 'Timed challenge' },
+      { id: 'trainer/words', label: 'Word spelling' },
+      { id: 'trainer/phrases', label: 'Phrase videos' },
+    ],
+  },
+  {
+    label: 'Set up the glove',
+    items: [
+      { id: 'setup/connect', label: 'Connect' },
+      ...CALIBRATE_PARTS.map((p) => ({ id: `setup/calibrate/${p.id}`, label: p.label })),
+    ],
+  },
+  { label: 'How it works', items: GUIDE_PARTS.map((p) => ({ id: `setup/guide/${p.id}`, label: p.label })) },
+];
+
 const MODES: { id: Tab; label: string; hint: string; icon: React.ComponentType<{ className?: string }> }[] = [
   { id: 'glove', label: 'Sign to Speech', hint: 'Your signs, written and spoken', icon: Hand },
   { id: 'intercom', label: 'Speech to Sign', hint: 'Their words, signed and captioned', icon: MessageCircle },
@@ -87,6 +109,9 @@ function ASLTranslatorApp() {
   const [dismissedNotice, setDismissedNotice] = useState(false);
   const [activeTab, setActiveTab] = useState<Tab>('glove');
   const [setupPart, setSetupPart] = useState<SetupPart>('connect');
+  const [calibratePart, setCalibratePart] = useState<CalibratePart>('fingers');
+  const [guidePart, setGuidePart] = useState<GuidePart>('basics');
+  const [practiceOpen, setPracticeOpen] = useState<{ part: PracticePart; at: number } | null>(null);
   const [soundEnabled, setSoundEnabled] = useState(true);
   const [activeRules, setActiveRules] = useState<ASLRule[]>(getAllActiveRules());
   // This device either has the glove, or shows the glove of another device signed in to the same account
@@ -145,7 +170,16 @@ function ASLTranslatorApp() {
     requestAnimationFrame(() => document.getElementById('page-title')?.focus({ preventScroll: true }));
   }, []);
 
-  // Keyboard shortcuts: 1–5 switch modes.
+  const goTo = (dest: string) => {
+    const [tab, part, topic] = dest.split('/');
+    if (tab === 'trainer') setPracticeOpen({ part: part as PracticePart, at: Date.now() });
+    if (tab === 'setup') setSetupPart(part as SetupPart);
+    if (part === 'calibrate') setCalibratePart(topic as CalibratePart);
+    if (part === 'guide') setGuidePart(topic as GuidePart);
+    switchMode(tab as Tab);
+  };
+
+  // Keyboard shortcuts: 1–4 switch modes.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.ctrlKey || e.metaKey || e.altKey) return;
@@ -548,7 +582,7 @@ function ASLTranslatorApp() {
             </div>
 
             <div className="flex items-center gap-1.5 sm:gap-2">
-              <JumpMenu modeKey={activeTab} />
+              <GoToMenu groups={GO_TO} onGo={goTo} />
               <div className="flex items-center">
                 <button
                   onClick={toggleSound}
@@ -631,11 +665,7 @@ function ASLTranslatorApp() {
               holdKey={holding?.key ?? ''}
               holdMs={HOLD_MS}
               tokens={tokens}
-            />
-            <main className="mode-enter flex-1 max-w-[1240px] w-full mx-auto px-4 sm:px-6 py-6 space-y-6">
-              <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-                <div className="lg:col-span-5 space-y-6 min-w-0">{connector}</div>
-                <div className="lg:col-span-7 space-y-6 min-w-0">
+              tools={
                   <TranslationPanel
                     currentLetter={detectedLetter}
                     sensorSnapshot={sensors}
@@ -646,8 +676,16 @@ function ASLTranslatorApp() {
                     onAddLetter={handleManualAddLetter}
                     onCompleteWord={handleCompleteWord}
                   />
-                </div>
-              </div>
+              }
+            />
+            <main className="mode-enter flex-1 max-w-[1240px] w-full mx-auto px-4 sm:px-6 py-4">
+              <details className="group">
+                <summary className="cursor-pointer inline-flex items-center gap-2 min-h-10 px-4 rounded-full bg-white border border-[#d9dde3] text-[14px] font-semibold hover:border-[#8a93a3]">
+                  <Plug className="w-4 h-4" aria-hidden="true" />
+                  Glove connection
+                </summary>
+                <div className="pt-4 max-w-[760px]">{connector}</div>
+              </details>
             </main>
           </>
         )}
@@ -670,7 +708,8 @@ function ASLTranslatorApp() {
         {activeTab === 'trainer' && (
           <main className="mode-enter flex-1 max-w-[1240px] w-full mx-auto px-4 sm:px-6 py-6">
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-              <div className="lg:col-span-5 space-y-6 min-w-0">
+              {/* Stays in view while the lesson scrolls; on phones the lesson comes first */}
+              <div className="lg:col-span-5 space-y-6 min-w-0 order-last lg:order-none lg:sticky lg:top-32 lg:self-start">
                 {hand}
               </div>
               <div className="lg:col-span-7 space-y-6 min-w-0">
@@ -680,6 +719,7 @@ function ASLTranslatorApp() {
                   onSetSensorsToSample={updateSensors}
                   onEmitLetter={handleEmitLetter}
                   onSelectStudyLetter={setStudyLetter}
+                  openPart={practiceOpen}
                 />
               </div>
             </div>
@@ -730,10 +770,14 @@ function ASLTranslatorApp() {
                 currentSensors={sensors}
                 onSetSensors={updateSensors}
                 onRulesUpdated={() => setActiveRules(getAllActiveRules())}
+                part={calibratePart}
+                onPart={setCalibratePart}
               />
             )}
             {setupPart === 'guide' && (
               <GloveGuide
+                part={guidePart}
+                onPart={setGuidePart}
                 holdMs={HOLD_MS}
                 repeatMs={REPEAT_MS}
                 onTryLetter={(s) => {

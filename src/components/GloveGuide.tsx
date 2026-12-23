@@ -19,6 +19,18 @@ import {
 import { STANDARD_ASL_RULES, WORD_SIGN_RULES, STRAIGHT_MAX, BENT_MIN, bendLevel, BendLevel } from '../utils/aslRules.ts';
 import { SensorReading } from '../types.ts';
 import { GloveCode } from './GloveCode.tsx';
+import { SubTabs } from './PageNav.tsx';
+
+export const GUIDE_PARTS = [
+  { id: 'basics', label: 'The basics' },
+  { id: 'sensors', label: 'Sensors' },
+  { id: 'letters', label: 'Letters' },
+  { id: 'words', label: 'Word signs' },
+  { id: 'connect', label: 'Connecting' },
+  { id: 'wiring', label: 'Wiring' },
+  { id: 'code', label: 'Arduino code' },
+] as const;
+export type GuidePart = (typeof GUIDE_PARTS)[number]['id'];
 
 /**
  * The Guide page: how the glove turns finger bends into English letters.
@@ -93,7 +105,13 @@ const PatternPills: React.FC<{ pattern: string }> = ({ pattern }) => (
   </span>
 );
 
-export const GloveGuide: React.FC<Props> = ({ holdMs, repeatMs, onTryLetter }) => {
+export const GloveGuide: React.FC<Props & { part: GuidePart; onPart: (p: GuidePart) => void }> = ({
+  holdMs,
+  repeatMs,
+  onTryLetter,
+  part,
+  onPart,
+}) => {
   const [demoValue, setDemoValue] = useState(900);
   const demoZone = ZONE[bendLevel(demoValue)];
 
@@ -107,7 +125,10 @@ export const GloveGuide: React.FC<Props> = ({ holdMs, repeatMs, onTryLetter }) =
 
   return (
     <div className="space-y-6">
+      <SubTabs label="How it works" tabs={GUIDE_PARTS} value={part} onChange={onPart} />
+
       {/* Overview */}
+      {part === 'basics' && (
       <section className="stage-band text-white rounded-3xl p-6 sm:p-8 overflow-hidden" aria-labelledby="guide-overview">
         <h2 id="guide-overview" className="font-display text-3xl sm:text-4xl font-bold leading-tight max-w-2xl">
           How the glove reads your hand
@@ -134,7 +155,9 @@ export const GloveGuide: React.FC<Props> = ({ holdMs, repeatMs, onTryLetter }) =
           })}
         </ol>
       </section>
+      )}
 
+      {part === 'sensors' && (
       <div className="grid gap-6 lg:grid-cols-2">
         {/* The five sensors */}
         <Section icon={Hand} title="The five sensors" sub="Which finger is wired to which Arduino pin">
@@ -213,13 +236,15 @@ export const GloveGuide: React.FC<Props> = ({ holdMs, repeatMs, onTryLetter }) =
               aria-valuetext={`${demoValue}, ${demoZone.label}`}
             />
             <p className="text-[13px] text-[#5b6372] mt-1">
-              You can move these lines for your own glove on the <strong>Tune</strong> page.
+              You can move these lines for your own glove in <strong>Setup → Calibrate</strong>.
             </p>
           </div>
         </Section>
       </div>
+      )}
 
       {/* Bends to letters */}
+      {part === 'letters' && (
       <Section
         icon={BookOpen}
         title="From five bends to a letter"
@@ -308,8 +333,10 @@ export const GloveGuide: React.FC<Props> = ({ holdMs, repeatMs, onTryLetter }) =
           </div>
         )}
       </Section>
+      )}
 
       {/* Word signs */}
+      {part === 'words' && (
       <Section
         icon={MessageSquareHeart}
         title="Word signs"
@@ -341,14 +368,15 @@ export const GloveGuide: React.FC<Props> = ({ holdMs, repeatMs, onTryLetter }) =
           word to your sentence, with spaces around it.
         </p>
         <div className="rounded-2xl bg-[#fff6f2] border border-[#ffd9cc] p-4 text-[14px] text-[#3a4150]">
-          <strong>Add your own words</strong> on the <strong>Tune</strong> page: pick a word such as hello, thank you or
+          <strong>Add your own words</strong> in <strong>Setup → Calibrate</strong>: pick a word such as hello, thank you or
           water, make its hand shape, and capture it. If that hand shape is already a letter, the app warns you, because
           saving it would replace the letter.
         </div>
       </Section>
+      )}
 
-      <div className="grid gap-6 lg:grid-cols-2">
         {/* Hold to count */}
+        {part === 'basics' && (
         <Section icon={Timer} title="Hold to count" sub="Why letters don't appear the instant your hand moves">
           <div className="flex items-center gap-5">
             <svg viewBox="0 0 100 100" className="w-24 h-24 -rotate-90 shrink-0" aria-hidden="true">
@@ -375,8 +403,10 @@ export const GloveGuide: React.FC<Props> = ({ holdMs, repeatMs, onTryLetter }) =
             </ul>
           </div>
         </Section>
+        )}
 
         {/* Wiring */}
+        {part === 'wiring' && (
         <Section icon={Cable} title="Wiring each sensor" sub="A voltage divider per finger, so bending raises the reading">
           <div
             className="rounded-2xl bg-[#0d1321] text-white p-4 font-mono text-[13px] leading-relaxed overflow-x-auto"
@@ -407,9 +437,10 @@ export const GloveGuide: React.FC<Props> = ({ holdMs, repeatMs, onTryLetter }) =
             at a time: only that finger's bar should move.
           </p>
         </Section>
-      </div>
+        )}
 
       {/* Connecting */}
+      {part === 'connect' && (
       <Section icon={Usb} title="Connecting the glove" sub="Plug in by USB, then press Connect glove in Setup or on Sign to Speech">
         <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
           {[
@@ -471,11 +502,14 @@ export const GloveGuide: React.FC<Props> = ({ holdMs, repeatMs, onTryLetter }) =
           </p>
         </div>
       </Section>
+      )}
 
       {/* The Arduino code */}
+      {part === 'code' && (
       <Section icon={Usb} title="The glove's code" sub="The Arduino sketches to upload to the glove">
         <GloveCode />
       </Section>
+      )}
     </div>
   );
 };
