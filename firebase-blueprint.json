@@ -192,9 +192,6 @@
         "userName": {
           "type": "string"
         },
-        "userEmail": {
-          "type": "string"
-        },
         "score": {
           "type": "number"
         },

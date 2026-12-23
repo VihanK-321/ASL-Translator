@@ -21,7 +21,6 @@ export interface LeaderboardEntry {
   id: string;
   userId?: string;
   userName: string;
-  userEmail?: string;
   score: number;
   bestStreak: number;
   accuracy: number;
@@ -55,7 +54,14 @@ export const ASLLeaderboard: React.FC<ASLLeaderboardProps> = ({
       const saved = localStorage.getItem('asl_learning_leaderboard');
       if (saved) {
         const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed)) return parsed.filter((e: LeaderboardEntry) => !OLD_SAMPLE_IDS.has(e.id));
+        if (Array.isArray(parsed)) {
+          // Older versions also saved the player's email; drop it
+          const clean = parsed
+            .filter((e: LeaderboardEntry) => !OLD_SAMPLE_IDS.has(e.id))
+            .map(({ userEmail: _email, ...e }: LeaderboardEntry & { userEmail?: string }) => e);
+          localStorage.setItem('asl_learning_leaderboard', JSON.stringify(clean));
+          return clean;
+        }
       }
     } catch {}
     return [];
@@ -79,14 +85,13 @@ export const ASLLeaderboard: React.FC<ASLLeaderboardProps> = ({
               id: doc.id,
               userId: data.userId,
               userName: data.userName || 'ASL Learner',
-              userEmail: data.userEmail,
               score: data.score || 0,
               bestStreak: data.bestStreak || 0,
               accuracy: data.accuracy || 0,
               avgReactionTime: data.avgReactionTime || 2.0,
               mode: data.mode || '10-Letter Sprint',
               date: 'Synced',
-              isCurrentUser: data.userId === user?.uid || data.userEmail === user?.email,
+              isCurrentUser: data.userId === user?.uid,
             });
           });
           setEntries(list);
@@ -103,8 +108,7 @@ export const ASLLeaderboard: React.FC<ASLLeaderboardProps> = ({
     const newEntry: LeaderboardEntry = {
       id: `lead-${Date.now()}`,
       userId: user?.uid || 'local-learner',
-      userName: user?.displayName || user?.email?.split('@')[0] || 'My Run',
-      userEmail: user?.email || undefined,
+      userName: user?.displayName || 'My Run',
       score: currentScore,
       bestStreak: currentStreak,
       accuracy: currentAccuracy,
@@ -124,10 +128,10 @@ export const ASLLeaderboard: React.FC<ASLLeaderboardProps> = ({
 
     try {
       if (user && !user.isLocalMode) {
+        // Anyone can read this list, so nothing from the player's email goes in it
         await addDoc(collection(db, 'leaderboards'), {
           userId: user.uid,
-          userName: user.displayName || user.email?.split('@')[0] || 'Learner',
-          userEmail: user.email,
+          userName: user.displayName || 'Learner',
           score: currentScore,
           bestStreak: currentStreak,
           accuracy: currentAccuracy,
@@ -147,7 +151,6 @@ export const ASLLeaderboard: React.FC<ASLLeaderboardProps> = ({
       const q = searchQuery.toLowerCase();
       return (
         e.userName.toLowerCase().includes(q) ||
-        (e.userEmail && e.userEmail.toLowerCase().includes(q)) ||
         e.mode.toLowerCase().includes(q)
       );
     }
