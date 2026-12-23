@@ -548,6 +548,7 @@ function ASLTranslatorApp() {
             </div>
 
             <div className="flex items-center gap-1.5 sm:gap-2">
+              <JumpMenu modeKey={activeTab} />
               <div className="flex items-center">
                 <button
                   onClick={toggleSound}
