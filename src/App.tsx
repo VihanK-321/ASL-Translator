@@ -21,6 +21,7 @@ import { HistoryDialog } from './components/HistoryDialog.tsx';
 import { addHistory } from './utils/history.ts';
 import { GloveGuide, GUIDE_PARTS, type GuidePart } from './components/GloveGuide.tsx';
 import { UserGuide } from './components/UserGuide.tsx';
+import { UpdateNotice } from './components/UpdateNotice.tsx';
 import { LoadTimingPanel } from './components/LoadTimingPanel.tsx';
 import { markLoad } from './utils/loadTiming.ts';
 import { GloveSetup, GloveSetupDialog, shouldOfferSetup, markSetupOffered, resetSetupOffer } from './components/GloveSetup.tsx';
@@ -1015,6 +1016,7 @@ export default function App() {
     <AuthProvider>
       <AppContent />
       <LoadTimingPanel />
+      <UpdateNotice />
     </AuthProvider>
   );
 }
