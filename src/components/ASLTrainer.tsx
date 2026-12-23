@@ -27,6 +27,7 @@ import {
   TrendingUp,
   BarChart2,
   Activity,
+  Search,
 } from 'lucide-react';
 import { ASL_RULES, DETECTABLE_LETTERS } from '../utils/aslRules.ts';
 import { SensorReading, TrainingSession } from '../types.ts';
@@ -36,6 +37,7 @@ import { getTechniqueTip } from '../utils/aslTechniqueTips.ts';
 import { TrainingProgressWidget } from './TrainingProgressWidget.tsx';
 import { ASLLeaderboard } from './ASLLeaderboard.tsx';
 import { PhraseVideoLessons } from './PhraseVideoLessons.tsx';
+import { SignDictionary } from './SignDictionary.tsx';
 import {
   LetterStats,
   loadLetterStats,
@@ -133,7 +135,7 @@ const WORD_CHALLENGES = [
   { word: 'ROBOT', level: 'Advanced' },
 ];
 
-export type PracticePart = 'cards' | 'timed' | 'words' | 'phrases';
+export type PracticePart = 'cards' | 'timed' | 'words' | 'phrases' | 'dictionary';
 
 export const ASLTrainer: React.FC<ASLTrainerProps & { openPart?: { part: PracticePart; at: number } | null }> = ({
   currentDetectedLetter,
@@ -144,7 +146,7 @@ export const ASLTrainer: React.FC<ASLTrainerProps & { openPart?: { part: Practic
   openPart,
 }) => {
   const [trainerMode, setTrainerMode] = useState<
-    'cards' | 'timed' | 'words' | 'phrases' | 'analytics' | 'leaderboard'
+    'cards' | 'timed' | 'words' | 'phrases' | 'dictionary' | 'analytics' | 'leaderboard'
   >(openPart?.part ?? 'timed');
   // Opened from the Go to menu
   useEffect(() => {
@@ -682,6 +684,17 @@ export const ASLTrainer: React.FC<ASLTrainerProps & { openPart?: { part: Practic
           >
             <Play className="w-3.5 h-3.5" />
             <span>Phrase Videos</span>
+          </button>
+          <button
+            onClick={() => setTrainerMode('dictionary')}
+            className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-colors flex items-center gap-1.5 whitespace-nowrap cursor-pointer max-sm:col-span-2 max-sm:justify-center ${
+              trainerMode === 'dictionary'
+                ? 'bg-white text-slate-900 shadow-xs'
+                : 'text-slate-600 hover:text-slate-900'
+            }`}
+          >
+            <Search className="w-3.5 h-3.5" />
+            <span>Sign Dictionary</span>
           </button>
         </div>
       </div>
@@ -1268,6 +1281,7 @@ export const ASLTrainer: React.FC<ASLTrainerProps & { openPart?: { part: Practic
       {/* MODE 4: GUIDED WORD SPELLING */}
       {/* ========================================================= */}
       {trainerMode === 'phrases' && <PhraseVideoLessons />}
+      {trainerMode === 'dictionary' && <SignDictionary />}
 
       {trainerMode === 'words' && (
         <div className="space-y-4">

@@ -787,6 +787,13 @@ html[data-contrast="high"] .panel-dark .panel-sub {
   color: #ffffff;
 }
 
+/* The sign dictionary is for watching him, so on small screens he comes first */
+@media (max-width: 1023px) {
+  main:has([data-sign-dictionary]) .order-last {
+    order: -1;
+  }
+}
+
 /* Phones: shorter pages, so there is less to scroll */
 @media (max-width: 639px) {
   /* The avatar keeps its picture; the card heading is dropped */

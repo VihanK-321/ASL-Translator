@@ -2893,7 +2893,7 @@ AVATAR_SIGNS.seeyoulater.id = 'seeyoulater';
  * Words and phrases with a sign. A phrase maps to the signs it is made of, in ASL order.
  * Keys are lower case, letters and spaces only.
  */
-const DICTIONARY: Record<string, string[]> = {
+export const DICTIONARY: Record<string, string[]> = {
   ...EXTRA_DICTIONARY,
   hello: ['hello'],
   hi: ['hi'],

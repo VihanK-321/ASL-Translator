@@ -71,6 +71,7 @@ const GO_TO = [
       { id: 'trainer/timed', label: 'Timed challenge' },
       { id: 'trainer/words', label: 'Word spelling' },
       { id: 'trainer/phrases', label: 'Phrase videos' },
+      { id: 'trainer/dictionary', label: 'Sign dictionary' },
     ],
   },
   {

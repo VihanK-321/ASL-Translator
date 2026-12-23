@@ -1,0 +1,322 @@
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { ExternalLink, Gauge, Play, Repeat, Search, Video, X } from 'lucide-react';
+import { AVATAR_SIGNS, DICTIONARY, playAvatarSign, showAvatar, signDuration } from '../utils/avatarSigns.ts';
+import { planSignBack, sentenceWords } from '../utils/signBack.ts';
+import { PHRASE_VIDEOS } from './PhraseVideoLessons.tsx';
+
+interface Entry {
+  key: string;
+  title: string;
+  /** Text the avatar is asked to sign */
+  text: string;
+  /** Other words that use the same sign */
+  also: string[];
+  kind: 'sign' | 'phrase' | 'letter';
+}
+
+const tidy = (s: string) =>
+  s
+    .toLowerCase()
+    .replace(/[’']/g, '')
+    .replace(/[^a-z ]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+// The sign list is stored without apostrophes; put them back for reading
+const CONTRACTION =
+  /\b(can|don|doesn|didn|isn|won|aren|wasn|couldn|shouldn|haven)(t)\b|\b(what|where|how|who|when|that|it|let|he|she|there)(s)\b|\b(i)(m|ve|ll|d)\b|\b(you|they|we)(ve|ll)\b|\b(you|they)(re)\b/g;
+const readable = (text: string) =>
+  text
+    .replace(CONTRACTION, (m, ...g) => {
+      const parts = g.slice(0, 10).filter(Boolean);
+      return parts.length === 2 ? `${parts[0]}'${parts[1]}` : m;
+    })
+    .replace(/\bi\b/g, 'I');
+const nice = (label: string) => {
+  const s = readable(label.toLowerCase());
+  return s.charAt(0).toUpperCase() + s.slice(1);
+};
+
+/** One entry per sign, one per ready-made phrase, and the alphabet. */
+function buildEntries(): Entry[] {
+  const words: Record<string, string[]> = {};
+  const phrases = new Map<string, string[]>();
+  for (const [text, ids] of Object.entries(DICTIONARY)) {
+    if (ids.length === 1) (words[ids[0]] ??= []).push(text);
+    else phrases.set(ids.join('+'), [...(phrases.get(ids.join('+')) ?? []), text]);
+  }
+  const out: Entry[] = [];
+  for (const [id, texts] of Object.entries(words)) {
+    const sign = AVATAR_SIGNS[id];
+    if (!sign || id.startsWith('letter-')) continue;
+    const own = tidy(sign.label);
+    out.push({
+      key: id,
+      title: nice(sign.label),
+      text: texts.includes(own) ? own : texts[0],
+      also: texts.filter((t) => t !== own),
+      kind: 'sign',
+    });
+  }
+  for (const [key, texts] of phrases) {
+    out.push({ key, title: nice(texts[0]), text: texts[0], also: texts.slice(1), kind: 'phrase' });
+  }
+  for (const c of 'ABCDEFGHIJKLMNOPQRSTUVWXYZ') {
+    out.push({ key: `abc-${c}`, title: `Letter ${c}`, text: c, also: [], kind: 'letter' });
+  }
+  return out.sort((a, b) => a.title.localeCompare(b.title));
+}
+
+/** Lower is better; null when it doesn't match. */
+function rank(e: Entry, q: string): number | null {
+  const title = tidy(e.title);
+  const base = e.kind === 'phrase' ? 0.5 : 0;
+  if (title === q || (e.kind === 'letter' && e.text.toLowerCase() === q)) return base;
+  if (e.also.includes(q)) return 1 + base;
+  if (title.startsWith(q)) return 2 + base;
+  if (e.also.some((a) => a.startsWith(q))) return 3 + base;
+  if (q.length > 1 && [title, ...e.also].some((a) => a.includes(` ${q}`))) return 4 + base;
+  return null;
+}
+
+const COMMON = [
+  'hello', 'thankyou', 'please', 'sorry', 'yes', 'no', 'help', 'iloveyou', 'nice', 'meet', 'name', 'how',
+  'what', 'where', 'who', 'good', 'friend', 'family', 'eat', 'drink', 'water', 'bathroom', 'more', 'stop',
+];
+const BROWSE = ['Common', 'Phrases', 'Letters', ...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'];
+const MAX_RESULTS = 80;
+
+/** Search every sign the avatar knows and watch him sign it. */
+export const SignDictionary: React.FC = () => {
+  const entries = useMemo(buildEntries, []);
+  const signCount = useMemo(() => entries.filter((e) => e.kind === 'sign').length, [entries]);
+  const [query, setQuery] = useState('');
+  const [browse, setBrowse] = useState('Common');
+  const [picked, setPicked] = useState<Entry | null>(null);
+  const [slow, setSlow] = useState(false);
+  const [loop, setLoop] = useState(false);
+  const [plays, setPlays] = useState(0);
+  const [showVideo, setShowVideo] = useState(false);
+  const listRef = useRef<HTMLDivElement>(null);
+
+  const q = tidy(query);
+  const results = useMemo(() => {
+    if (q) {
+      return entries
+        .map((e) => ({ e, r: rank(e, q) }))
+        .filter((x): x is { e: Entry; r: number } => x.r !== null)
+        .sort((a, b) => a.r - b.r || a.e.title.length - b.e.title.length)
+        .map((x) => x.e);
+    }
+    if (browse === 'Common') return COMMON.map((id) => entries.find((e) => e.key === id)).filter((e): e is Entry => !!e);
+    if (browse === 'Phrases') return entries.filter((e) => e.kind === 'phrase');
+    if (browse === 'Letters') return entries.filter((e) => e.kind === 'letter');
+    return entries.filter((e) => e.kind === 'sign' && e.title.startsWith(browse));
+  }, [entries, q, browse]);
+  const exact = !!q && results.some((e) => (rank(e, q) ?? 9) < 2);
+
+  useEffect(() => {
+    listRef.current?.scrollTo(0, 0);
+  }, [q, browse]);
+
+  // Sign it when picked or replayed, and again and again while Repeat is on
+  useEffect(() => {
+    if (!picked) return;
+    const plan = planSignBack(sentenceWords(picked.text));
+    if (!plan) return;
+    const speed = slow ? 0.5 : 1;
+    const play = () => playAvatarSign(plan.sign, speed);
+    play();
+    if (!loop) return;
+    const timer = setInterval(play, (signDuration(plan.sign, speed) + 0.6) * 1000);
+    return () => clearInterval(timer);
+  }, [picked, plays, slow, loop]);
+
+  const pick = (e: Entry) => {
+    setPicked(e);
+    setPlays((n) => n + 1);
+    setShowVideo(false);
+    showAvatar();
+  };
+  const spellOut = () =>
+    pick({ key: `typed-${q}`, title: nice(query.trim()), text: q, also: [], kind: q.includes(' ') ? 'phrase' : 'sign' });
+
+  const video = picked && PHRASE_VIDEOS.find((v) => tidy(v.phrase) === tidy(picked.title) || picked.also.includes(tidy(v.phrase)));
+  const typed = picked?.key.startsWith('typed-');
+  const toggle = (on: boolean) =>
+    `h-10 px-3 rounded-xl text-[13px] font-semibold border inline-flex items-center gap-1.5 cursor-pointer ${
+      on
+        ? 'bg-[#0d1321] border-[#0d1321] text-white'
+        : 'bg-white border-[#d9dde3] text-[#0d1321] hover:border-signal-400 hover:bg-signal-50'
+    }`;
+
+  return (
+    <div className="space-y-3 min-w-0" data-sign-dictionary>
+      {/* Search */}
+      <div className="relative">
+        <label htmlFor="sign-search" className="sr-only">
+          Search for a sign
+        </label>
+        <Search className="w-5 h-5 absolute left-3.5 top-3.5 text-[#5b6372] pointer-events-none" aria-hidden="true" />
+        <input
+          id="sign-search"
+          type="text"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' && q) {
+              if (exact) pick(results[0]);
+              else spellOut();
+            }
+          }}
+          placeholder={`Search ${signCount} signs`}
+          autoComplete="off"
+          maxLength={60}
+          className="w-full h-12 pl-11 pr-12 bg-white border border-[#d9dde3] rounded-xl text-base text-[#0d1321] focus:outline-hidden focus:border-[#ff5b2e] focus:ring-4 focus:ring-[#ff5b2e]/20"
+        />
+        {query && (
+          <button
+            onClick={() => setQuery('')}
+            className="absolute right-1.5 top-1.5 w-9 h-9 rounded-lg flex items-center justify-center text-[#5b6372] hover:bg-[#eef0f3] cursor-pointer"
+            aria-label="Clear search"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        )}
+      </div>
+
+      {/* What he is signing */}
+      {picked && (
+        <div className="rounded-2xl border border-[#ffd9cc] bg-[#fff6f2] p-3 sm:p-4 space-y-2">
+          <div aria-live="polite">
+            <p className="font-display text-xl sm:text-2xl font-bold text-[#0d1321] break-words">{picked.title}</p>
+            {picked.also.length > 0 && (
+              <p className="text-[13px] text-[#5b6372] truncate" title={picked.also.map(readable).join(', ')}>
+                Same sign for: {picked.also.slice(0, 5).map(readable).join(', ')}
+              </p>
+            )}
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <button
+              onClick={() => pick(picked)}
+              className="h-10 px-3 rounded-xl text-[13px] font-bold bg-[#ff5b2e] hover:bg-[#ec4a1d] text-white inline-flex items-center gap-1.5 cursor-pointer"
+            >
+              <Play className="w-4 h-4" aria-hidden="true" />
+              Sign again
+            </button>
+            <button onClick={() => setSlow((s) => !s)} aria-pressed={slow} className={toggle(slow)}>
+              <Gauge className="w-4 h-4" aria-hidden="true" />
+              Slow
+            </button>
+            <button onClick={() => setLoop((l) => !l)} aria-pressed={loop} className={toggle(loop)}>
+              <Repeat className="w-4 h-4" aria-hidden="true" />
+              Repeat
+            </button>
+            {video ? (
+              <button onClick={() => setShowVideo((v) => !v)} aria-pressed={showVideo} className={toggle(showVideo)}>
+                <Video className="w-4 h-4" aria-hidden="true" />
+                Real signer
+              </button>
+            ) : (
+              !typed && (
+                <a
+                  href={`https://www.youtube.com/results?search_query=${encodeURIComponent(`ASL sign for ${picked.title} Bill Vicars`)}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className={toggle(false)}
+                  title="Search YouTube for a person signing this"
+                >
+                  <ExternalLink className="w-4 h-4" aria-hidden="true" />
+                  Find a video
+                </a>
+              )
+            )}
+          </div>
+          {video && showVideo && (
+            <div>
+              <div className="relative rounded-xl overflow-hidden bg-[#0d1321] aspect-video max-w-[440px]">
+                <iframe
+                  key={video.youtubeId}
+                  src={`https://www.youtube-nocookie.com/embed/${video.youtubeId}?autoplay=1&mute=1&loop=1&playlist=${video.youtubeId}&rel=0&playsinline=1`}
+                  title={`ASL sign for "${video.phrase}", signed by Dr. Bill Vicars`}
+                  className="absolute inset-0 w-full h-full"
+                  allow="autoplay; encrypted-media; picture-in-picture"
+                  allowFullScreen
+                  referrerPolicy="strict-origin-when-cross-origin"
+                />
+              </div>
+              <p className="text-[12px] text-[#5b6372] mt-1">Video: Dr. Bill Vicars, ASL University (Lifeprint.com), from YouTube.</p>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* Browse when not searching */}
+      {!q && (
+        <div className="phone-row flex flex-wrap gap-1" role="group" aria-label="Browse signs">
+          {BROWSE.map((b) => (
+            <button
+              key={b}
+              onClick={() => setBrowse(b)}
+              aria-pressed={browse === b}
+              className={`min-w-9 h-9 px-2.5 rounded-lg text-[13px] font-semibold cursor-pointer ${
+                browse === b ? 'bg-[#0d1321] text-white' : 'bg-[#eef0f3] text-[#3a4150] hover:text-[#0d1321]'
+              }`}
+            >
+              {b}
+            </button>
+          ))}
+        </div>
+      )}
+
+      {q && !exact && (
+        <button
+          onClick={spellOut}
+          className="w-full text-left px-4 py-3 rounded-xl border border-[#ffd9cc] bg-[#fff6f2] text-[14px] text-[#0d1321] hover:border-signal-400 cursor-pointer"
+        >
+          {q.includes(' ') ? (
+            <>
+              Sign <strong>“{query.trim()}”</strong> word by word, spelling any he has no sign for
+            </>
+          ) : results.length ? (
+            <>
+              Fingerspell <strong>“{query.trim()}”</strong>
+            </>
+          ) : (
+            <>
+              No sign for <strong>“{query.trim()}”</strong> yet. Tap to see it fingerspelled
+            </>
+          )}
+        </button>
+      )}
+
+      <div ref={listRef} className="max-h-60 sm:max-h-80 overflow-y-auto" role="group" aria-label="Signs">
+        <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5 p-0.5">
+          {results.slice(0, MAX_RESULTS).map((e) => {
+            const alias = q && !tidy(e.title).includes(q) ? e.also.find((a) => a.includes(q)) : null;
+            return (
+              <button
+                key={e.key}
+                onClick={() => pick(e)}
+                aria-pressed={picked?.key === e.key}
+                className={`min-h-11 px-3 py-2 rounded-xl border text-left text-[14px] font-semibold leading-tight cursor-pointer ${
+                  picked?.key === e.key
+                    ? 'bg-[#0d1321] border-[#0d1321] text-white'
+                    : 'bg-white border-[#d9dde3] text-[#0d1321] hover:border-signal-400 hover:bg-signal-50'
+                }`}
+              >
+                {e.title}
+                {alias && <span className="block text-[12px] font-normal opacity-70">for “{readable(alias)}”</span>}
+              </button>
+            );
+          })}
+        </div>
+        {!results.length && !q && <p className="text-[14px] text-[#5b6372] py-3">No signs under {browse} yet.</p>}
+        {results.length > MAX_RESULTS && (
+          <p className="text-[13px] text-[#5b6372] py-2 px-1">
+            Showing {MAX_RESULTS} of {results.length}. Search to narrow it down.
+          </p>
+        )}
+      </div>
+    </div>
+  );
+};
