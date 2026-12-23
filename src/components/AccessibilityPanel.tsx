@@ -1,3 +1,4 @@
+import { WordPause } from './WordPause.tsx';
 import React, { useEffect, useRef } from 'react';
 import { X, Volume1, Volume2, VolumeX } from 'lucide-react';
 import { useA11y, TextSize } from '../utils/a11y.ts';
@@ -183,8 +184,11 @@ export const AccessibilityPanel: React.FC<Props> = ({ open, onClose, volume, onV
             className="volume-range w-full mt-1"
             aria-valuetext={`${(s.repeatMs / 1000).toFixed(1)} seconds`}
           />
+          <div className="mt-3">
+            <WordPause />
+          </div>
           <p className="text-[13px] text-[#5b6372] mt-1">
-            Longer holds help if your hand shakes or you sign slowly. Applies to raw sensor readings; the
+            Longer holds help if your hand shakes or you sign slowly. Hold and repeat apply to raw sensor readings; the
             standard glove sketch times letters on the glove itself.
           </p>
           {(s.holdMs !== 700 || s.repeatMs !== 2500) && (

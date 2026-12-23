@@ -1,4 +1,5 @@
 import React, { useEffect, useRef } from 'react';
+import { WordPause } from './WordPause.tsx';
 import { Ear, Hand, MessagesSquare, RotateCcw } from 'lucide-react';
 
 /** One finished turn: what you signed, or what the other person said. */
@@ -91,6 +92,7 @@ export const Conversation: React.FC<ConversationProps> = ({ messages, signing, o
             />
             Say my signs aloud
           </label>
+          <WordPause />
           {draft && !signing.endsWith(' ') && (
             <button
               onClick={voice.onFinishWord}

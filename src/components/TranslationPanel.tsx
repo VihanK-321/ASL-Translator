@@ -4,6 +4,7 @@ import { ASL_RULES } from '../utils/aslRules.ts';
 import { ASLHandShapeGraphic } from './ASLHandShapeGraphic.tsx';
 import { soundFx } from '../utils/soundEffects.ts';
 import { speakAloud as speakText } from '../utils/useAutoSpeak.ts';
+import { WordPause } from './WordPause.tsx';
 import { QuickSpeak } from './QuickSpeak.tsx';
 import { playPhrase } from '../utils/avatarSigns.ts';
 import { currentPartialWord, suggestForText } from '../utils/wordSuggest.ts';
@@ -341,6 +342,7 @@ export const TranslationPanel: React.FC<TranslationPanelProps> = ({
               />
               Say each word aloud
             </label>
+            <WordPause />
             <button
               onClick={() => speakText(assembledText)}
               disabled={!assembledText.trim()}

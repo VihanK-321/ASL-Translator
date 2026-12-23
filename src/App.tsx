@@ -240,7 +240,8 @@ function ASLTranslatorApp() {
   // Your finished words are said aloud on both Talk pages, but not while the microphone is
   // listening: it would write the app's own voice down as the other person's words.
   const [micOpen, setMicOpen] = useState(false);
-  const voice = useAutoSpeak(sentenceText, activeTab === 'glove' || activeTab === 'intercom', micOpen);
+  const talking = activeTab === 'glove' || activeTab === 'intercom';
+  const voice = useAutoSpeak(sentenceText, talking, micOpen);
   const sensorsForShareRef = useRef(sensors);
   sensorsForShareRef.current = sensors;
   useEffect(() => {
@@ -417,6 +418,23 @@ function ASLTranslatorApp() {
       },
     ]);
   };
+
+  // A pause after the last letter finishes a fingerspelled word, as if Space was pressed.
+  // It waits while a sign is being held, and on raw sensors for longer than a held letter takes
+  // to repeat, so a double letter isn't split. A viewer device leaves this to the glove's device.
+  const lastLetterAtRef = useRef(0);
+  useEffect(() => {
+    lastLetterAtRef.current = Date.now();
+  }, [tokens, talking]);
+  const signHeld = !!holding;
+  useEffect(() => {
+    if (!a11y.wordPauseMs || !talking || isMirrorReceiver || signHeld) return;
+    const last = tokens[tokens.length - 1];
+    if (!last || last.letter.endsWith(' ')) return;
+    const pause = last.source === 'stream' ? Math.max(a11y.wordPauseMs, REPEAT_MS + 500) : a11y.wordPauseMs;
+    const t = setTimeout(handleAddSpace, Math.max(0, lastLetterAtRef.current + pause - Date.now()));
+    return () => clearTimeout(t);
+  }, [tokens, talking, signHeld, isMirrorReceiver, a11y.wordPauseMs, REPEAT_MS]);
 
   const handleBackspace = () => {
     setTokens((prev) => prev.slice(0, -1));

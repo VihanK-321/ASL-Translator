@@ -17,6 +17,8 @@ export interface A11ySettings {
   holdMs: number;
   /** How long a held sign waits before it counts again (ms). */
   repeatMs: number;
+  /** Pause after the last letter that finishes a fingerspelled word (ms); 0 = never. */
+  wordPauseMs: number;
 }
 
 const KEY = 'asl-a11y-settings';
@@ -27,6 +29,7 @@ const DEFAULTS: A11ySettings = {
   announceLetters: true,
   holdMs: 700,
   repeatMs: 2500,
+  wordPauseMs: 6000,
 };
 
 function load(): A11ySettings {
