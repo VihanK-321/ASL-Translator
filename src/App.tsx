@@ -13,6 +13,7 @@ import { SensorCalibrationStudio, CALIBRATE_PARTS, type CalibratePart } from './
 import { SignalStage } from './components/SignalStage.tsx';
 import { ScrollMotion } from './components/ScrollMotion.tsx';
 import { AccessibilityPanel } from './components/AccessibilityPanel.tsx';
+import { FeedbackDialog } from './components/FeedbackDialog.tsx';
 import { GoToMenu } from './components/PageNav.tsx';
 import { GloveGuide, GUIDE_PARTS, type GuidePart } from './components/GloveGuide.tsx';
 import { UserGuide } from './components/UserGuide.tsx';
@@ -50,6 +51,7 @@ import {
   MessageCircle,
   GraduationCap,
   Accessibility,
+  MessageSquarePlus,
   BookOpen,
   Plug,
   Smartphone,
@@ -166,6 +168,7 @@ function ASLTranslatorApp() {
 
   const [a11y] = useA11y();
   const [showA11y, setShowA11y] = useState(false);
+  const [showFeedback, setShowFeedback] = useState(false);
   const [announcement, setAnnouncement] = useState('');
 
   // Switch mode: start at the top and put focus on the page title so screen readers
@@ -627,6 +630,15 @@ function ASLTranslatorApp() {
               >
                 <Accessibility className="w-5 h-5" />
               </button>
+              <button
+                onClick={() => setShowFeedback(true)}
+                className="icon-btn"
+                title="Send feedback"
+                aria-label="Send feedback"
+                aria-haspopup="dialog"
+              >
+                <MessageSquarePlus className="w-5 h-5" />
+              </button>
               {user && (
                 <div className="flex items-center gap-2 sm:pl-2 sm:ml-1 sm:border-l border-[#d9dde3]">
                   <div className="w-9 h-9 rounded-full bg-[#0d1321] text-white hidden sm:flex items-center justify-center font-bold text-sm uppercase shrink-0 overflow-hidden">
@@ -834,6 +846,7 @@ function ASLTranslatorApp() {
         }}
       />
       <AccessibilityPanel open={showA11y} onClose={() => setShowA11y(false)} volume={volume} onVolume={setVolume} />
+      <FeedbackDialog open={showFeedback} onClose={() => setShowFeedback(false)} page={mode.label} />
 
     </div>
   );
