@@ -8,6 +8,7 @@ import {
   signOut,
   onAuthStateChanged,
   updateProfile,
+  type User,
 } from 'firebase/auth';
 import { doc, getDoc, setDoc, serverTimestamp, getDocFromServer } from 'firebase/firestore';
 import { auth, db } from '../firebase.ts';
@@ -19,6 +20,15 @@ export interface AppUser {
   photoURL?: string | null;
   isAnonymous: boolean;
   isLocalMode?: boolean;
+  /** First sign-in of an account made today (guests don't count) */
+  isNewAccount?: boolean;
+}
+
+/** True until the account signs in a second time, on any device, for up to a day. */
+function isNewAccount(u: User): boolean {
+  const made = Date.parse(u.metadata.creationTime ?? '');
+  const signedIn = Date.parse(u.metadata.lastSignInTime ?? '');
+  return !u.isAnonymous && Math.abs(signedIn - made) < 5000 && Date.now() - made < 86400000;
 }
 
 interface AuthContextType {
@@ -99,6 +109,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           photoURL: currentUser.photoURL,
           isAnonymous: currentUser.isAnonymous,
           isLocalMode: false,
+          isNewAccount: isNewAccount(currentUser),
         };
         setUser(appUser);
         clearLocalSession();
@@ -204,7 +215,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           isLocalMode: true,
         };
         saveLocalSession(localUser);
-        setUser(localUser);
+        setUser({ ...localUser, isNewAccount: true });
         setAuthNotice(
           'Firebase Email/Password provider is disabled in Firebase Console (auth/operation-not-allowed). To sync across devices with Firebase, use "Sign in with Google" or enable Email/Password in your Firebase Console.'
         );

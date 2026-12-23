@@ -51,7 +51,9 @@ export const UserGuide: React.FC<{
   /** The builders view is showing (the Go to menu opens it at a topic) */
   builderOpen: boolean;
   onBuilderOpen: (open: boolean) => void;
-}> = ({ builderGuide, builderOpen, onBuilderOpen }) => {
+  /** Play the new-account tour again */
+  onShowTour: () => void;
+}> = ({ builderGuide, builderOpen, onBuilderOpen, onShowTour }) => {
   if (builderOpen) {
     return (
       <div className="space-y-3">
@@ -82,6 +84,9 @@ export const UserGuide: React.FC<{
       <p className="text-[14px] text-[#5b6372]">
         No glove with you? Choose <strong>No glove</strong> on Sign to Speech and tap letters to try things out.
       </p>
+      <button onClick={onShowTour} className="panel-btn">
+        Show the tour again
+      </button>
     </Part>
 
     <Part icon={Hand} title="Sign to Speech: your signs, out loud">

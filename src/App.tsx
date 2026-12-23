@@ -25,6 +25,7 @@ import { UpdateNotice } from './components/UpdateNotice.tsx';
 import { LoadTimingPanel } from './components/LoadTimingPanel.tsx';
 import { markLoad } from './utils/loadTiming.ts';
 import { GloveSetup, GloveSetupDialog, shouldOfferSetup, markSetupOffered, resetSetupOffer } from './components/GloveSetup.tsx';
+import { WelcomeTour, shouldShowTour, markTourSeen, type TourPage } from './components/WelcomeTour.tsx';
 import { setGloveHandlers, isAppleMobile } from './utils/gloveLink.ts';
 import { useA11y } from './utils/a11y.ts';
 import { soundFx } from './utils/soundEffects.ts';
@@ -411,6 +412,21 @@ function ASLTranslatorApp() {
     markSetupOffered();
     setShowSetup(false);
   }, []);
+
+  // A new account gets a short tour first; the glove pop-up waits until it's closed
+  const [showTour, setShowTour] = useState(() => shouldShowTour(user));
+  const showTourPage = (page: TourPage) => {
+    setActiveTab(page);
+    if (page === 'setup') setSetupPart('connect');
+    window.scrollTo({ top: 0 });
+  };
+  const closeTour = () => {
+    markTourSeen(user);
+    setShowTour(false);
+    // The glove pop-up takes the keyboard focus itself; otherwise it goes to the page title
+    if (showSetup) showTourPage('glove');
+    else switchMode('glove');
+  };
 
   const handleAddSpace = () => {
     setTokens((prev) => [
@@ -974,6 +990,7 @@ function ASLTranslatorApp() {
               <UserGuide
                 builderOpen={builderOpen}
                 onBuilderOpen={setBuilderOpen}
+                onShowTour={() => setShowTour(true)}
                 builderGuide={
               <GloveGuide
                 part={guidePart}
@@ -995,7 +1012,7 @@ function ASLTranslatorApp() {
       </div>
 
       <GloveSetupDialog
-        open={showSetup}
+        open={showSetup && !showTour}
         onClose={closeSetup}
         sensors={sensors}
         lastLetter={lastEmittedLetter}
@@ -1005,6 +1022,7 @@ function ASLTranslatorApp() {
           switchMode('glove');
         }}
       />
+      {showTour && <WelcomeTour onPage={showTourPage} onClose={closeTour} />}
       <HistoryDialog open={showHistory} onClose={() => setShowHistory(false)} user={user} />
       <AccessibilityPanel open={showA11y} onClose={() => setShowA11y(false)} volume={volume} onVolume={setVolume} />
       <FeedbackDialog open={showFeedback} onClose={() => setShowFeedback(false)} page={mode.label} />
