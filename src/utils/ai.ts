@@ -1,13 +1,13 @@
 /**
  * AI helpers, using Google's Gemini through Firebase AI Logic on the free (Spark) plan.
- * The Gemini key lives with Firebase, not in this code. App Check (reCAPTCHA v3) proves the
+ * The Gemini key lives with Firebase, not in this code. App Check (reCAPTCHA Enterprise) proves the
  * requests come from this app.
  *
  * AI is on unless the person turns it off in the AI help window (the app is for adults, as Google's
  * terms require; the owner makes sure of that).
  */
 import { getAI, getGenerativeModel, GoogleAIBackend, type GenerativeModel } from 'firebase/ai';
-import { initializeAppCheck, ReCaptchaV3Provider } from 'firebase/app-check';
+import { initializeAppCheck, ReCaptchaEnterpriseProvider } from 'firebase/app-check';
 import { useEffect, useState } from 'react';
 import { app } from '../firebase.ts';
 
@@ -38,8 +38,8 @@ export function useAIEnabled(): boolean {
   return on;
 }
 
-// reCAPTCHA v3 site key for App Check (public by design; the secret key stays in Firebase)
-const RECAPTCHA_SITE_KEY = '6Ld91E4uAAAAAKLjMXjnWM2hYT6-LKubjpu_VKsK';
+// reCAPTCHA Enterprise key ID for App Check (public by design; made in the same Google Cloud project)
+const RECAPTCHA_SITE_KEY = '6Ld-zU4uAAAAAKre6Ol1Rsfm9UUbySjUxFa99JYl';
 
 // Billing not required for either, per Firebase's model list
 const FAST_MODEL = 'gemini-3.5-flash-lite'; // quick, frequent jobs
@@ -54,7 +54,7 @@ const startAppCheck = () => {
       // Local testing: Firebase prints a debug token in the browser console to register once
       (self as unknown as { FIREBASE_APPCHECK_DEBUG_TOKEN?: boolean }).FIREBASE_APPCHECK_DEBUG_TOKEN = true;
     }
-    initializeAppCheck(app, { provider: new ReCaptchaV3Provider(RECAPTCHA_SITE_KEY), isTokenAutoRefreshEnabled: true });
+    initializeAppCheck(app, { provider: new ReCaptchaEnterpriseProvider(RECAPTCHA_SITE_KEY), isTokenAutoRefreshEnabled: true });
   } catch {}
 };
 
