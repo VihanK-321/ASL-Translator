@@ -673,7 +673,7 @@ function ASLTranslatorApp() {
     </section>
   );
   const roleChooser = (
-    <section className="panel panel-pad space-y-3">
+    <section data-tour="device" className="panel panel-pad space-y-3">
       <div>
         <h3 className="panel-title">Which device is this?</h3>
         <p className="panel-sub">
@@ -779,6 +779,7 @@ function ASLTranslatorApp() {
               <button
                 onClick={openTour}
                 aria-haspopup="dialog"
+                data-tour="help"
                 className="sm:hidden shrink-0 min-h-9 text-[13px] font-semibold text-[#3a4150] underline underline-offset-2 whitespace-nowrap cursor-pointer"
               >
                 How to use
@@ -794,6 +795,7 @@ function ASLTranslatorApp() {
               <div className="hidden sm:flex items-center">
                 <button
                   onClick={openTour}
+                  data-tour="help"
                   className="icon-btn"
                   title="How to use the app: a short tour"
                   aria-label="How to use the app"
@@ -1024,7 +1026,7 @@ function ASLTranslatorApp() {
               <div className="max-w-[760px] space-y-6">
                 {roleChooser}
                 {!isMirrorReceiver && (
-                  <section className="panel panel-pad">
+                  <section data-tour="connect" className="panel panel-pad">
                     <GloveSetup
                       sensors={sensors}
                       lastLetter={lastEmittedLetter}

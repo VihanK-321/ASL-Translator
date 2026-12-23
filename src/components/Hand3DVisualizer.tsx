@@ -2429,7 +2429,7 @@ export const Hand3DVisualizer: React.FC<Hand3DVisualizerProps> = ({
       </div>
 
       {/* Interactive ASL Letter Selector Ribbon to trigger animated transitions */}
-      <div className="px-4 py-2.5 bg-[#f7f8fa]">
+      <div data-tour="letters" className="px-4 py-2.5 bg-[#f7f8fa]">
         <div className="text-[12px] font-semibold text-slate-600 mb-1.5">Show a letter</div>
         <div className="flex gap-1 overflow-x-auto pb-1.5 pt-0.5 scrollbar-thin">
           {lettersAlphabet.map((char) => {

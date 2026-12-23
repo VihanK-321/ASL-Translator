@@ -150,7 +150,7 @@ export const SignalStage: React.FC<Props> = ({
           </div>
 
           {/* Live caption */}
-          <div className="caption-strip rounded-2xl px-4 sm:px-5 py-2.5 sm:py-4 flex-1 flex flex-col justify-center sm:min-h-28">
+          <div data-tour="sentence" className="caption-strip rounded-2xl px-4 sm:px-5 py-2.5 sm:py-4 flex-1 flex flex-col justify-center sm:min-h-28">
             <div className="max-sm:sr-only text-[13px] text-white/50 mb-1">You're saying</div>
             <LiveSentence text={sentence} tick={tokens.length} onReplaceChar={onReplaceChar} />
           </div>

@@ -476,7 +476,7 @@ export const TwoWayIntercom: React.FC<TwoWayIntercomProps> = ({
 
       {/* Voice & Text Input Box */}
       <div className="space-y-3">
-        <div className="flex flex-wrap gap-2">
+        <div data-tour="say" className="flex flex-wrap gap-2">
           <div className="relative flex-1 min-w-[240px] max-sm:basis-full">
             <label htmlFor="intercom-input" className="sr-only">
               Words to fingerspell

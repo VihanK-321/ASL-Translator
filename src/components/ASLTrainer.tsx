@@ -687,7 +687,7 @@ export const ASLTrainer: React.FC<ASLTrainerProps & { openPart?: { part: Practic
         </div>
 
         {/* Mode Selector */}
-        <div className="flex items-center p-1 bg-slate-100 rounded-2xl flex-wrap max-w-full max-sm:grid max-sm:grid-cols-2 max-sm:w-full">
+        <div data-tour="lessons" className="flex items-center p-1 bg-slate-100 rounded-2xl flex-wrap max-w-full max-sm:grid max-sm:grid-cols-2 max-sm:w-full">
           <button
             onClick={() => setTrainerMode('cards')}
             className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-colors whitespace-nowrap cursor-pointer ${
