@@ -14,6 +14,8 @@ export interface HistoryEntry {
   text: string;
   /** When it was said, in ms */
   at: number;
+  /** On this device only: the entry is known to be in your account */
+  saved?: boolean;
 }
 
 interface HistoryUser {
@@ -45,6 +47,24 @@ const listeners = new Set<() => void>();
 const changed = () => listeners.forEach((f) => f());
 
 const byNewest = (a: HistoryEntry, b: HistoryEntry) => b.at - a.at;
+
+/**
+ * This device's list combined with your account's. An entry that was in your account and no longer
+ * is was deleted on another device, so it goes here too; one that never got there is kept.
+ * `complete`: the account's list came from the server, not from a partly filled cache.
+ */
+export function mergeHistory(local: HistoryEntry[], cloud: HistoryEntry[], complete: boolean): HistoryEntry[] {
+  const inCloud = new Set(cloud.map((e) => e.id));
+  // Only the newest entries are fetched: older ones being absent says nothing
+  const since = cloud.length >= MAX ? Math.min(...cloud.map((e) => e.at)) : -Infinity;
+  const merged = new Map<string, HistoryEntry>();
+  for (const e of local) {
+    if (complete && e.saved && !inCloud.has(e.id) && e.at > since) continue;
+    merged.set(e.id, e);
+  }
+  for (const e of cloud) merged.set(e.id, { ...e, saved: complete || merged.get(e.id)?.saved });
+  return [...merged.values()].sort(byNewest).slice(0, MAX);
+}
 
 /** Save one line of history. */
 export function addHistory(user: HistoryUser | null, kind: HistoryEntry['kind'], text: string, at = Date.now()): void {
@@ -98,14 +118,16 @@ export function useHistory(user: HistoryUser | null): HistoryEntry[] {
         const q = query(collection(db, 'users', uid, 'history'), orderBy('at', 'desc'), limit(MAX));
         unsub = onSnapshot(
           q,
+          // Also told when the server confirms the list, which is when deletions can be trusted
+          { includeMetadataChanges: true },
           (snap) => {
-            // Merge your account's history with this device's, by id
-            const merged = new Map(readLocal(uid).map((e) => [e.id, e]));
+            const cloudList: HistoryEntry[] = [];
             snap.forEach((d) => {
               const e = d.data() as HistoryEntry;
-              if (e && typeof e.text === 'string') merged.set(d.id, { ...e, id: d.id });
+              if (e && typeof e.text === 'string') cloudList.push({ ...e, id: d.id });
             });
-            const next = [...merged.values()].sort(byNewest).slice(0, MAX);
+            const complete = !snap.metadata.fromCache && !snap.metadata.hasPendingWrites;
+            const next = mergeHistory(readLocal(uid), cloudList, complete);
             writeLocal(uid, next);
             setList(next);
           },
