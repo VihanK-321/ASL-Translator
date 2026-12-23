@@ -1,8 +1,8 @@
 import type { AvatarSign, HandKey, SignKey, V3 } from './avatarSigns.ts';
 
 /**
- * ASL number signs. 0-20, the 20s, doubles, hundreds and round thousands have their own
- * forms; years go in pairs, and other long numbers
+ * ASL number signs. 0-20, the 20s and doubles have their own forms, amounts are signed
+ * with HUNDRED, THOUSAND and MILLION, years go in pairs, and other long numbers
  * (phone numbers, codes) are signed one digit at a time.
  * Built from ASL-LEX 2.0 and Lifeprint's number pages.
  */
@@ -87,26 +87,42 @@ const THOUSAND: Part = [
   },
 ];
 
-function numberKeys(text: string): Part {
-  const ds = [...text].map(Number);
+/** MILLION: the same fingertips tap the palm twice. */
+const MILLION: Part = (() => {
+  const [off, on] = THOUSAND;
+  const lift = { ...on.r!, pos: [0.62, 0.08, 1.5] as V3 };
+  return [off, on, { t: 0.55, r: lift, l: on.l }, { t: 0.8, r: on.r, l: on.l }];
+})();
+
+function below1000(n: number, alone: boolean): Part {
+  if (n < 100) return below100(n, alone);
+  const ds = [...String(n)].map(Number);
+  const rest = n % 100;
+  if (rest > 0 && rest < 10) return digits(ds); // 104 is 1-0-4
+  const parts = [still(digit(ds[0]), 0.28), still(HUNDRED(0.1), 0.35)];
+  if (rest) parts.push(below100(rest, false));
+  return join(parts);
+}
+
+/** An amount said in full: 1,250 is 1 THOUSAND 2 HUNDRED 50. */
+function amountKeys(n: number): Part {
+  if (n < 1000) return below1000(n, true);
+  const parts: Part[] = [];
+  const add = (count: number, unit: Part) => count && parts.push(below1000(count, false), unit);
+  add(Math.floor(n / 1e6), MILLION);
+  add(Math.floor(n / 1000) % 1000, THOUSAND);
+  if (n % 1000) parts.push(below1000(n % 1000, false));
+  // The other hand is already waiting from the start
+  const l = THOUSAND[0].l;
+  return join(parts, 0.35).map((key) => (key.l ? key : { ...key, l }));
+}
+
+function numberKeys(text: string, amount: boolean): Part {
   const n = Number(text);
-  // Codes and phone numbers: 007, 5551234
-  if ((ds.length > 1 && ds[0] === 0) || ds.length > 6) return digits(ds);
-  if (n < 100) return below100(n, true);
-  if (n < 1000) {
-    const rest = n % 100;
-    if (rest > 0 && rest < 10) return digits(ds); // 104 is 1-0-4
-    const parts = [still(digit(ds[0]), 0.28), still(HUNDRED(0.1), 0.35)];
-    if (rest) parts.push(below100(rest, false));
-    return join(parts);
-  }
-  if (n % 1000 === 0) {
-    const before = numberKeys(String(n / 1000));
-    // The other hand is already waiting
-    const l = THOUSAND[0].l;
-    return join([before.map((key) => ({ ...key, l })), THOUSAND], 0.4);
-  }
-  return digits(ds);
+  const code = text.length > 1 && text[0] === '0'; // 007
+  // Written plainly, only round numbers are clearly amounts: 5551234 is a phone number
+  if (!code && n < 1e9 && (n < 1000 || amount || n % (text.length > 4 ? 1000 : 100) === 0)) return amountKeys(n);
+  return digits([...text].map(Number));
 }
 
 /** Years go in pairs: 1999 is 19-99 and 2026 is 20-26. 1905 is 19-0-5 and 1900 is 19 hundred. */
@@ -120,6 +136,9 @@ function yearKeys(text: string): Part {
 }
 /** 1100-1999 and 2010-2099 written plainly; "$1,250" is an amount. 2000 and 2005 are said as numbers. */
 const isYear = (word: string) => /^(1[1-9]\d\d|20[1-9]\d)[.,!?;:]*$/.test(word);
+
+/** Written as an amount: "1,250" or "$1250". */
+const isAmount = (word: string) => /^\$\d|\d,\d{3}/.test(word);
 
 const WORDS: Record<string, number> = {};
 'zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty'
@@ -141,10 +160,11 @@ export function numberSign(word: string): AvatarSign | null {
   const n = asNumber(word);
   if (n === null) return null;
   const year = isYear(word);
-  const id = `${year ? 'year' : 'number'}-${n}`;
+  const amount = isAmount(word);
+  const id = `${year ? 'year' : amount ? 'amount' : 'number'}-${n}`;
   let sign = cache.get(id);
   if (!sign) {
-    sign = { id, label: n, keys: year ? yearKeys(n) : numberKeys(n) };
+    sign = { id, label: n, keys: year ? yearKeys(n) : numberKeys(n, amount) };
     cache.set(id, sign);
   }
   return sign;
