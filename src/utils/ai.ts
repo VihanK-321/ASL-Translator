@@ -43,7 +43,8 @@ const RECAPTCHA_SITE_KEY = '6Ld-zU4uAAAAAKre6Ol1Rsfm9UUbySjUxFa99JYl';
 
 // Billing not required for either, per Firebase's model list
 const FAST_MODEL = 'gemini-3.5-flash-lite'; // quick, frequent jobs
-const CHAT_MODEL = 'gemini-3.8-flash'; // answering questions
+// The larger gemini-3.8-flash left free-plan requests waiting a minute and then refused them (429)
+const CHAT_MODEL = 'gemini-3.5-flash-lite'; // answering questions
 
 let appCheckStarted = false;
 const startAppCheck = () => {
