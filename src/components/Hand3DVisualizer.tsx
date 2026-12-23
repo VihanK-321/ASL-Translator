@@ -1789,6 +1789,11 @@ export const Hand3DVisualizer: React.FC<Hand3DVisualizerProps> = ({
       'LeftHandThumb3',
     ];
     // Letters that point sideways or down (G, H, P, Q) or show side-on (C, O): her arm turns the hand
+    // Easing by time, not frames: `f` is the step at 60 frames a second, so hand shapes finish
+    // just as quickly on a slow phone as on a fast computer
+    let frameDt = 1 / 60;
+    let lastFrameAt = 0;
+    const ease = (f: number) => 1 - Math.pow(1 - f, frameDt * 60);
     const aimState = { w: 0, last: null as (typeof LETTER_AIMS)[string] | null, t: 0 };
     const applyLetterAim = (aim: (typeof LETTER_AIMS)[string] | undefined, now: number) => {
       const dt = aimState.t ? Math.min(0.2, now - aimState.t) : 0;
@@ -1832,7 +1837,7 @@ export const Hand3DVisualizer: React.FC<Hand3DVisualizerProps> = ({
       }
       // Left hand shape, eased in from (and back to) her relaxed hand
       if (sf.L && frames.Left.ready) {
-        lerpPose(leftPose, shapePose(sf.L.shape), 0.2);
+        lerpPose(leftPose, shapePose(sf.L.shape), ease(0.2));
         poseFingers('Left', leftPose);
         for (const n of LEFT_FINGER_BONES) {
           const b = mBones[n];
@@ -1948,6 +1953,9 @@ export const Hand3DVisualizer: React.FC<Hand3DVisualizerProps> = ({
 
     const animate = () => {
       animationFrameId = requestAnimationFrame(animate);
+      const frameAt = performance.now() / 1000;
+      if (lastFrameAt) frameDt = Math.min(0.25, frameAt - lastFrameAt);
+      lastFrameAt = frameAt;
 
       // Auto-orbit camera or smooth manual rotation
       if (autoRotate && !isDraggingRef.current) {
@@ -1965,13 +1973,13 @@ export const Hand3DVisualizer: React.FC<Hand3DVisualizerProps> = ({
       const signFrame = sampleSign(performance.now());
       // While she signs a word, the camera steps back and down to show her signing space
       const wide = signFrame && !(play.sign?.id.startsWith('letter-')) ? 1 : 0;
-      camera.position.z += (cameraZoomRef.current * fit * (1 + 0.25 * wide) - camera.position.z) * 0.08;
-      camera.position.y += (0.7 - 0.75 * wide - camera.position.y) * 0.08;
+      camera.position.z += (cameraZoomRef.current * fit * (1 + 0.25 * wide) - camera.position.z) * ease(0.08);
+      camera.position.y += (0.7 - 0.75 * wide - camera.position.y) * ease(0.08);
       const shapeTarget =
         signFrame && signFrame.holding && signFrame.R ? shapePose(signFrame.R.shape) : targetPoseRef.current;
 
       // Smooth joint interpolation (0.15 = quick, natural fingerspelling transition)
-      lerpPose(currentPoseRef.current, shapeTarget, signFrame ? 0.22 : 0.16);
+      lerpPose(currentPoseRef.current, shapeTarget, ease(signFrame ? 0.22 : 0.16));
       const pose = currentPoseRef.current;
 
       // Apply orbit rotation to the whole avatar

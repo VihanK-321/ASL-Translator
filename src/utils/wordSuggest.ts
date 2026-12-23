@@ -1,4 +1,5 @@
 import { STANDARD_ASL_RULES } from './aslRules.ts';
+import { EXTRA_SUGGESTIONS } from './avatarSignsExtra.ts';
 
 /**
  * Word suggestions for fingerspelling.
@@ -103,7 +104,8 @@ const PHRASES = `how are you|i am fine|i am good|nice to meet you|thank you|than
 |i have a test|do your homework|go to the park|do you like sports|go to class|its warm`
   .split('|')
   .map((p) => p.trim())
-  .filter(Boolean);
+  .filter(Boolean)
+  .concat(EXTRA_SUGGESTIONS);
 
 export interface Suggestion {
   /** What the chip finishes the text as. */

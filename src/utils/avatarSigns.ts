@@ -11,6 +11,8 @@
  * `shape` is a letter (A–Z) or one of FLAT, BENT, POINT, OPEN, ILY, NO_OPEN, NO_CLOSED.
  */
 
+import { EXTRA_SIGNS, EXTRA_FACES, EXTRA_DICTIONARY } from './avatarSignsExtra.ts';
+
 export type V3 = [number, number, number];
 
 export interface HandKey {
@@ -2902,6 +2904,9 @@ const SIGN_FACES: Record<string, FaceExpression> = {
   rich: 'happy',
   poor: 'sad',
 };
+// Signs from batch 10 onward live in avatarSignsExtra.ts
+Object.assign(AVATAR_SIGNS, EXTRA_SIGNS);
+Object.assign(SIGN_FACES, EXTRA_FACES);
 for (const s of Object.values(AVATAR_SIGNS)) {
   if (s.keys.length) s.keys[0] = { ...s.keys[0], face: SIGN_FACES[s.id] ?? 'neutral' };
 }
@@ -2917,6 +2922,7 @@ AVATAR_SIGNS.seeyoulater.id = 'seeyoulater';
  * Keys are lower case, letters and spaces only.
  */
 const DICTIONARY: Record<string, string[]> = {
+  ...EXTRA_DICTIONARY,
   hello: ['hello'],
   hi: ['hi'],
   hey: ['hi'],
