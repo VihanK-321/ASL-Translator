@@ -240,6 +240,8 @@ function ASLTranslatorApp() {
   // Share each new letter and the sentence with this account's other devices (iPhone viewer).
   // Saved only when the sentence changes, so a session costs a few saves a minute.
   const sentenceText = tokens.map((t) => t.letter).join('');
+  // Letters and words only: a space (added after a pause, or by hand) is nothing for the avatar to sign
+  const lettersSigned = tokens.filter((t) => t.letter.trim()).length;
 
   // Your finished words are said aloud on both Talk pages, but not while the microphone is
   // listening: it would write the app's own voice down as the other person's words.
@@ -580,7 +582,7 @@ function ASLTranslatorApp() {
       targetLetter={studyLetter}
       onLetterSelect={handleEmitLetter}
       showReadings={showReadings}
-      letterTick={tokens.length + spelledTick * 100000}
+      letterTick={lettersSigned + spelledTick * 100000}
     />
   );
   const hand = renderHand(false);
@@ -592,7 +594,7 @@ function ASLTranslatorApp() {
       targetLetter={studyLetter}
       onLetterSelect={handleEmitLetter}
       showReadings={false}
-      letterTick={tokens.length + spelledTick * 100000}
+      letterTick={lettersSigned + spelledTick * 100000}
       large
     />
   );
