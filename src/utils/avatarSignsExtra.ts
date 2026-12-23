@@ -1345,7 +1345,7 @@ export const EXTRA_SIGNS: Record<string, AvatarSign> = Object.fromEntries([
   sign('oops', 'OOPS', mv(h([0.12, 0.8, 1.75], [-0.5, 0.7, -0.1], BACK, 'FLAT'), h([0.12, 0.8, 1.57], [-0.5, 0.7, -0.1], BACK, 'FLAT'), undefined, 0.15, 0.5)),
   sign('frog', 'FROG', rep(h([0.12, 0.6, 1.45], [-0.7, 0.3, 0.2], DOWN, 'S'), h([0.12, 0.6, 1.55], [-0.5, 0.3, 0.6], DOWN, 'V'))),
   sign('saw', 'SAW', rep(h([-0.02, 0.18, 1.5], [-0.3, 0, 0.9], IN, 'S'), h([-0.02, 0.18, 1.85], [-0.3, 0, 0.9], IN, 'S'), h([-0.15, 0.02, 1.62], OUT, DOWN, 'FLAT'), 3, 0.17)),
-  sign('china', 'CHINA', path([h([-0.2, 0.42, 1.2], [-0.8, 0.3, 0], BACK, 'POINT'), h([0.2, 0.42, 1.2], [-0.8, 0.3, 0], BACK, 'POINT'), h([0.22, 0.02, 1.2], [-0.8, 0.2, 0], BACK, 'POINT')], undefined, 0.35)),
+  sign('china', 'CHINA', path([h([-0.2, 0.42, 1.2], [-0.8, 0.3, 0], BACK, 'POINT'), h([0.2, 0.42, 1.2], [-0.8, 0.3, 0], BACK, 'POINT'), h([0.22, -0.38, 1.2], [-0.8, 0.2, 0], BACK, 'POINT')], undefined, 0.35)),
   sign('eagle', 'EAGLE', rep(h([0.12, 1.2, 1.7], [-0.4, 0.8, 0], IN, 'X'), h([0.12, 1.2, 1.6], [-0.4, 0.8, 0], IN, 'X'))),
   sign('spider', 'SPIDER', path([h([0.05, 0.22, 1.55], [-0.4, 0, 0.9], DOWN, 'CLAW'), h([0.05, 0.24, 1.65], [-0.4, 0, 0.9], DOWN, 'OPEN'), h([0.05, 0.22, 1.75], [-0.4, 0, 0.9], DOWN, 'CLAW'), h([0.05, 0.24, 1.85], [-0.4, 0, 0.9], DOWN, 'OPEN')], h([-0.05, 0.16, 1.62], [0.4, 0, 0.9], DOWN, 'CLAW'), 0.2)),
   sign('toothbrush', 'TOOTHBRUSH', rep(h([0.05, 1.04, 1.6], [-0.8, 0.5, 0], DOWN, 'POINT'), h([0.22, 1.04, 1.6], [-0.8, 0.5, 0], DOWN, 'POINT'), undefined, 3, 0.14)),
