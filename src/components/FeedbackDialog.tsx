@@ -175,7 +175,7 @@ export const FeedbackDialog: React.FC<{ open: boolean; onClose: () => void; page
                   checked={mayReply}
                   onChange={(e) => setMayReply(e.target.checked)}
                 />
-                <span className="min-w-0 break-words">You can reply to me at {email}</span>
+                <span>The owner can reply to me by email</span>
               </label>
             )}
 
