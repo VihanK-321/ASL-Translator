@@ -73,6 +73,7 @@ const GO_TO = [
       { id: 'trainer/words', label: 'Word spelling' },
       { id: 'trainer/phrases', label: 'Phrase videos' },
       { id: 'trainer/dictionary', label: 'Sign dictionary' },
+      { id: 'trainer/leaderboard', label: 'Leaderboard' },
     ],
   },
   {

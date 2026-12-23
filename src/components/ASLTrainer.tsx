@@ -36,6 +36,8 @@ import { ASLHandShapeGraphic } from './ASLHandShapeGraphic.tsx';
 import { getTechniqueTip } from '../utils/aslTechniqueTips.ts';
 import { TrainingProgressWidget } from './TrainingProgressWidget.tsx';
 import { ASLLeaderboard } from './ASLLeaderboard.tsx';
+import { useAuth } from '../context/AuthContext.tsx';
+import { publicName, submitRun, type ChallengeRun } from '../utils/leaderboard.ts';
 import { PhraseVideoLessons } from './PhraseVideoLessons.tsx';
 import { SignDictionary } from './SignDictionary.tsx';
 import {
@@ -135,7 +137,7 @@ const WORD_CHALLENGES = [
   { word: 'ROBOT', level: 'Advanced' },
 ];
 
-export type PracticePart = 'cards' | 'timed' | 'words' | 'phrases' | 'dictionary';
+export type PracticePart = 'cards' | 'timed' | 'words' | 'phrases' | 'dictionary' | 'leaderboard';
 
 export const ASLTrainer: React.FC<ASLTrainerProps & { openPart?: { part: PracticePart; at: number } | null }> = ({
   currentDetectedLetter,
@@ -200,6 +202,42 @@ export const ASLTrainer: React.FC<ASLTrainerProps & { openPart?: { part: Practic
   const [timedHistory, setTimedHistory] = useState<
     Array<{ letter: string; success: boolean; timeTaken: number; points: number }>
   >([]);
+
+  // The finished round, as it would go on the leaderboard (endless practice has no finish)
+  const { user } = useAuth();
+  const [playedType, setPlayedType] = useState<'sprint' | 'survival' | 'endless'>('sprint');
+  const [scoreState, setScoreState] = useState<'idle' | 'sending' | 'sent' | 'error'>('idle');
+  const finishedRun: ChallengeRun | null = (() => {
+    if (!timedGameOver || !timedHistory.length) return null;
+    const hits = timedHistory.filter((h) => h.success);
+    let streak = 0;
+    let best = 0;
+    for (const h of timedHistory) {
+      streak = h.success ? streak + 1 : 0;
+      best = Math.max(best, streak);
+    }
+    return {
+      score: timedScore,
+      bestStreak: best,
+      accuracy: Math.round((hits.length / timedHistory.length) * 100),
+      avgReactionTime: hits.length
+        ? Number((hits.reduce((sum, h) => sum + h.timeTaken, 0) / hits.length).toFixed(2))
+        : 5,
+      mode: playedType === 'survival' ? '3 Strikes Survival' : '10-Letter Sprint',
+    };
+  })();
+  const sendScore = async () => {
+    if (!finishedRun || scoreState === 'sending' || scoreState === 'sent') return;
+    setScoreState('sending');
+    try {
+      await submitRun(user, finishedRun);
+      setScoreState('sent');
+      setTrainerMode('leaderboard');
+    } catch (err) {
+      console.warn('Score not saved:', err);
+      setScoreState('error');
+    }
+  };
 
   const timedTimerRef = useRef<NodeJS.Timeout | null>(null);
   const roundStartTimeRef = useRef<number>(0);
@@ -525,6 +563,8 @@ export const ASLTrainer: React.FC<ASLTrainerProps & { openPart?: { part: Practic
 
   const startTimedGame = (type?: 'sprint' | 'survival' | 'endless') => {
     if (type) setTimedGameType(type);
+    setPlayedType(type ?? timedGameType);
+    setScoreState('idle');
     setTimedScore(0);
     setTimedStreak(0);
     setTimedStrikes(0);
@@ -687,7 +727,7 @@ export const ASLTrainer: React.FC<ASLTrainerProps & { openPart?: { part: Practic
           </button>
           <button
             onClick={() => setTrainerMode('dictionary')}
-            className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-colors flex items-center gap-1.5 whitespace-nowrap cursor-pointer max-sm:col-span-2 max-sm:justify-center ${
+            className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-colors flex items-center gap-1.5 whitespace-nowrap cursor-pointer ${
               trainerMode === 'dictionary'
                 ? 'bg-white text-slate-900 shadow-xs'
                 : 'text-slate-600 hover:text-slate-900'
@@ -695,6 +735,17 @@ export const ASLTrainer: React.FC<ASLTrainerProps & { openPart?: { part: Practic
           >
             <Search className="w-3.5 h-3.5" />
             <span>Sign Dictionary</span>
+          </button>
+          <button
+            onClick={() => setTrainerMode('leaderboard')}
+            className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-colors flex items-center gap-1.5 whitespace-nowrap cursor-pointer ${
+              trainerMode === 'leaderboard'
+                ? 'bg-white text-slate-900 shadow-xs'
+                : 'text-slate-600 hover:text-slate-900'
+            }`}
+          >
+            <Trophy className="w-3.5 h-3.5" />
+            <span>Leaderboard</span>
           </button>
         </div>
       </div>
@@ -1016,7 +1067,7 @@ export const ASLTrainer: React.FC<ASLTrainerProps & { openPart?: { part: Practic
                       </strong>
                     </span>
                     <span>
-                      Best Streak: <strong>{timedStreak}</strong>
+                      Best Streak: <strong>{finishedRun?.bestStreak ?? 0}</strong>
                     </span>
                   </div>
                   <div className="flex flex-wrap gap-1.5 pt-1">
@@ -1035,6 +1086,32 @@ export const ASLTrainer: React.FC<ASLTrainerProps & { openPart?: { part: Practic
                       </span>
                     ))}
                   </div>
+                  {finishedRun && finishedRun.score > 0 && (
+                    <div className="border-t border-slate-100 pt-3 space-y-2">
+                      <button
+                        onClick={sendScore}
+                        disabled={scoreState === 'sending' || scoreState === 'sent'}
+                        className="w-full min-h-11 rounded-xl text-sm font-bold bg-slate-900 hover:bg-slate-800 text-white inline-flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60 disabled:cursor-default"
+                      >
+                        <Trophy className="w-4 h-4" aria-hidden="true" />
+                        {scoreState === 'sending'
+                          ? 'Adding…'
+                          : scoreState === 'sent'
+                          ? 'Added to the leaderboard'
+                          : 'Add my score to the leaderboard'}
+                      </button>
+                      <p className="text-[13px] text-slate-600">
+                        {!user || user.isLocalMode
+                          ? "You're not signed in, so it shows on this device only."
+                          : `Everyone will see it as "${publicName(user)}". Your email is never shown or saved with it.`}
+                      </p>
+                      {scoreState === 'error' && (
+                        <p role="alert" className="text-[13px] font-semibold text-[#c2361a]">
+                          That didn't save. Check your internet connection and try again.
+                        </p>
+                      )}
+                    </div>
+                  )}
                 </div>
               )}
 
@@ -1414,35 +1491,11 @@ export const ASLTrainer: React.FC<ASLTrainerProps & { openPart?: { part: Practic
       )}
 
       {/* ========================================================= */}
-      {/* MODE 6: HALL OF FAME LEADERBOARD */}
+      {/* MODE 6: LEADERBOARD */}
       {/* ========================================================= */}
       {trainerMode === 'leaderboard' && (
         <div className="space-y-4">
-          <ASLLeaderboard
-            currentScore={timedScore}
-            currentStreak={timedBestStreak}
-            currentAccuracy={
-              timedHistory.length > 0
-                ? Math.round(
-                    (timedHistory.filter((h) => h.success).length / timedHistory.length) * 100
-                  )
-                : 0
-            }
-            currentReactionTime={
-              timedHistory.filter((h) => h.success).length > 0
-                ? Number(
-                    (
-                      timedHistory.filter((h) => h.success).reduce((acc, h) => acc + h.timeTaken, 0) /
-                      timedHistory.filter((h) => h.success).length
-                    ).toFixed(2)
-                  )
-                : 2.0
-            }
-            onPlayChallengeAgain={() => {
-              setTrainerMode('timed');
-              startTimedGame();
-            }}
-          />
+          <ASLLeaderboard onPlay={() => setTrainerMode('timed')} />
         </div>
       )}
     </div>
