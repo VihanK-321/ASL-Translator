@@ -1,4 +1,4 @@
-# ASL Signal Translator
+# Easy ASL
 
 Reads your Arduino flex-sensor glove over USB and translates ASL fingerspelling into English.
 

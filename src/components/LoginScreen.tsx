@@ -117,7 +117,7 @@ export const LoginScreen: React.FC = () => {
           <div className="w-11 h-11 rounded-2xl bg-[#ff5b2e] flex items-center justify-center">
             <Hand className="w-6 h-6 text-white" />
           </div>
-          <span className="font-display text-lg font-bold">ASL Signal Translator</span>
+          <span className="font-display text-lg font-bold">Easy ASL</span>
         </div>
 
         <div className="max-w-xl">

@@ -1,5 +1,5 @@
 @echo off
-title ASL Signal Translator
+title Easy ASL
 cd /d "%~dp0"
 
 rem Node.js runs the small local server. It is installed at C:\Program Files\nodejs.

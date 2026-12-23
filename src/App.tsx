@@ -694,7 +694,7 @@ function ASLTranslatorApp() {
         aria-label="Modes"
         className="mode-rail fixed z-40 bottom-0 inset-x-0 lg:inset-x-auto lg:top-0 lg:left-0 lg:h-screen lg:w-24 flex lg:flex-col items-stretch lg:items-center justify-around lg:justify-start gap-1 lg:gap-2 px-2 lg:px-0 py-1.5 lg:py-5"
       >
-        <div className="hidden lg:flex w-11 h-11 rounded-2xl bg-[#ff5b2e] items-center justify-center mb-4" title="ASL Signal Translator">
+        <div className="hidden lg:flex w-11 h-11 rounded-2xl bg-[#ff5b2e] items-center justify-center mb-4" title="Easy ASL">
           <Hand className="w-6 h-6 text-white" />
         </div>
         {MODES.map((m, i) => {

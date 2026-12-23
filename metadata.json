@@ -1,6 +1,6 @@
 {
-  "name": "ASL Signal Translator",
-  "description": "Real-time American Sign Language glove signal decoder and English translator based on multi-sensor Arduino flex data.",
+  "name": "Easy ASL",
+  "description": "Sign with a glove and have it spoken aloud, see speech turned into sign, and practice American Sign Language.",
   "requestFramePermissions": ["microphone", "serial", "usb"],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }

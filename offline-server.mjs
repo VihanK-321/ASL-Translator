@@ -92,6 +92,6 @@ if (results[0].status === "rejected") {
   process.exit(1);
 }
 
-console.log(`ASL Signal Translator is running at ${URL_TO_OPEN}`);
+console.log(`Easy ASL is running at ${URL_TO_OPEN}`);
 console.log("Keep this window open while you use the app. Close it (or press Ctrl+C) to stop.");
 openBrowser();

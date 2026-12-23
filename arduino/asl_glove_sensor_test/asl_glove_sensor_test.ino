@@ -6,7 +6,7 @@
 // Check it two ways:
 //  * Arduino IDE: Tools > Serial Plotter (9600 baud) shows one line per finger.
 //    Bend your thumb: only the 1st value should change. Index: only the 2nd. And so on.
-//  * ASL Signal Translator app: connect the glove; the 3D hand and the finger bars
+//  * Easy ASL app: connect the glove; the 3D hand and the finger bars
 //    move live, so you can see which finger the app thinks you bent.
 //
 // Each reading should go UP when the finger bends (about 850 straight -> 950 bent).

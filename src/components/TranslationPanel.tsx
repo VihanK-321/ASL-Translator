@@ -228,7 +228,7 @@ export const TranslationPanel: React.FC<TranslationPanelProps> = ({
   // Download the sentence, plus any saved translations, as a plain text file.
   const handleDownload = () => {
     const now = new Date();
-    const lines = [`ASL Signal Translator — ${now.toLocaleString()}`, ''];
+    const lines = [`Easy ASL — ${now.toLocaleString()}`, ''];
     if (assembledText.trim()) lines.push('Current sentence:', assembledText.trim(), '');
     if (savedList.length) {
       lines.push('Saved translations:');
