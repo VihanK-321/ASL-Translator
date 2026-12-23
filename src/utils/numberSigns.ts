@@ -2,7 +2,8 @@ import type { AvatarSign, HandKey, SignKey, V3 } from './avatarSigns.ts';
 
 /**
  * ASL number signs. 0-20, the 20s, doubles, hundreds and round thousands have their own
- * forms; other long numbers (phone numbers, codes) are signed one digit at a time.
+ * forms; years go in pairs, and other long numbers
+ * (phone numbers, codes) are signed one digit at a time.
  * Built from ASL-LEX 2.0 and Lifeprint's number pages.
  */
 
@@ -108,6 +109,18 @@ function numberKeys(text: string): Part {
   return digits(ds);
 }
 
+/** Years go in pairs: 1999 is 19-99 and 2026 is 20-26. 1905 is 19-0-5 and 1900 is 19 hundred. */
+function yearKeys(text: string): Part {
+  const first = Number(text.slice(0, 2));
+  const rest = Number(text.slice(2));
+  // Inside a year 20 closes once, not twice
+  const start = first === 20 ? run([hand('L'), hand('PINCH'), hand('PINCH')], 0.22) : below100(first, false);
+  if (rest === 0) return join([start, still(HUNDRED(0.1), 0.35)]);
+  return join([start, rest < 10 ? digits([0, rest]) : below100(rest, false)], 0.3);
+}
+/** 1100-1999 and 2010-2099 written plainly; "$1,250" is an amount. 2000 and 2005 are said as numbers. */
+const isYear = (word: string) => /^(1[1-9]\d\d|20[1-9]\d)[.,!?;:]*$/.test(word);
+
 const WORDS: Record<string, number> = {};
 'zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty'
   .split(' ')
@@ -127,10 +140,12 @@ const cache = new Map<string, AvatarSign>();
 export function numberSign(word: string): AvatarSign | null {
   const n = asNumber(word);
   if (n === null) return null;
-  let sign = cache.get(n);
+  const year = isYear(word);
+  const id = `${year ? 'year' : 'number'}-${n}`;
+  let sign = cache.get(id);
   if (!sign) {
-    sign = { id: `number-${n}`, label: n, keys: numberKeys(n) };
-    cache.set(n, sign);
+    sign = { id, label: n, keys: year ? yearKeys(n) : numberKeys(n) };
+    cache.set(id, sign);
   }
   return sign;
 }
