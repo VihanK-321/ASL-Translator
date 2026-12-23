@@ -45,6 +45,12 @@ const QUICK_PHRASES = [
   'GOOD MORNING',
 ];
 
+// Caption text: normal sentence case instead of all capitals
+const toCaption = (t: string) => {
+  const x = t.trim().toLowerCase().replace(/\bi\b/g, 'I');
+  return x ? x[0].toUpperCase() + x.slice(1) : '';
+};
+
 export const TwoWayIntercom: React.FC<TwoWayIntercomProps> = ({ onFingerspellLetter }) => {
   const [inputText, setInputText] = useState('');
   const [isListening, setIsListening] = useState(false);
@@ -321,6 +327,16 @@ export const TwoWayIntercom: React.FC<TwoWayIntercomProps> = ({ onFingerspellLet
       </div>
 
       {/* Real-time Fingerspelling Player Bar */}
+      {/* Big captions: what the hearing person said, easy to read at a glance */}
+      {(isListening || activeWord) && (
+        <div className="rounded-2xl border-2 border-[#d9dde3] bg-white p-4 sm:p-5" aria-live="polite">
+          <div className="text-[13px] font-semibold text-[#5b6372] mb-1">{isListening ? 'Hearing…' : 'They said'}</div>
+          <p className="font-display text-3xl sm:text-4xl font-bold leading-tight text-[#0d1321] break-words">
+            {isListening ? toCaption(inputText) || '…' : toCaption(activeWord)}
+          </p>
+        </div>
+      )}
+
       {activeWord && (
         <div className="stage-band text-white rounded-2xl p-4 sm:p-5 space-y-4">
           <div className="flex items-center justify-between gap-3 text-[13px] text-white/70">

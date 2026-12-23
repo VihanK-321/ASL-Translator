@@ -2328,7 +2328,7 @@ export const Hand3DVisualizer: React.FC<Hand3DVisualizerProps> = ({
               </div>
               <div>
                 <div className="text-[10px] uppercase font-bold text-signal-700 tracking-wider">
-                  Target ASL Pose
+                  Showing
                 </div>
                 <div className="text-xs font-semibold text-slate-800 line-clamp-1 max-w-[180px]">
                   {activeLetterObj?.description || 'ASL Fingerspelling'}

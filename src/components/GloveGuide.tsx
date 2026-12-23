@@ -410,7 +410,7 @@ export const GloveGuide: React.FC<Props> = ({ holdMs, repeatMs, onTryLetter }) =
       </div>
 
       {/* Connecting */}
-      <Section icon={Usb} title="Connecting the glove" sub="Plug in by USB, then press Connect on the Translate page">
+      <Section icon={Usb} title="Connecting the glove" sub="Plug in by USB, then press Connect glove in Setup or on Sign to Speech">
         <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
           {[
             {
@@ -435,7 +435,7 @@ export const GloveGuide: React.FC<Props> = ({ holdMs, repeatMs, onTryLetter }) =
               icon: Play,
               title: 'No glove?',
               ok: true,
-              text: 'Use the simulator on the Translate page, or the sliders under Analog Flex Sensor Inputs, to try every letter.',
+              text: 'Use the No glove option on Sign to Speech to try letters without the glove.',
             },
           ].map((c) => {
             const Icon = c.icon;

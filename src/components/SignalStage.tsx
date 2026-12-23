@@ -127,7 +127,7 @@ export const SignalStage: React.FC<Props> = ({
                       <div
                         className="w-full max-w-12 rounded-full bg-white/8 relative overflow-hidden"
                         style={{ height: `${70 + f.rise}px` }}
-                        title={`${f.name}: ${v} (${z.label})`}
+                        title={`${f.name}: ${z.label}`}
                       >
                         <div
                           className={`bar-glide absolute bottom-0 left-0 right-0 rounded-full ${z.bar}`}
@@ -135,21 +135,17 @@ export const SignalStage: React.FC<Props> = ({
                         />
                       </div>
                       <span className="text-[13px] text-white/80 truncate">{f.name}</span>
-                      <AnimatedNumber value={v} className="text-[12px] text-white/50 -mt-1" />
                       <span className={`text-[13px] font-semibold ${z.text}`}>{z.label}</span>
                     </div>
                   );
                 })}
               </div>
-              <p className="text-[13px] text-white/50 mt-2">
-                Straight under {STRAIGHT_MAX} · curved {STRAIGHT_MAX}–{BENT_MIN} · bent over {BENT_MIN}
-              </p>
             </div>
           </div>
 
           {/* Live caption */}
           <div className="caption-strip rounded-2xl px-5 py-4 flex-1 flex flex-col justify-center min-h-28">
-            <div className="text-[13px] text-white/50 mb-1">Translation</div>
+            <div className="text-[13px] text-white/50 mb-1">You're saying</div>
             <p className="font-display text-3xl sm:text-5xl font-bold leading-[1.05] break-words">
               {shown ? (
                 <>

@@ -847,14 +847,6 @@ export const ASLTrainer: React.FC<ASLTrainerProps> = ({
                 )}
               </div>
 
-              {/* Hardware Condition & Live Sensor Match Status */}
-              <div className="bg-white p-3 rounded-2xl border border-slate-200 text-xs text-slate-700 space-y-1.5">
-                <div className="font-semibold text-slate-900">Arduino Hardware Rule:</div>
-                <div className="font-mono text-[11px] text-signal-800 bg-signal-50 p-2 rounded-xl border border-signal-100">
-                  {activeRule?.conditionCode || 'Custom rule configuration'}
-                </div>
-              </div>
-
               {/* Match Checker */}
               <div className="p-3.5 bg-white rounded-2xl border border-slate-200 flex items-center justify-between">
                 <div>
@@ -905,8 +897,7 @@ export const ASLTrainer: React.FC<ASLTrainerProps> = ({
                 </h3>
                 <p className="text-xs text-slate-500 max-w-md mx-auto mt-1 leading-relaxed">
                   Random letters will flash on screen. You have <strong>strictly 5 seconds</strong> to
-                  replicate each letter with your Arduino glove or the simulator to score points, build streaks,
-                  and set high scores!
+                  make each letter with your glove to score points and build streaks.
                 </p>
               </div>
 
@@ -1226,10 +1217,10 @@ export const ASLTrainer: React.FC<ASLTrainerProps> = ({
                 <button
                   onClick={autoSimulateTimedLetter}
                   className="mt-3 px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold transition-all border border-slate-700 cursor-pointer flex items-center gap-1.5 active:scale-95 shadow-xs"
-                  title="Simulate with Glove: inject the calibrated flex sensor resistance for this letter immediately"
+                  title="Have the app make this letter for you"
                 >
                   <Zap className="w-3.5 h-3.5 text-signal-400" />
-                  <span>Auto-Simulate Pose with Glove</span>
+                  <span>Do it for me</span>
                 </button>
 
                 {/* Collapsible Reference Hint Card */}

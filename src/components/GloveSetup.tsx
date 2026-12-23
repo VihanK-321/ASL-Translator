@@ -182,8 +182,8 @@ export const GloveSetup: React.FC<Props> = ({ sensors, lastLetter, letterCount, 
           <h3 className="font-display text-xl font-bold text-[#0d1321]">You're set up</h3>
           <p className="text-[14px] text-[#3a4150]">
             {status.connected
-              ? 'Sign with the glove on the Translate tab and your words appear as text.'
-              : "The glove isn't connected yet. You can connect it any time from Setup or the Translate tab."}
+              ? 'Sign with the glove on Sign to Speech and your words are written and said aloud.'
+              : "The glove isn't connected yet. You can connect it any time from Setup or Sign to Speech."}
           </p>
         </section>
       )}

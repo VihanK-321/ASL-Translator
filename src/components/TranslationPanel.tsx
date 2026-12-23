@@ -63,7 +63,20 @@ export const TranslationPanel: React.FC<TranslationPanelProps> = ({
   onCompleteWord,
 }) => {
   const { user } = useAuth();
-  const [autoSpeak, setAutoSpeak] = useState(false);
+  // The glove is your voice: each finished word is said aloud (on unless turned off; remembered)
+  const [autoSpeak, setAutoSpeakState] = useState(() => {
+    try {
+      return localStorage.getItem('asl_auto_speak') !== 'off';
+    } catch {
+      return true;
+    }
+  });
+  const setAutoSpeak = (v: boolean) => {
+    setAutoSpeakState(v);
+    try {
+      localStorage.setItem('asl_auto_speak', v ? 'on' : 'off');
+    } catch {}
+  };
   const [copied, setCopied] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [savedSuccess, setSavedSuccess] = useState(false);
@@ -114,18 +127,19 @@ export const TranslationPanel: React.FC<TranslationPanelProps> = ({
     return () => window.removeEventListener('keydown', onKey);
   }, []);
 
-  // Trigger speak when spaces are added or words completed if autoSpeak is on
+  // Say each finished word (or picked phrase, or word sign) aloud as soon as it ends with a space.
+  // Everything added since the last spoken point is said, so "thank you" is said whole.
+  const spokenUpToRef = useRef(assembledText.length);
   useEffect(() => {
-    if (autoSpeak && tokenHistory.length > 0) {
-      const lastToken = tokenHistory[tokenHistory.length - 1];
-      if (lastToken.letter === ' ') {
-        // Find last word
-        const words = assembledText.trim().split(/\s+/);
-        const lastWord = words[words.length - 1];
-        if (lastWord) speakText(lastWord);
-      }
+    if (assembledText.length < spokenUpToRef.current) {
+      spokenUpToRef.current = assembledText.length; // letters were removed or cleared
+      return;
     }
-  }, [tokenHistory, autoSpeak, assembledText]);
+    if (!autoSpeak || !assembledText.endsWith(' ')) return;
+    const fresh = assembledText.slice(spokenUpToRef.current).trim();
+    spokenUpToRef.current = assembledText.length;
+    if (fresh) speakText(fresh);
+  }, [assembledText, autoSpeak]);
 
   // Load user saved translation history from Firestore and LocalStorage
   useEffect(() => {
@@ -365,7 +379,16 @@ export const TranslationPanel: React.FC<TranslationPanelProps> = ({
           </div>
 
           {/* Audio read, copy, and Firebase save */}
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <label className="inline-flex items-center gap-2 text-xs font-semibold text-slate-700 cursor-pointer mr-1">
+              <input
+                type="checkbox"
+                className="a11y-switch scale-75 -mx-1.5"
+                checked={autoSpeak}
+                onChange={(e) => setAutoSpeak(e.target.checked)}
+              />
+              Say each word aloud
+            </label>
             <button
               onClick={() => speakText(assembledText)}
               disabled={!assembledText.trim()}

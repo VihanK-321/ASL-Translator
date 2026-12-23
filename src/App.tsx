@@ -54,15 +54,14 @@ import {
   Smartphone,
 } from 'lucide-react';
 
-type Tab = 'glove' | 'intercom' | 'trainer' | 'calibration' | 'guide' | 'setup';
+type Tab = 'glove' | 'intercom' | 'trainer' | 'setup';
+type SetupPart = 'connect' | 'calibrate' | 'guide';
 
 const MODES: { id: Tab; label: string; hint: string; icon: React.ComponentType<{ className?: string }> }[] = [
-  { id: 'glove', label: 'Translate', hint: 'Glove to English', icon: Hand },
-  { id: 'intercom', label: 'Talk', hint: 'Voice and sign', icon: MessageCircle },
-  { id: 'trainer', label: 'Learn', hint: 'Practice letters', icon: GraduationCap },
-  { id: 'calibration', label: 'Tune', hint: 'Calibrate and record', icon: Sliders },
-  { id: 'guide', label: 'Guide', hint: 'How the glove works', icon: BookOpen },
-  { id: 'setup', label: 'Setup', hint: 'Connect your glove', icon: Plug },
+  { id: 'glove', label: 'Sign to Speech', hint: 'Your signs, written and spoken', icon: Hand },
+  { id: 'intercom', label: 'Speech to Sign', hint: 'Their words, signed and captioned', icon: MessageCircle },
+  { id: 'setup', label: 'Setup', hint: 'Connect, calibrate and how it works', icon: Plug },
+  { id: 'trainer', label: 'Practice', hint: 'Letters, words and phrases', icon: GraduationCap },
 ];
 
 /**
@@ -87,6 +86,7 @@ function ASLTranslatorApp() {
   const [lastEmittedLetter, setLastEmittedLetter] = useState<string | null>(null);
   const [dismissedNotice, setDismissedNotice] = useState(false);
   const [activeTab, setActiveTab] = useState<Tab>('glove');
+  const [setupPart, setSetupPart] = useState<SetupPart>('connect');
   const [soundEnabled, setSoundEnabled] = useState(true);
   const [activeRules, setActiveRules] = useState<ASLRule[]>(getAllActiveRules());
   // This device either has the glove, or shows the glove of another device signed in to the same account
@@ -152,7 +152,7 @@ function ASLTranslatorApp() {
       const t = e.target as HTMLElement | null;
       if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
       if (document.querySelector('[role="dialog"][aria-modal="true"]')) return;
-      const i = ['1', '2', '3', '4', '5', '6'].indexOf(e.key);
+      const i = ['1', '2', '3', '4'].indexOf(e.key);
       if (i >= 0) {
         e.preventDefault();
         switchMode(MODES[i].id);
@@ -686,43 +686,65 @@ function ASLTranslatorApp() {
           </main>
         )}
 
-        {/* TUNE */}
-        {activeTab === 'calibration' && (
-          <main className="mode-enter flex-1 max-w-[1240px] w-full mx-auto px-4 sm:px-6 py-6 space-y-6">
-            <SensorCalibrationStudio
-              currentSensors={sensors}
-              onSetSensors={updateSensors}
-              onRulesUpdated={() => setActiveRules(getAllActiveRules())}
-            />
-          </main>
-        )}
-
-        {/* SETUP */}
+        {/* SETUP: connect the glove, calibrate it, and how it works */}
         {activeTab === 'setup' && (
-          <main className="mode-enter flex-1 max-w-[760px] w-full mx-auto px-4 sm:px-6 py-6">
-            {roleChooser}
-            {!isMirrorReceiver && (
-            <section className="panel panel-pad mt-6">
-              <GloveSetup sensors={sensors} lastLetter={lastEmittedLetter}
-        letterCount={tokens.length} onFinish={() => switchMode('glove')} />
-            </section>
+          <main className="mode-enter flex-1 max-w-[1240px] w-full mx-auto px-4 sm:px-6 py-6 space-y-6">
+            <div className="flex p-1 rounded-2xl bg-[#e1e5ea] w-full sm:w-auto sm:inline-flex" role="tablist" aria-label="Setup">
+              {(
+                [
+                  ['connect', 'Connect'],
+                  ['calibrate', 'Calibrate'],
+                  ['guide', 'How it works'],
+                ] as const
+              ).map(([id, label]) => (
+                <button
+                  key={id}
+                  role="tab"
+                  aria-selected={setupPart === id}
+                  onClick={() => setSetupPart(id)}
+                  className={`flex-1 sm:flex-none h-11 px-5 rounded-xl text-[14px] font-semibold cursor-pointer ${
+                    setupPart === id ? 'bg-white text-[#0d1321] shadow-sm' : 'text-[#3a4150] hover:text-[#0d1321]'
+                  }`}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+            {setupPart === 'connect' && (
+              <div className="max-w-[760px] space-y-6">
+                {roleChooser}
+                {!isMirrorReceiver && (
+                  <section className="panel panel-pad">
+                    <GloveSetup
+                      sensors={sensors}
+                      lastLetter={lastEmittedLetter}
+                      letterCount={tokens.length}
+                      onFinish={() => switchMode('glove')}
+                    />
+                  </section>
+                )}
+              </div>
+            )}
+            {setupPart === 'calibrate' && (
+              <SensorCalibrationStudio
+                currentSensors={sensors}
+                onSetSensors={updateSensors}
+                onRulesUpdated={() => setActiveRules(getAllActiveRules())}
+              />
+            )}
+            {setupPart === 'guide' && (
+              <GloveGuide
+                holdMs={HOLD_MS}
+                repeatMs={REPEAT_MS}
+                onTryLetter={(s) => {
+                  updateSensors(s);
+                  switchMode('glove');
+                }}
+              />
             )}
           </main>
         )}
 
-        {/* GUIDE */}
-        {activeTab === 'guide' && (
-          <main className="mode-enter flex-1 max-w-[1240px] w-full mx-auto px-4 sm:px-6 py-6">
-            <GloveGuide
-              holdMs={HOLD_MS}
-              repeatMs={REPEAT_MS}
-              onTryLetter={(s) => {
-                updateSensors(s);
-                switchMode('glove');
-              }}
-            />
-          </main>
-        )}
         </div>
       </div>
 

@@ -223,7 +223,7 @@ export const AccessibilityPanel: React.FC<Props> = ({ open, onClose, volume, onV
           <h3 className="font-semibold text-[15px] mb-2">Keyboard shortcuts</h3>
           <ul className="text-[14px] space-y-1.5 text-[#3a4150]">
             <li>
-              <kbd className="kbd">1</kbd>–<kbd className="kbd">6</kbd> Switch between Translate, Talk, Learn, Tune, Guide and Setup
+              <kbd className="kbd">1</kbd>–<kbd className="kbd">4</kbd> Switch between Sign to Speech, Speech to Sign, Setup and Practice
             </li>
             <li>
               On Translate: <kbd className="kbd">Space</kbd> adds a space, <kbd className="kbd">Backspace</kbd> removes
