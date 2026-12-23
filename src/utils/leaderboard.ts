@@ -1,6 +1,7 @@
 import { addDoc, collection, getDocs, limit, orderBy, query, serverTimestamp, where, writeBatch } from 'firebase/firestore';
 import { db } from '../firebase.ts';
 import type { AppUser } from '../context/AuthContext.tsx';
+import { isAppropriateName } from './nameFilter.ts';
 
 /** One finished timed challenge */
 export interface ChallengeRun {
@@ -31,6 +32,7 @@ const tidyName = (name: string) => name.replace(/\s+/g, ' ').trim().slice(0, NAM
 export function nameProblem(name: string): string | null {
   if (!name.trim()) return 'Type a name or nickname.';
   if (name.includes('@')) return "Don't use an email address: everyone can see this.";
+  if (!isAppropriateName(name)) return 'Please choose a different name. This one may not be suitable for everyone.';
   return null;
 }
 
@@ -41,12 +43,12 @@ export function nameProblem(name: string): string | null {
 export function publicName(user: AppUser | null): string {
   try {
     const chosen = localStorage.getItem(nameKey(user));
-    if (chosen) return chosen;
+    if (chosen && !nameProblem(chosen)) return chosen;
   } catch {
     // Storage blocked: suggest from the account
   }
   const first = user?.displayName?.trim().split(/\s+/)[0] ?? '';
-  return first && !first.includes('@') ? tidyName(first) : 'Learner';
+  return nameProblem(first) ? 'Learner' : tidyName(first);
 }
 
 function rememberName(user: AppUser | null, name: string) {
@@ -122,7 +124,8 @@ export async function loadLeaderboard(user: AppUser | null): Promise<{ entries: 
       return {
         id: d.id,
         userId: String(x.userId ?? ''),
-        userName: String(x.userName || 'Learner'),
+        // Entries could also be sent without this app's check, so hide a rude name here too
+        userName: isAppropriateName(String(x.userName ?? '')) ? String(x.userName || 'Learner') : 'Learner',
         score: Number(x.score) || 0,
         bestStreak: Number(x.bestStreak) || 0,
         accuracy: Number(x.accuracy) || 0,
