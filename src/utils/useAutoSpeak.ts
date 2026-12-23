@@ -55,5 +55,9 @@ export function useAutoSpeak(sentence: string, active: boolean, hold: boolean) {
   const flush = () => {
     if (active && on) sayNew();
   };
-  return { on, setOn, flush };
+  /** The whole sentence was corrected: say it again from the start, not just its last letters */
+  const restart = () => {
+    spokenUpTo.current = 0;
+  };
+  return { on, setOn, flush, restart };
 }

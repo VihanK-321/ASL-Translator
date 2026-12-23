@@ -56,8 +56,8 @@ export const AISentenceHelper: React.FC<Props> = ({ sentence, onUse }) => {
   if (!on) return null;
   if (!current && !checking)
     return (
-      <p className="flex flex-wrap items-center gap-1 text-[12px] text-[#5b6372] px-1">
-        <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
+      <p className="flex flex-wrap items-center gap-x-1.5 text-[13px] text-white/80 px-1">
+        <Sparkles className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
         AI help is on: your signed sentences are sent to Google to check for wrong letters.
         <button onClick={() => setAIEnabled(false)} className="font-semibold underline underline-offset-2 cursor-pointer">
           Turn off

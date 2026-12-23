@@ -548,6 +548,7 @@ function ASLTranslatorApp() {
     const now = new Date();
     const snap = { ...sensors };
     const full = text.replace(/\s+$/, '') + ' ';
+    voice.restart();
     setTokens([...full].map((ch, i) => ({ id: `ai-${now.getTime()}-${i}`, letter: ch, timestamp: now, source: 'simulator' as const, sensorSnapshot: snap })));
   };
   const savedTurnsRef = useRef(new Set<string>());
