@@ -518,12 +518,12 @@ function ASLTranslatorApp() {
               aria-current={on ? 'page' : undefined}
               aria-keyshortcuts={String(i + 1)}
               title={`${m.label}: ${m.hint} (press ${i + 1})`}
-              className={`rail-btn flex-1 lg:flex-none lg:w-20 min-h-12 flex flex-col items-center justify-center gap-1 rounded-2xl py-1.5 lg:py-3 text-[13px] font-semibold cursor-pointer transition-colors ${
+              className={`rail-btn flex-1 lg:flex-none lg:w-20 min-h-12 flex flex-col items-center justify-center gap-0.5 sm:gap-1 rounded-2xl py-1.5 lg:py-3 text-[13px] font-semibold cursor-pointer transition-colors ${
                 on ? 'bg-white text-[#0d1321]' : 'text-white/65 hover:text-white hover:bg-white/10'
               }`}
             >
               <Icon className="w-5 h-5" aria-hidden="true" />
-              <span>{m.label}</span>
+              <span className="text-[11px] sm:text-[13px] leading-[1.15] text-center px-1">{m.label}</span>
             </button>
           );
         })}
