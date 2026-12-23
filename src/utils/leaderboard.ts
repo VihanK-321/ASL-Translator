@@ -1,4 +1,4 @@
-import { addDoc, collection, getDocs, limit, orderBy, query, serverTimestamp } from 'firebase/firestore';
+import { addDoc, collection, getDocs, limit, orderBy, query, serverTimestamp, where, writeBatch } from 'firebase/firestore';
 import { db } from '../firebase.ts';
 import type { AppUser } from '../context/AuthContext.tsx';
 
@@ -23,10 +23,38 @@ const LOCAL_KEY = 'asl_learning_leaderboard';
 // Sample names shipped in older versions; dropped so only real results show
 const OLD_SAMPLE_IDS = new Set(['lead-1', 'lead-2', 'lead-3', 'lead-4', 'lead-5', 'lead-6']);
 
-/** The name everyone sees. Anyone can read the board, so never any part of an email. */
+export const NAME_MAX = 20;
+const nameKey = (user: AppUser | null) => `asl_leaderboard_name_${user?.uid ?? 'local'}`;
+const tidyName = (name: string) => name.replace(/\s+/g, ' ').trim().slice(0, NAME_MAX);
+
+/** Why a name can't be used, or null if it can */
+export function nameProblem(name: string): string | null {
+  if (!name.trim()) return 'Type a name or nickname.';
+  if (name.includes('@')) return "Don't use an email address: everyone can see this.";
+  return null;
+}
+
+/**
+ * The name to suggest: the nickname chosen before on this device, else just the first name.
+ * Anyone can read the board, so never any part of an email.
+ */
 export function publicName(user: AppUser | null): string {
-  const name = user?.displayName?.trim() ?? '';
-  return name && !name.includes('@') ? name.slice(0, 40) : 'Learner';
+  try {
+    const chosen = localStorage.getItem(nameKey(user));
+    if (chosen) return chosen;
+  } catch {
+    // Storage blocked: suggest from the account
+  }
+  const first = user?.displayName?.trim().split(/\s+/)[0] ?? '';
+  return first && !first.includes('@') ? tidyName(first) : 'Learner';
+}
+
+function rememberName(user: AppUser | null, name: string) {
+  try {
+    localStorage.setItem(nameKey(user), name);
+  } catch {
+    // Only means it is asked again next time
+  }
 }
 
 function loadDeviceEntries(): LeaderboardEntry[] {
@@ -45,8 +73,12 @@ function loadDeviceEntries(): LeaderboardEntry[] {
 }
 
 /** Saves a finished run: to the shared board when signed in, otherwise on this device. */
-export async function submitRun(user: AppUser | null, run: ChallengeRun): Promise<void> {
-  const entry = { userId: user?.uid ?? 'local-learner', userName: publicName(user), ...run };
+export async function submitRun(user: AppUser | null, run: ChallengeRun, name: string): Promise<void> {
+  const problem = nameProblem(name);
+  if (problem) throw new Error(problem);
+  const userName = tidyName(name);
+  rememberName(user, userName);
+  const entry = { userId: user?.uid ?? 'local-learner', userName, ...run };
   if (!user || user.isLocalMode) {
     const all = [...loadDeviceEntries(), { ...entry, id: `lead-${Date.now()}` }];
     localStorage.setItem(LOCAL_KEY, JSON.stringify(all.sort((a, b) => b.score - a.score).slice(0, 25)));
@@ -55,6 +87,23 @@ export async function submitRun(user: AppUser | null, run: ChallengeRun): Promis
   // Offline, Firestore would wait silently for a connection, so say so instead
   if (!navigator.onLine) throw new Error('No internet connection');
   await addDoc(collection(db, 'leaderboards'), { ...entry, createdAt: serverTimestamp() });
+}
+
+/** Changes the player's name, on the scores they already added too. */
+export async function renamePlayer(user: AppUser | null, name: string): Promise<void> {
+  const problem = nameProblem(name);
+  if (problem) throw new Error(problem);
+  const userName = tidyName(name);
+  if (!user || user.isLocalMode) {
+    localStorage.setItem(LOCAL_KEY, JSON.stringify(loadDeviceEntries().map((e) => ({ ...e, userName }))));
+  } else {
+    if (!navigator.onLine) throw new Error('No internet connection');
+    const mine = await getDocs(query(collection(db, 'leaderboards'), where('userId', '==', user.uid), limit(500)));
+    const batch = writeBatch(db);
+    mine.forEach((d) => batch.update(d.ref, { userName }));
+    await batch.commit();
+  }
+  rememberName(user, userName);
 }
 
 /** The top 25, plus this device's own scores when not signed in. */

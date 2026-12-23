@@ -36,7 +36,8 @@ import { getTechniqueTip } from '../utils/aslTechniqueTips.ts';
 import { TrainingProgressWidget } from './TrainingProgressWidget.tsx';
 import { ASLLeaderboard } from './ASLLeaderboard.tsx';
 import { useAuth } from '../context/AuthContext.tsx';
-import { publicName, submitRun, type ChallengeRun } from '../utils/leaderboard.ts';
+import { nameProblem, publicName, submitRun, type ChallengeRun } from '../utils/leaderboard.ts';
+import { NicknameField } from './NicknameField.tsx';
 import { PhraseVideoLessons } from './PhraseVideoLessons.tsx';
 import { SignDictionary } from './SignDictionary.tsx';
 import {
@@ -209,6 +210,7 @@ export const ASLTrainer: React.FC<ASLTrainerProps & { openPart?: { part: Practic
   const { user } = useAuth();
   const [playedType, setPlayedType] = useState<'sprint' | 'survival' | 'endless'>('sprint');
   const [scoreState, setScoreState] = useState<'idle' | 'sending' | 'sent' | 'error'>('idle');
+  const [scoreName, setScoreName] = useState(() => publicName(user));
   // A round with letters tapped under the avatar, not signed, stays off the leaderboard
   const [roundHelped, setRoundHelped] = useState(false);
   const seenTapsRef = useRef(tappedLetters);
@@ -240,7 +242,7 @@ export const ASLTrainer: React.FC<ASLTrainerProps & { openPart?: { part: Practic
     if (!finishedRun || roundHelped || scoreState === 'sending' || scoreState === 'sent') return;
     setScoreState('sending');
     try {
-      await submitRun(user, finishedRun);
+      await submitRun(user, finishedRun, scoreName);
       setScoreState('sent');
       setTrainerMode('leaderboard');
     } catch (err) {
@@ -575,6 +577,7 @@ export const ASLTrainer: React.FC<ASLTrainerProps & { openPart?: { part: Practic
     if (type) setTimedGameType(type);
     setPlayedType(type ?? timedGameType);
     setScoreState('idle');
+    setScoreName(publicName(user));
     setRoundHelped(false);
     setTimedScore(0);
     setTimedStreak(0);
@@ -1095,10 +1098,11 @@ export const ASLTrainer: React.FC<ASLTrainerProps & { openPart?: { part: Practic
                     </p>
                   )}
                   {finishedRun && finishedRun.score > 0 && !roundHelped && (
-                    <div className="border-t border-slate-100 pt-3 space-y-2">
+                    <div className="border-t border-slate-100 pt-3 space-y-3">
+                      {scoreState !== 'sent' && <NicknameField value={scoreName} onChange={setScoreName} />}
                       <button
                         onClick={sendScore}
-                        disabled={scoreState === 'sending' || scoreState === 'sent'}
+                        disabled={scoreState === 'sending' || scoreState === 'sent' || !!nameProblem(scoreName)}
                         className="w-full min-h-11 rounded-xl text-sm font-bold bg-slate-900 hover:bg-slate-800 text-white inline-flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60 disabled:cursor-default"
                       >
                         <Trophy className="w-4 h-4" aria-hidden="true" />
@@ -1111,7 +1115,7 @@ export const ASLTrainer: React.FC<ASLTrainerProps & { openPart?: { part: Practic
                       <p className="text-[13px] text-slate-600">
                         {!user || user.isLocalMode
                           ? "You're not signed in, so it shows on this device only."
-                          : `Everyone will see it as "${publicName(user)}". Your email is never shown or saved with it.`}
+                          : 'Your email is never shown or saved with it.'}
                       </p>
                       {scoreState === 'error' && (
                         <p role="alert" className="text-[13px] font-semibold text-[#c2361a]">

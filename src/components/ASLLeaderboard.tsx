@@ -1,13 +1,19 @@
 import React, { useEffect, useState } from 'react';
-import { Trophy, Play } from 'lucide-react';
+import { Trophy, Play, Pencil } from 'lucide-react';
 import { useAuth } from '../context/AuthContext.tsx';
-import { loadLeaderboard, type LeaderboardEntry } from '../utils/leaderboard.ts';
+import { loadLeaderboard, nameProblem, publicName, renamePlayer, type LeaderboardEntry } from '../utils/leaderboard.ts';
+import { NicknameField } from './NicknameField.tsx';
 
 /** Best scores from the timed challenge. Only real results: no sample players, and no emails. */
 export const ASLLeaderboard: React.FC<{ onPlay: () => void }> = ({ onPlay }) => {
   const { user } = useAuth();
   const [entries, setEntries] = useState<LeaderboardEntry[] | null>(null);
   const [offline, setOffline] = useState(false);
+  // Changing the name on scores already added; null while not editing
+  const [newName, setNewName] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const [reloads, setReloads] = useState(0);
 
   useEffect(() => {
     let current = true;
@@ -19,7 +25,26 @@ export const ASLLeaderboard: React.FC<{ onPlay: () => void }> = ({ onPlay }) => 
     return () => {
       current = false;
     };
-  }, [user]);
+  }, [user, reloads]);
+
+  const isMine = (e: LeaderboardEntry) => !!e.deviceOnly || e.userId === user?.uid;
+  const myEntry = entries?.find(isMine);
+  const saveName = async (ev: React.FormEvent) => {
+    ev.preventDefault();
+    if (newName === null || nameProblem(newName) || saving) return;
+    setSaving(true);
+    setFailed(false);
+    try {
+      await renamePlayer(user, newName);
+      setNewName(null);
+      setReloads((n) => n + 1);
+    } catch (err) {
+      console.warn('Name not changed:', err);
+      setFailed(true);
+    } finally {
+      setSaving(false);
+    }
+  };
 
   return (
     <div className="space-y-4">
@@ -58,10 +83,49 @@ export const ASLLeaderboard: React.FC<{ onPlay: () => void }> = ({ onPlay }) => 
         </div>
       )}
 
+      {myEntry && newName === null && (
+        <button
+          onClick={() => {
+            setFailed(false);
+            setNewName(myEntry.userName || publicName(user));
+          }}
+          className="min-h-11 px-4 rounded-xl text-sm font-bold bg-white border border-slate-300 hover:border-slate-500 text-slate-900 inline-flex items-center gap-2 cursor-pointer"
+        >
+          <Pencil className="w-4 h-4" aria-hidden="true" />
+          Change my name
+        </button>
+      )}
+      {newName !== null && (
+        <form onSubmit={saveName} className="p-4 rounded-2xl border border-slate-200 bg-slate-50 space-y-3">
+          <NicknameField value={newName} onChange={setNewName} />
+          <div className="flex gap-2">
+            <button
+              type="submit"
+              disabled={saving || !!nameProblem(newName)}
+              className="min-h-11 px-4 rounded-xl text-sm font-bold bg-slate-900 hover:bg-slate-800 text-white cursor-pointer disabled:opacity-60 disabled:cursor-default"
+            >
+              {saving ? 'Saving…' : 'Save name'}
+            </button>
+            <button
+              type="button"
+              onClick={() => setNewName(null)}
+              className="min-h-11 px-4 rounded-xl text-sm font-bold text-slate-700 hover:bg-slate-200 cursor-pointer"
+            >
+              Cancel
+            </button>
+          </div>
+          {failed && (
+            <p role="alert" className="text-[13px] font-semibold text-[#c2361a]">
+              That didn't save. Check your internet connection and try again.
+            </p>
+          )}
+        </form>
+      )}
+
       {!!entries?.length && (
         <ol className="space-y-2">
           {entries.map((e, i) => {
-            const mine = e.deviceOnly || e.userId === user?.uid;
+            const mine = isMine(e);
             return (
               <li
                 key={e.id}
