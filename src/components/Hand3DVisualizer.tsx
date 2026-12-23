@@ -37,6 +37,8 @@ interface Hand3DVisualizerProps {
   onLetterSelect?: (letter: string) => void;
   /** Show the five finger readings under the hand. Off where the page already shows them. */
   showReadings?: boolean;
+  /** Goes up with every letter added; a new letter ends the resting pose after a whole sign. */
+  letterTick?: number;
 }
 
 // Finger joint configuration interface for target ASL poses
@@ -383,6 +385,19 @@ function getLetterPose(letter: string): HandPose {
         pinky: { spread: deg(16), mcp: deg(0), pip: deg(0), dip: deg(0) },
       };
 
+    // A relaxed hand hanging at rest: fingers gently curled
+    case 'REST': {
+      const f = (spread: number, k: number) => ({ spread: deg(spread), mcp: deg(18 + k), pip: deg(22 + k), dip: deg(12) });
+      return {
+        wrist: { pitch: 0, yaw: 0, roll: 0 },
+        thumb: { cmcSpread: deg(15), cmcOpposition: deg(20), cmcForward: deg(10), mcp: deg(12), ip: deg(10) },
+        index: f(-2, 0),
+        middle: f(0, 4),
+        ring: f(2, 8),
+        pinky: f(4, 12),
+      };
+    }
+
     // Hand shapes used inside whole signs (see utils/avatarSigns.ts)
     case 'FLAT':
     case 'BENT': {
@@ -623,6 +638,7 @@ export const Hand3DVisualizer: React.FC<Hand3DVisualizerProps> = ({
   targetLetter,
   onLetterSelect,
   showReadings = true,
+  letterTick = 0,
 }) => {
   const mountRef = useRef<HTMLDivElement>(null);
   const [autoRotate, setAutoRotate] = useState(false);
@@ -678,8 +694,22 @@ export const Hand3DVisualizer: React.FC<Hand3DVisualizerProps> = ({
     }
   }, [manualLetter, targetLetter, detectedLetter, sensors]);
 
+  // After a whole sign (a word), the hands go to rest instead of jumping back to the last letter
+  // shown; the next letter brings the fingerspelling hand back.
+  const restRef = useRef({ on: false, since: 0 });
+  const [resting, setResting] = useState(false);
+  const endRest = () => {
+    restRef.current.on = false;
+    setResting(false);
+  };
+  useEffect(() => {
+    // A letter added along with the sign itself (a picked phrase) doesn't end the rest
+    if (restRef.current.on && performance.now() - restRef.current.since > 400) endRest();
+  }, [letterTick]);
+
   // Handle letter button clicks from the quick ASL carousel
   const handleQuickLetter = (letter: string) => {
+    endRest();
     setManualLetter(letter);
     setActiveLetterDisplay(letter);
     targetPoseRef.current = getLetterPose(letter);
@@ -1680,6 +1710,10 @@ export const Hand3DVisualizer: React.FC<Hand3DVisualizerProps> = ({
       play.start = performance.now();
       play.speed = speed;
       setSigningLabel(sign.id.startsWith('letter-') ? null : sign.label);
+      if (!sign.id.startsWith('letter-')) {
+        restRef.current = { on: true, since: performance.now() };
+        setResting(true);
+      }
     });
     const shapeCache = new Map<string, HandPose>();
     const shapePose = (shape: string) => {
@@ -1794,6 +1828,27 @@ export const Hand3DVisualizer: React.FC<Hand3DVisualizerProps> = ({
     let frameDt = 1 / 60;
     let lastFrameAt = 0;
     const ease = (f: number) => 1 - Math.pow(1 - f, frameDt * 60);
+    // Resting arms: the right arm eases down to hang like the left one (between and after words)
+    const REST_ARM = [75, 0, 0];
+    const restState = { w: 0, t: 0 };
+    const applyRest = (on: boolean, now: number) => {
+      const dt = restState.t ? Math.min(0.2, now - restState.t) : 0;
+      restState.t = now;
+      restState.w += ((on ? 1 : 0) - restState.w) * (1 - Math.exp(-dt * 7));
+      if (restState.w < 0.002 || !modelReady) return;
+      const D = Math.PI / 180;
+      const names = ['RightArm', 'RightForeArm', 'RightHand'];
+      const saved = names.map((n) => mBones[n]?.quaternion.clone());
+      setBone('RightArm', REST_ARM[0] * D, REST_ARM[1] * D, REST_ARM[2] * D);
+      setBone('RightForeArm', 0, 0, 0);
+      setBone('RightHand', 0, 0, 0);
+      const w = smooth(restState.w);
+      names.forEach((n, i) => {
+        const b = mBones[n];
+        const s0 = saved[i];
+        if (b && s0) b.quaternion.copy(s0.slerp(b.quaternion, w));
+      });
+    };
     const aimState = { w: 0, last: null as (typeof LETTER_AIMS)[string] | null, t: 0 };
     const applyLetterAim = (aim: (typeof LETTER_AIMS)[string] | undefined, now: number) => {
       const dt = aimState.t ? Math.min(0.2, now - aimState.t) : 0;
@@ -1975,8 +2030,13 @@ export const Hand3DVisualizer: React.FC<Hand3DVisualizerProps> = ({
       const wide = signFrame && !(play.sign?.id.startsWith('letter-')) ? 1 : 0;
       camera.position.z += (cameraZoomRef.current * fit * (1 + 0.25 * wide) - camera.position.z) * ease(0.08);
       camera.position.y += (0.7 - 0.75 * wide - camera.position.y) * ease(0.08);
+      const resting = restRef.current.on;
       const shapeTarget =
-        signFrame && signFrame.holding && signFrame.R ? shapePose(signFrame.R.shape) : targetPoseRef.current;
+        signFrame && signFrame.holding && signFrame.R
+          ? shapePose(signFrame.R.shape)
+          : resting
+            ? shapePose('REST')
+            : targetPoseRef.current;
 
       // Smooth joint interpolation (0.15 = quick, natural fingerspelling transition)
       lerpPose(currentPoseRef.current, shapeTarget, ease(signFrame ? 0.22 : 0.16));
@@ -2061,7 +2121,8 @@ export const Hand3DVisualizer: React.FC<Hand3DVisualizerProps> = ({
       avatarRoot.rotation.y = handRotationRef.current.y;
       if (modelReady) {
         poseMichelle(pose);
-        applyLetterAim(signFrame ? undefined : LETTER_AIMS[shownLetterRef.current ?? ''], tNow);
+        applyRest(resting, tNow);
+        applyLetterAim(signFrame || resting ? undefined : LETTER_AIMS[shownLetterRef.current ?? ''], tNow);
         if (signFrame) applySign(signFrame);
         updateFace(faceTarget(signFrame), tNow);
         if (mBones.Head) {
@@ -2203,7 +2264,7 @@ export const Hand3DVisualizer: React.FC<Hand3DVisualizerProps> = ({
               <div className="text-[10px] uppercase font-bold text-signal-700 tracking-wider">Signing</div>
               <div className="font-display text-lg font-extrabold text-slate-900 leading-tight">{signingLabel}</div>
             </div>
-          ) : activeLetterDisplay ? (
+          ) : activeLetterDisplay && !resting ? (
             <div className="bg-white/90 backdrop-blur-md border border-signal-200 rounded-2xl p-3 shadow-md flex items-center gap-3">
               <div className="w-10 h-10 rounded-xl bg-signal-50 border border-signal-200 flex items-center justify-center font-extrabold text-2xl text-signal-700">
                 {activeLetterDisplay.toUpperCase()}
@@ -2217,7 +2278,7 @@ export const Hand3DVisualizer: React.FC<Hand3DVisualizerProps> = ({
                 </div>
               </div>
             </div>
-          ) : (
+          ) : resting ? null : (
             <div className="bg-white/90 backdrop-blur-md border border-slate-200 rounded-2xl px-3 py-2 text-xs text-slate-600">
               Analog Sensor Mode (No Discrete Match)
             </div>

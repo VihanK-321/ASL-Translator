@@ -405,6 +405,7 @@ function ASLTranslatorApp() {
       targetLetter={studyLetter}
       onLetterSelect={handleEmitLetter}
       showReadings={showReadings}
+      letterTick={tokens.length}
     />
   );
   const hand = renderHand(false);
