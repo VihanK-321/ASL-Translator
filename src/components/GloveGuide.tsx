@@ -73,7 +73,7 @@ const Section: React.FC<{
   sub: string;
   children: React.ReactNode;
 }> = ({ icon: Icon, title, sub, children }) => (
-  <section className="panel panel-pad space-y-5">
+  <section className="panel panel-pad space-y-3 sm:space-y-5">
     <div className="panel-head">
       <div className="flex items-center gap-3">
         <div className="panel-icon" aria-hidden="true">
@@ -124,7 +124,7 @@ export const GloveGuide: React.FC<Props & { part: GuidePart; onPart: (p: GuidePa
   const pos = (v: number) => Math.max(0, Math.min(100, ((v - 800) / 200) * 100));
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-3 sm:space-y-6">
       <SubTabs label="How it works" tabs={GUIDE_PARTS} value={part} onChange={onPart} />
 
       {/* Overview */}
@@ -141,7 +141,7 @@ export const GloveGuide: React.FC<Props & { part: GuidePart; onPart: (p: GuidePa
           {FLOW.map((step, i) => {
             const Icon = step.icon;
             return (
-              <li key={step.title} className="relative rounded-2xl bg-white/6 border border-white/8 p-3 sm:p-4">
+              <li key={step.title} className="relative rounded-2xl bg-white/6 border border-white/8 px-3 py-2 sm:p-4">
                 <div className="flex items-center gap-2">
                   <span className="w-7 h-7 rounded-full bg-[#ff5b2e] text-white text-[13px] font-bold flex items-center justify-center">
                     {i + 1}
@@ -149,7 +149,7 @@ export const GloveGuide: React.FC<Props & { part: GuidePart; onPart: (p: GuidePa
                   <Icon className="w-4 h-4 text-[#ff9e7d]" aria-hidden="true" />
                   <span className="font-display font-bold">{step.title}</span>
                 </div>
-                <p className="text-[13px] text-white/70 mt-1 sm:mt-2 leading-snug">{step.text}</p>
+                <p className="text-[13px] text-white/70 mt-0.5 sm:mt-2 leading-snug">{step.text}</p>
               </li>
             );
           })}
@@ -158,7 +158,7 @@ export const GloveGuide: React.FC<Props & { part: GuidePart; onPart: (p: GuidePa
       )}
 
       {part === 'sensors' && (
-      <div className="grid gap-6 lg:grid-cols-2">
+      <div className="grid gap-3 sm:gap-6 lg:grid-cols-2">
         {/* The five sensors */}
         <Section icon={Hand} title="The five sensors" sub="Which finger is wired to which Arduino pin">
           <ul className="space-y-2">
@@ -362,12 +362,12 @@ export const GloveGuide: React.FC<Props & { part: GuidePart; onPart: (p: GuidePa
             </div>
           ))}
         </div>
-        <p className="text-[14px] text-[#3a4150]">
+        <p className="text-[13px] sm:text-[14px] text-[#3a4150]">
           Most everyday ASL words also use movement, where the hand is, or a second hand, which flex sensors can't feel.
           The glove only knows the words whose finger bends are different from every letter. A word sign adds the whole
           word to your sentence, with spaces around it.
         </p>
-        <div className="rounded-2xl bg-[#fff6f2] border border-[#ffd9cc] p-4 text-[14px] text-[#3a4150]">
+        <div className="rounded-2xl bg-[#fff6f2] border border-[#ffd9cc] p-3 sm:p-4 text-[13px] sm:text-[14px] text-[#3a4150]">
           <strong>Add your own words</strong> in <strong>Setup → Calibrate</strong>: pick a word such as hello, thank you or
           water, make its hand shape, and capture it. If that hand shape is already a letter, the app warns you, because
           saving it would replace the letter.
@@ -379,7 +379,7 @@ export const GloveGuide: React.FC<Props & { part: GuidePart; onPart: (p: GuidePa
         {part === 'basics' && (
         <Section icon={Timer} title="Hold to count" sub="Why letters don't appear the instant your hand moves">
           <div className="flex items-center gap-5">
-            <svg viewBox="0 0 100 100" className="w-24 h-24 -rotate-90 shrink-0" aria-hidden="true">
+            <svg viewBox="0 0 100 100" className="hidden sm:block w-24 h-24 -rotate-90 shrink-0" aria-hidden="true">
               <circle cx="50" cy="50" r="44" fill="none" stroke="#eef0f3" strokeWidth="8" />
               <circle
                 cx="50"
@@ -442,13 +442,13 @@ export const GloveGuide: React.FC<Props & { part: GuidePart; onPart: (p: GuidePa
       {/* Connecting */}
       {part === 'connect' && (
       <Section icon={Usb} title="Connecting the glove" sub="Plug in by USB, then press Connect glove in Setup or on Sign to Speech">
-        <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
+        <div className="grid gap-2 sm:gap-3 md:grid-cols-2 xl:grid-cols-4">
           {[
             {
               icon: Laptop,
               title: 'Computer',
               ok: true,
-              text: 'Chrome or Edge. Plug the glove in by USB, press Connect Arduino Glove via USB and pick the board. Runs at 9600 baud.',
+              text: 'Chrome or Edge. Plug the glove in by USB, press Connect glove and pick it from the list. Runs at 9600 baud.',
             },
             {
               icon: Smartphone,
@@ -482,7 +482,7 @@ export const GloveGuide: React.FC<Props & { part: GuidePart; onPart: (p: GuidePa
                     {c.ok ? 'Works' : 'Not supported'}
                   </span>
                 </div>
-                <p className="text-[13px] text-[#3a4150] mt-2 leading-snug">{c.text}</p>
+                <p className="text-[13px] text-[#3a4150] mt-1 sm:mt-2 leading-snug">{c.text}</p>
               </div>
             );
           })}

@@ -70,7 +70,7 @@ export const GloveCode: React.FC = () => {
         </div>
       </div>
       <p className="text-[13px] text-[#3a4150]">{s.about}</p>
-      <pre className="p-4 bg-[#0d1321] text-[#e6e8ec] rounded-2xl text-[12px] leading-relaxed font-mono max-h-96 overflow-auto">
+      <pre className="p-4 bg-[#0d1321] text-[#e6e8ec] rounded-2xl text-[12px] leading-relaxed font-mono max-h-72 sm:max-h-96 overflow-auto">
         {s.code}
       </pre>
       <p className="text-[13px] text-[#5b6372]">

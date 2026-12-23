@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react';
+import React from 'react';
 import {
   Hand,
   MessageCircle,
@@ -8,6 +8,8 @@ import {
   LifeBuoy,
   Rocket,
   ChevronDown,
+  ChevronLeft,
+  ChevronRight,
   Wrench,
 } from 'lucide-react';
 
@@ -42,22 +44,31 @@ const Steps: React.FC<{ items: React.ReactNode[] }> = ({ items }) => (
 
 /**
  * How to use the app, for the person wearing the glove and the people they talk with.
- * The technical side (sensors, wiring, code) is tucked into a closed section at the end.
+ * The technical side (sensors, wiring, code) has its own view, opened from the last row.
  */
 export const UserGuide: React.FC<{
   builderGuide: React.ReactNode;
-  /** The builders section is open (the Go to menu opens it at a topic) */
+  /** The builders view is showing (the Go to menu opens it at a topic) */
   builderOpen: boolean;
   onBuilderOpen: (open: boolean) => void;
 }> = ({ builderGuide, builderOpen, onBuilderOpen }) => {
-  const builderRef = useRef<HTMLDetailsElement>(null);
-  // Opened from the Go to menu: bring it into view
-  useEffect(() => {
-    if (builderOpen) builderRef.current?.scrollIntoView({ block: 'start' });
-  }, [builderOpen]);
+  if (builderOpen) {
+    return (
+      <div className="space-y-3">
+        <button
+          onClick={() => onBuilderOpen(false)}
+          className="inline-flex items-center gap-1 min-h-10 pr-3 text-[14px] font-semibold text-[#3a4150] hover:text-[#0d1321] cursor-pointer"
+        >
+          <ChevronLeft className="w-5 h-5" aria-hidden="true" />
+          Back to the user guide
+        </button>
+        {builderGuide}
+      </div>
+    );
+  }
   return (
   <div className="space-y-3">
-    <Part icon={Rocket} title="Getting started" startOpen={!builderOpen}>
+    <Part icon={Rocket} title="Getting started" startOpen>
       <Steps
         items={[
           <>Put the glove on and plug it into your computer or Android phone with its USB cable.</>,
@@ -155,29 +166,24 @@ export const UserGuide: React.FC<{
     </Part>
 
     {/* The technical side, for building or fixing the glove */}
-    <details
-      ref={builderRef}
-      className="panel group"
-      open={builderOpen}
-      onToggle={(e) => {
-        const open = (e.currentTarget as HTMLDetailsElement).open;
-        if (open !== builderOpen) onBuilderOpen(open);
+    <button
+      onClick={() => {
+        onBuilderOpen(true);
+        window.scrollTo(0, 0);
       }}
+      className="panel w-full text-left px-4 sm:px-5 py-3 flex items-center justify-between gap-3 cursor-pointer"
     >
-      <summary className="px-4 sm:px-5 py-3 flex items-center justify-between gap-3 cursor-pointer list-none">
-        <span className="flex items-center gap-3">
-          <span className="panel-icon" aria-hidden="true">
-            <Wrench />
-          </span>
-          <span>
-            <span className="panel-title block">For builders: how the glove works</span>
-            <span className="panel-sub block">Sensors, wiring, how letters are read, and the Arduino code</span>
-          </span>
+      <span className="flex items-center gap-3">
+        <span className="panel-icon" aria-hidden="true">
+          <Wrench />
         </span>
-        <ChevronDown className="w-5 h-5 text-[#5b6372] transition-transform group-open:rotate-180" aria-hidden="true" />
-      </summary>
-      {builderOpen && <div className="px-3 sm:px-5 pb-5">{builderGuide}</div>}
-    </details>
+        <span>
+          <span className="panel-title block">For builders: how the glove works</span>
+          <span className="panel-sub block">Sensors, wiring, how letters are read, and the Arduino code</span>
+        </span>
+      </span>
+      <ChevronRight className="w-5 h-5 shrink-0 text-[#5b6372]" aria-hidden="true" />
+    </button>
   </div>
   );
 };
