@@ -1174,6 +1174,9 @@ export const Hand3DVisualizer: React.FC<Hand3DVisualizerProps> = ({
         if (disposed) return;
         markLoad('Graphics card ready');
         avatarRoot.add(model);
+        // Only now may he be posed and measured: until he is in the scene his bones' positions are
+        // not kept up to date, and his chin would be measured far above his head
+        modelReady = true;
         setAvatarShown(true);
         requestAnimationFrame(() => requestAnimationFrame(() => markLoad('Avatar on screen')));
       };
@@ -1186,7 +1189,6 @@ export const Hand3DVisualizer: React.FC<Hand3DVisualizerProps> = ({
       });
       renderer.compileAsync(model, camera, scene).then(reveal, reveal);
       currentModel = model;
-      modelReady = true;
       findFaceMorphs(model);
       // The add-on brows and mouth were made for Michelle's painted face; other avatars
       // either have their own moving face (driven below) or keep their own static one
