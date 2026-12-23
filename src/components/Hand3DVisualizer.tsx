@@ -1733,14 +1733,17 @@ export const Hand3DVisualizer: React.FC<Hand3DVisualizerProps> = ({
     };
     const fitToFace = (p: SignV3): SignV3 => {
       const [x, y, z] = p;
-      if (y <= REF.shoulderY) return p;
+      // His neck and chest are longer than Michelle's, so signs on or in front of the chest move up
+      // with his chin and keep their distance from it. This fades out toward the waist.
+      const lift = body.chinY - REF.chinY;
+      if (y <= REF.shoulderY) return [x, y + lift * Math.min(1, Math.max(0, (y + 1) / 0.8)), z];
       const k = (body.foreheadY - body.chinY) / (REF.foreheadY - REF.chinY); // face size against Michelle's
       // From the shoulders up to the chin, ease from body spacing into face spacing
       const b = Math.min(1, (y - REF.shoulderY) / (REF.chinY - REF.shoulderY));
       const y2 =
         y >= REF.chinY
           ? body.chinY + (y - REF.chinY) * k
-          : REF.shoulderY + ((y - REF.shoulderY) * (body.chinY - REF.shoulderY)) / (REF.chinY - REF.shoulderY);
+          : y + lift;
       const s = 1 + (k - 1) * b;
       return [x * s, y2, z + (body.faceZ - REF.faceZ) * b];
     };
