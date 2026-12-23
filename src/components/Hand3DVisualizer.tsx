@@ -20,7 +20,6 @@ import {
   playAvatarSign,
 } from '../utils/avatarSigns.ts';
 import {
-  RotateCcw,
   Maximize2,
   Compass,
   Play,
@@ -567,8 +566,10 @@ function getSensorsPose(sensors: SensorReading): HandPose {
   };
 }
 
-// How far the camera sits from the signing avatar (head, hands and chest in view)
-const AVATAR_ZOOM = 8.4;
+// The camera never moves: it faces the avatar, centred, far enough back for the whole signing space.
+// On narrow panels it sits further back, so a hand out to the side (fingerspelling) isn't cut off.
+const CAMERA_Y = 0;
+const cameraDistance = (aspect: number) => Math.max(10.5, 13.4 / aspect);
 
 // Michelle's pose: arm angles (degrees, added to her T-pose) and which local axis bends each finger joint
 // Load the avatar model once and keep it for the whole visit
@@ -681,7 +682,7 @@ if (typeof window !== 'undefined') loadAvatar().catch(() => {});
 const AVATAR_CFG = {
   height: 13.7,
   headY: 0.6,
-  offsetX: 0.7,
+  offsetX: 0,
   arm: [50, 0, -35],
   fore: [-135, 90, 0],
   hand: [0, -12, 0],
@@ -698,12 +699,10 @@ export const Hand3DVisualizer: React.FC<Hand3DVisualizerProps> = ({
   letterTick = 0,
 }) => {
   const mountRef = useRef<HTMLDivElement>(null);
-  const [autoRotate, setAutoRotate] = useState(false);
   const [manualLetter, setManualLetter] = useState<string | null>(targetLetter || null);
   const [activeLetterDisplay, setActiveLetterDisplay] = useState<string | null>(
     targetLetter || detectedLetter || 'A'
   );
-  const [cameraView, setCameraView] = useState<'perspective' | 'front' | 'side' | 'top'>('perspective');
   // The whole sign she is making right now ("THANK YOU"), if any
   const [signingLabel, setSigningLabel] = useState<string | null>(null);
   // False until her model is on screen (shows a "Loading the avatar" note)
@@ -720,13 +719,6 @@ export const Hand3DVisualizer: React.FC<Hand3DVisualizerProps> = ({
     if (activeLetterDisplay === 'J') playAvatarSign(AVATAR_SIGNS['letter-j']);
     if (activeLetterDisplay === 'Z') playAvatarSign(AVATAR_SIGNS['letter-z']);
   }, [activeLetterDisplay]);
-
-  // Interactive mouse drag orbit controls refs
-  const isDraggingRef = useRef(false);
-  const previousMousePositionRef = useRef({ x: 0, y: 0 });
-  const targetRotationRef = useRef({ x: deg(3), y: deg(-6) });
-  const handRotationRef = useRef({ x: deg(3), y: deg(-6) });
-  const cameraZoomRef = useRef(AVATAR_ZOOM);
 
   // Animation pose interpolation refs
   const initialLetter = targetLetter || detectedLetter || 'A';
@@ -787,7 +779,7 @@ export const Hand3DVisualizer: React.FC<Hand3DVisualizerProps> = ({
     const height = container.clientHeight || 340;
 
     const camera = new THREE.PerspectiveCamera(38, width / height, 0.1, 1000);
-    camera.position.set(0, 0.7, cameraZoomRef.current);
+    camera.position.set(0, CAMERA_Y, cameraDistance(width / height));
 
     stagesMounted++;
     const renderer = getRenderer();
@@ -1959,65 +1951,6 @@ export const Hand3DVisualizer: React.FC<Hand3DVisualizerProps> = ({
       }
     };
 
-    // 5. Mouse Interaction / Orbit controls
-    const onMouseDown = (e: MouseEvent) => {
-      isDraggingRef.current = true;
-      previousMousePositionRef.current = { x: e.clientX, y: e.clientY };
-    };
-
-    const onMouseMove = (e: MouseEvent) => {
-      if (!isDraggingRef.current) return;
-      const deltaX = e.clientX - previousMousePositionRef.current.x;
-      const deltaY = e.clientY - previousMousePositionRef.current.y;
-
-      targetRotationRef.current.y += deltaX * 0.01;
-      targetRotationRef.current.x = Math.max(-Math.PI / 2.2, Math.min(Math.PI / 2.2, targetRotationRef.current.x + deltaY * 0.01));
-
-      previousMousePositionRef.current = { x: e.clientX, y: e.clientY };
-    };
-
-    const onMouseUp = () => {
-      isDraggingRef.current = false;
-    };
-
-    const onWheel = (e: WheelEvent) => {
-      e.preventDefault();
-      cameraZoomRef.current = Math.max(4.5, Math.min(14, cameraZoomRef.current + e.deltaY * 0.004));
-    };
-
-    // Touch support for mobile devices
-    const onTouchStart = (e: TouchEvent) => {
-      if (e.touches.length === 1) {
-        isDraggingRef.current = true;
-        previousMousePositionRef.current = { x: e.touches[0].clientX, y: e.touches[0].clientY };
-      }
-    };
-
-    const onTouchMove = (e: TouchEvent) => {
-      if (!isDraggingRef.current || e.touches.length !== 1) return;
-      const deltaX = e.touches[0].clientX - previousMousePositionRef.current.x;
-      const deltaY = e.touches[0].clientY - previousMousePositionRef.current.y;
-
-      targetRotationRef.current.y += deltaX * 0.01;
-      targetRotationRef.current.x = Math.max(-Math.PI / 2.2, Math.min(Math.PI / 2.2, targetRotationRef.current.x + deltaY * 0.01));
-
-      previousMousePositionRef.current = { x: e.touches[0].clientX, y: e.touches[0].clientY };
-    };
-
-    const onTouchEnd = () => {
-      isDraggingRef.current = false;
-    };
-
-    const domEl = renderer.domElement;
-    domEl.addEventListener('mousedown', onMouseDown);
-    window.addEventListener('mousemove', onMouseMove);
-    window.addEventListener('mouseup', onMouseUp);
-    domEl.addEventListener('wheel', onWheel, { passive: false });
-
-    domEl.addEventListener('touchstart', onTouchStart, { passive: true });
-    domEl.addEventListener('touchmove', onTouchMove, { passive: true });
-    domEl.addEventListener('touchend', onTouchEnd);
-
     // 6. Smooth Lerp Animation Loop
     let animationFrameId: number;
 
@@ -2069,25 +2002,8 @@ export const Hand3DVisualizer: React.FC<Hand3DVisualizerProps> = ({
       if (lastFrameAt) frameDt = Math.min(0.25, frameAt - lastFrameAt);
       lastFrameAt = frameAt;
 
-      // Auto-orbit camera or smooth manual rotation
-      if (autoRotate && !isDraggingRef.current) {
-        targetRotationRef.current.y += 0.008;
-      }
-
-      // Smooth rotation interpolation toward target view angle
-      handRotationRef.current.x += (targetRotationRef.current.x - handRotationRef.current.x) * 0.14;
-      handRotationRef.current.y += (targetRotationRef.current.y - handRotationRef.current.y) * 0.14;
-
-      // Smooth camera zoom
-      // On narrow panels the camera steps back further so the signing hand stays in view
-      const fit = Math.max(1, 1.12 / camera.aspect);
       // A whole sign in progress takes over the arms and sets the hand shape
       const signFrame = sampleSign(performance.now());
-      // While she signs a word, the camera steps back and down to show her signing space
-      const wide = signFrame && !(play.sign?.id.startsWith('letter-')) ? 1 : 0;
-      camera.position.z += (cameraZoomRef.current * fit * (1 + 0.25 * wide) - camera.position.z) * ease(0.08);
-      camera.position.y += (0.7 - 0.75 * wide - camera.position.y) * ease(0.08);
-      const resting = restRef.current.on;
       const shapeTarget =
         signFrame && signFrame.holding && signFrame.R
           ? shapePose(signFrame.R.shape)
@@ -2098,10 +2014,6 @@ export const Hand3DVisualizer: React.FC<Hand3DVisualizerProps> = ({
       // Smooth joint interpolation (0.15 = quick, natural fingerspelling transition)
       lerpPose(currentPoseRef.current, shapeTarget, ease(signFrame ? 0.22 : 0.16));
       const pose = currentPoseRef.current;
-
-      // Apply orbit rotation to the whole avatar
-      figure.rotation.x = handRotationRef.current.x;
-      figure.rotation.y = handRotationRef.current.y;
 
       // Gentle idle life: a slow head tilt and breathing
       const tNow = performance.now() * 0.001;
@@ -2174,8 +2086,6 @@ export const Hand3DVisualizer: React.FC<Hand3DVisualizerProps> = ({
       }
 
       placeUpperArm();
-      avatarRoot.rotation.x = handRotationRef.current.x;
-      avatarRoot.rotation.y = handRotationRef.current.y;
       if (modelReady) {
         poseMichelle(pose);
         applyRest(resting, tNow);
@@ -2203,6 +2113,7 @@ export const Hand3DVisualizer: React.FC<Hand3DVisualizerProps> = ({
         const { width: w, height: h } = entry.contentRect;
         if (w > 0 && h > 0) {
           camera.aspect = w / h;
+          camera.position.z = cameraDistance(camera.aspect);
           camera.updateProjectionMatrix();
           renderer.setSize(w, h);
         }
@@ -2218,47 +2129,13 @@ export const Hand3DVisualizer: React.FC<Hand3DVisualizerProps> = ({
       cancelAnimationFrame(animationFrameId);
       resizeObserver.disconnect();
 
-      domEl.removeEventListener('mousedown', onMouseDown);
-      window.removeEventListener('mousemove', onMouseMove);
-      window.removeEventListener('mouseup', onMouseUp);
-      domEl.removeEventListener('wheel', onWheel);
-
-      domEl.removeEventListener('touchstart', onTouchStart);
-      domEl.removeEventListener('touchmove', onTouchMove);
-      domEl.removeEventListener('touchend', onTouchEnd);
-
-      if (container.contains(domEl)) {
-        container.removeChild(domEl);
+      if (container.contains(renderer.domElement)) {
+        container.removeChild(renderer.domElement);
       }
       // The graphics context is kept for the next time the avatar box opens
       stagesMounted--;
     };
-  }, [autoRotate]);
-
-  // Sets both the current and the target angle; setting only the current one let the
-  // animation loop pull the hand straight back to the old (tilted) drag angle.
-  const setRotation = (x: number, y: number) => {
-    targetRotationRef.current = { x, y };
-    handRotationRef.current = { x, y };
-  };
-
-  const resetCamera = () => {
-    setRotation(deg(3), deg(-6));
-    cameraZoomRef.current = AVATAR_ZOOM;
-  };
-
-  const setViewAngle = (view: 'perspective' | 'front' | 'side' | 'top') => {
-    setCameraView(view);
-    if (view === 'perspective') {
-      setRotation(deg(3), deg(-6));
-    } else if (view === 'front') {
-      setRotation(0, 0);
-    } else if (view === 'side') {
-      setRotation(0, Math.PI / 2);
-    } else if (view === 'top') {
-      setRotation(-Math.PI / 2 + deg(15), 0);
-    }
-  };
+  }, []);
 
   // Find descriptive text for active letter
   const activeLetterObj = ASL_RULES.find(
@@ -2280,28 +2157,18 @@ export const Hand3DVisualizer: React.FC<Hand3DVisualizerProps> = ({
           </div>
           <div>
             <h3 className="panel-title">ASL Signing Avatar</h3>
-            <p className="panel-sub">
-              Drag to turn the avatar
-            </p>
+            {activeLetterDisplay && !resting && !signingLabel && activeLetterObj?.description && (
+              <p className="panel-sub line-clamp-2">{activeLetterObj.description}</p>
+            )}
           </div>
         </div>
 
-        {/* Action toolbar */}
-        <div className="flex items-center gap-1.5">
-          <button
-            onClick={resetCamera}
-            className="p-1.5 rounded-xl text-xs font-medium bg-white hover:bg-slate-100 text-slate-500 hover:text-slate-900 border border-slate-200 transition-colors"
-            title="Reset 3D camera angle"
-          >
-            <RotateCcw className="w-3.5 h-3.5" />
-          </button>
-        </div>
       </div>
 
       {/* 3D WebGL Canvas Viewport */}
       <div
         data-avatar-stage
-        className="relative w-full h-[380px] bg-white border-y border-slate-200 overflow-hidden cursor-grab active:cursor-grabbing"
+        className="relative w-full h-[380px] bg-white border-y border-slate-200 overflow-hidden"
       >
         {/* Three.js Mount Container */}
         <div ref={mountRef} className="w-full h-full" />
@@ -2322,17 +2189,9 @@ export const Hand3DVisualizer: React.FC<Hand3DVisualizerProps> = ({
               <div className="font-display text-lg font-extrabold text-slate-900 leading-tight">{signingLabel}</div>
             </div>
           ) : activeLetterDisplay && !resting ? (
-            <div className="bg-white/90 backdrop-blur-md border border-signal-200 rounded-2xl p-3 shadow-md flex items-center gap-3">
+            <div className="bg-white/90 backdrop-blur-md border border-signal-200 rounded-2xl p-2 shadow-md">
               <div className="w-10 h-10 rounded-xl bg-signal-50 border border-signal-200 flex items-center justify-center font-extrabold text-2xl text-signal-700">
                 {activeLetterDisplay.toUpperCase()}
-              </div>
-              <div>
-                <div className="text-[10px] uppercase font-bold text-signal-700 tracking-wider">
-                  Showing
-                </div>
-                <div className="text-xs font-semibold text-slate-800 line-clamp-1 max-w-[180px]">
-                  {activeLetterObj?.description || 'ASL Fingerspelling'}
-                </div>
               </div>
             </div>
           ) : resting ? null : (
