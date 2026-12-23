@@ -298,21 +298,6 @@ export const TranslationPanel: React.FC<TranslationPanelProps> = ({
       </div>
       {/* Written English Real-time Translation Canvas */}
       <div className="space-y-3">
-        {/* Big Translation Display Area */}
-        {/* The live caption above already shows short sentences; long ones are shown in full here */}
-        <div className={`${assembledText.length > 48 ? '' : 'hidden '}max-h-32 overflow-y-auto p-4 rounded-2xl bg-slate-50 border border-slate-200/90 text-slate-900 flex flex-col justify-between`}>
-          <div className="text-xl sm:text-2xl font-semibold tracking-normal break-words leading-relaxed min-h-[36px]">
-            {assembledText ? (
-              <span>{assembledText}</span>
-            ) : (
-              <span className="text-slate-400 font-normal italic text-base">
-                Letters you sign appear here
-              </span>
-            )}
-          </div>
-
-        </div>
-
         {/* Word suggestions: look-alike letters (U/H/R/V and others) count as the same */}
         {(partialWord || suggestions.length > 0) && (
           <div className="flex flex-wrap items-center gap-2" aria-live="polite">

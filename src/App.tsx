@@ -434,6 +434,20 @@ function ASLTranslatorApp() {
     });
   };
 
+  // A letter tapped in the sentence: swap that one character ('' removes it)
+  const handleReplaceChar = (index: number, ch: string) => {
+    setTokens((prev) => {
+      let at = 0;
+      return prev.flatMap((t) => {
+        const i = index - at;
+        at += t.letter.length;
+        if (i < 0 || i >= t.letter.length) return [t];
+        const letter = t.letter.slice(0, i) + ch + t.letter.slice(i + 1);
+        return letter ? [{ ...t, letter }] : [];
+      });
+    });
+  };
+
   const handleManualAddLetter = (char: string) => {
     handleLetterReceived(char, 'simulator');
   };
@@ -701,6 +715,7 @@ function ASLTranslatorApp() {
               holdKey={holding?.key ?? ''}
               holdMs={HOLD_MS}
               tokens={tokens}
+              onReplaceChar={handleReplaceChar}
               tools={
                   <TranslationPanel
                     currentLetter={detectedLetter}

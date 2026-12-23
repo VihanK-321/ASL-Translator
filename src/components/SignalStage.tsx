@@ -2,6 +2,7 @@ import React from 'react';
 import { SensorReading, TranslationToken } from '../types.ts';
 import { bendLevel, BENT_MIN, STRAIGHT_MAX } from '../utils/aslRules.ts';
 import { AnimatedNumber } from './AnimatedNumber.tsx';
+import { LiveSentence } from './LiveSentence.tsx';
 
 /**
  * The live "stage" at the top of the Translate view: the 3D hand on the left, and on the
@@ -40,6 +41,8 @@ interface Props {
   holdKey: string;
   holdMs: number;
   tokens: TranslationToken[];
+  /** Swap one character of the sentence for another, or remove it with ''. */
+  onReplaceChar?: (index: number, ch: string) => void;
 }
 
 export const SignalStage: React.FC<Props> = ({
@@ -50,10 +53,10 @@ export const SignalStage: React.FC<Props> = ({
   holdKey,
   holdMs,
   tokens,
+  onReplaceChar,
   tools,
 }) => {
   const sentence = tokens.map((t) => t.letter).join('');
-  const shown = sentence.slice(-48);
   const lastSource = tokens[tokens.length - 1]?.source;
   const letter = (holdingLetter ?? detectedLetter)?.toUpperCase() ?? null;
 
@@ -149,20 +152,7 @@ export const SignalStage: React.FC<Props> = ({
           {/* Live caption */}
           <div className="caption-strip rounded-2xl px-4 sm:px-5 py-2.5 sm:py-4 flex-1 flex flex-col justify-center sm:min-h-28">
             <div className="max-sm:sr-only text-[13px] text-white/50 mb-1">You're saying</div>
-            <p className="font-display text-3xl sm:text-5xl lg:text-4xl font-bold leading-[1.05] break-words">
-              {shown ? (
-                <>
-                  {sentence.length > shown.length && <span className="text-white/30">…</span>}
-                  <span className="text-white/85">{shown.slice(0, -1)}</span>
-                  <span key={tokens.length} className="caption-new text-[#ff5b2e]">
-                    {shown.slice(-1)}
-                  </span>
-                </>
-              ) : (
-                <span className="text-white/30">Your words appear here</span>
-              )}
-              <span className="caret" aria-hidden="true" />
-            </p>
+            <LiveSentence text={sentence} tick={tokens.length} onReplaceChar={onReplaceChar} />
           </div>
           {tools}
         </div>
