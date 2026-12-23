@@ -130,9 +130,11 @@ export const LoginScreen: React.FC = () => {
           </p>
         </div>
 
-        <div className="flex items-end gap-4 sm:gap-6 bg-white text-[#0d1321] rounded-3xl px-4 sm:px-6 pt-4 pb-4 shadow-[0_18px_50px_rgba(0,0,0,0.35)]" aria-hidden="true">
-          <DemoGlove className="w-28 h-36 sm:w-44 sm:h-60 shrink-0 drop-shadow-[0_10px_20px_rgba(13,19,33,0.18)]" />
-          <div className="relative w-24 h-24 sm:w-28 sm:h-28 shrink-0">
+        {/* Sized by the card's own width: beside the form it only gets half the window */}
+        <div className="@container" aria-hidden="true">
+        <div className="flex items-end gap-4 @[560px]:gap-6 bg-white text-[#0d1321] rounded-3xl px-4 @[560px]:px-6 pt-4 pb-4 shadow-[0_18px_50px_rgba(0,0,0,0.35)]">
+          <DemoGlove className="w-28 h-36 @[560px]:w-44 @[560px]:h-60 shrink-0 drop-shadow-[0_10px_20px_rgba(13,19,33,0.18)]" />
+          <div className="relative w-24 h-24 @[560px]:w-28 @[560px]:h-28 shrink-0">
             <svg viewBox="0 0 100 100" className="absolute inset-0 w-full h-full -rotate-90">
               <circle cx="50" cy="50" r="46" fill="none" stroke="rgba(13,19,33,0.1)" strokeWidth="4" />
               <circle cx="50" cy="50" r="46" fill="none" stroke="#ff5b2e" strokeWidth="4" strokeLinecap="round"
@@ -140,17 +142,18 @@ export const LoginScreen: React.FC = () => {
             </svg>
             <span className="demo-letter absolute inset-0 flex items-center justify-center font-display text-6xl font-bold" />
           </div>
-          <div className="hidden sm:flex items-end gap-2 h-24">
+          <div className="hidden @[425px]:flex shrink-0 items-end gap-2 h-24">
             {[46, 78, 86, 80, 64].map((h, i) => (
               <div key={i} className="w-6 rounded-full bg-[#eef0f3] relative overflow-hidden" style={{ height: `${h}px` }}>
                 <div className={`demo-bar demo-bar-${i} absolute bottom-0 inset-x-0 rounded-full`} />
               </div>
             ))}
           </div>
-          <div className="bg-[#f7f8fa] border border-[#e4e7ec] rounded-2xl px-4 py-3 font-display text-2xl font-bold min-w-0 hidden md:block">
+          <div className="bg-[#f7f8fa] border border-[#e4e7ec] rounded-2xl px-4 py-3 font-display text-2xl font-bold min-w-0 hidden @[760px]:block">
             <span className="demo-caption" />
             <span className="caret" />
           </div>
+        </div>
         </div>
       </section>
 
