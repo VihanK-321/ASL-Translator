@@ -479,6 +479,39 @@ function getLetterPose(letter: string): HandPose {
     }
     case 'FOUR':
       return { ...getLetterPose('HI'), thumb: getLetterPose('B').thumb };
+    // Number shapes (see utils/numberSigns.ts)
+    case 'THREE':
+    case 'THREE_BENT':
+    case 'THREE_MID': {
+      // Thumb, index and middle out; bent at the knuckles for 13, the middle alone for 23
+      const o = getLetterPose('HI');
+      const v = getLetterPose('V');
+      const bend = deg(60);
+      return {
+        ...v,
+        thumb: o.thumb,
+        index: { ...v.index, mcp: l === 'THREE_BENT' ? bend : 0 },
+        middle: { ...v.middle, mcp: l === 'THREE' ? 0 : bend },
+      };
+    }
+    case 'TEN':
+      // Thumbs-up fist
+      return { ...getLetterPose('A'), thumb: getLetterPose('HI').thumb };
+    case 'FOUR_BENT':
+    case 'FIVE_BENT': {
+      const o = getLetterPose(l === 'FOUR_BENT' ? 'FOUR' : 'HI');
+      const f = (j: typeof o.index) => ({ ...j, mcp: deg(60) });
+      return { ...o, index: f(o.index), middle: f(o.middle), ring: f(o.ring), pinky: f(o.pinky) };
+    }
+    case 'SEVEN': {
+      // The ring finger closed onto the thumb
+      const o = getLetterPose('HI');
+      return {
+        ...o,
+        thumb: { cmcSpread: deg(-5), cmcOpposition: deg(68), cmcForward: deg(32), mcp: deg(24), ip: deg(14) },
+        ring: { ...o.ring, mcp: deg(62), pip: deg(42), dip: deg(18) },
+      };
+    }
     case 'HOOK_L': {
       const o = getLetterPose('L');
       return { ...o, index: { ...o.index, mcp: deg(12), pip: deg(55), dip: deg(30) } };

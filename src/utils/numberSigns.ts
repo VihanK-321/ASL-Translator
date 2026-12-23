@@ -1,0 +1,139 @@
+import type { AvatarSign, HandKey, SignKey, V3 } from './avatarSigns.ts';
+
+/**
+ * ASL number signs. 0-20, the 20s, doubles, hundreds and round thousands have their own
+ * forms; other long numbers (phone numbers, codes) are signed one digit at a time.
+ * Built from ASL-LEX 2.0 and Lifeprint's number pages.
+ */
+
+const UP: V3 = [0, 1, 0];
+const OUTWARD: V3 = [0, 0, 1]; // palm to the viewer
+const INWARD: V3 = [0, 0, -1]; // palm to the signer
+const AT: V3 = [1.0, 0.45, 1.5];
+const SHAPES = ['O', 'POINT', 'V', 'THREE', 'FOUR', 'OPEN', 'W', 'SEVEN', 'MIDDLE_SHUT', 'F'];
+
+const hand = (shape: string, palm: V3 = OUTWARD, dx = 0, dy = 0): HandKey => ({
+  pos: [AT[0] + dx, AT[1] + dy, AT[2]],
+  fingers: UP,
+  palm,
+  shape,
+});
+type Part = SignKey[];
+const HOLD = 0.35;
+
+/** Holds each hand in turn, `step` seconds apart. */
+const run = (hands: HandKey[], step: number): Part => hands.map((r, i) => ({ t: i * step, r }));
+const still = (h: HandKey, hold = HOLD): Part => [{ t: 0, r: h }, { t: hold, r: h }];
+const join = (parts: Part[], gap = 0.25): Part => {
+  const keys: Part = [];
+  let t = 0;
+  for (const p of parts) {
+    for (const key of p) keys.push({ ...key, t: key.t + t });
+    t += p[p.length - 1].t + gap;
+  }
+  return keys;
+};
+/** From one shape to the other and back, twice (the flick or bend of 11-15 and 20). */
+const twice = (a: string, b: string, palm: V3) => run([a, b, a, b].map((s) => hand(s, palm)), 0.24);
+
+// The digit signed as a zero faces across, so its round shape shows
+const digit = (d: number, dx = 0, palm: V3 = OUTWARD) => hand(SHAPES[d], d === 0 ? [-1, 0, -0.1] : palm, dx);
+/** Digits side by side, moving a little outward as they go. */
+const digits = (ds: number[]): Part => {
+  const step = Math.min(0.16, 0.6 / ds.length);
+  return join(ds.map((d, i) => still(digit(d, i * step), 0.28)), 0.24);
+};
+
+function below100(n: number, alone: boolean): Part {
+  if (n < 10) return still(digit(n, 0, alone && n >= 1 && n <= 5 ? INWARD : OUTWARD), 0.5);
+  if (n === 10) return run([-0.35, 0.35, -0.35, 0.35].map((y) => ({ ...hand('TEN', [-1, y, 0]), fingers: [0, 0.15, 1] })), 0.2);
+  if (n === 11) return twice('PINCH', 'POINT', INWARD);
+  if (n === 12) return twice('NO_CLOSED', 'V', INWARD);
+  if (n === 13) return twice('THREE', 'THREE_BENT', INWARD);
+  if (n === 14) return twice('FOUR', 'FOUR_BENT', INWARD);
+  if (n === 15) return twice('OPEN', 'FIVE_BENT', INWARD);
+  if (n < 20) {
+    const s = SHAPES[n - 10];
+    return run([hand(s, [-1, 0, -0.5]), hand(s), hand(s, [-1, 0, -0.5]), hand(s)], 0.26);
+  }
+  if (n === 20) return twice('L', 'PINCH', OUTWARD);
+  if (n === 23) return run(['THREE', 'THREE_MID', 'THREE', 'THREE_MID', 'THREE'].map((s) => hand(s)), 0.18);
+  if (n === 25) return run(['OPEN', 'MIDDLE', 'OPEN', 'MIDDLE', 'OPEN'].map((s) => hand(s)), 0.18);
+  const tens = Math.floor(n / 10);
+  const ones = n % 10;
+  if (tens === ones) {
+    // Doubles bounce outward, the hand tipping down each time
+    const down = (dx: number): HandKey => ({ ...hand(SHAPES[tens], [0, -0.75, 0.65], dx, -0.12), fingers: [0, 0.65, 0.75] });
+    const up = (dx: number) => hand(SHAPES[tens], OUTWARD, dx, 0.05);
+    return run([up(0), down(0), up(0.14), down(0.28), down(0.28)], 0.22);
+  }
+  const first = tens === 2 ? hand('L') : digit(tens);
+  return join([still(first, 0.28), still(digit(ones, 0.16), 0.35)], 0.24);
+}
+
+const HUNDRED = (dx: number): HandKey => ({ ...hand('C', [-1, 0, -0.1], dx), pos: [AT[0] + dx, AT[1], AT[2] - 0.12] });
+/** The bent hand's fingertips land in the other palm. */
+const THOUSAND: Part = [
+  {
+    t: 0,
+    r: { pos: [0.75, 0.1, 1.5], fingers: [-0.3, 0.6, 0.75], palm: [-1, -0.1, -0.3], shape: 'BENT' },
+    l: { pos: [-0.15, 0, 1.5], fingers: [0.1, 0.7, 0.7], palm: [1, 0, -0.1], shape: 'FLAT' },
+  },
+  {
+    t: 0.35,
+    r: { pos: [0.42, 0.02, 1.5], fingers: [-0.3, 0.6, 0.75], palm: [-1, -0.1, -0.3], shape: 'BENT' },
+    l: { pos: [-0.15, 0, 1.5], fingers: [0.1, 0.7, 0.7], palm: [1, 0, -0.1], shape: 'FLAT' },
+  },
+];
+
+function numberKeys(text: string): Part {
+  const ds = [...text].map(Number);
+  const n = Number(text);
+  // Codes and phone numbers: 007, 5551234
+  if ((ds.length > 1 && ds[0] === 0) || ds.length > 6) return digits(ds);
+  if (n < 100) return below100(n, true);
+  if (n < 1000) {
+    const rest = n % 100;
+    if (rest > 0 && rest < 10) return digits(ds); // 104 is 1-0-4
+    const parts = [still(digit(ds[0]), 0.28), still(HUNDRED(0.1), 0.35)];
+    if (rest) parts.push(below100(rest, false));
+    return join(parts);
+  }
+  if (n % 1000 === 0) {
+    const before = numberKeys(String(n / 1000));
+    // The other hand is already waiting
+    const l = THOUSAND[0].l;
+    return join([before.map((key) => ({ ...key, l })), THOUSAND], 0.4);
+  }
+  return digits(ds);
+}
+
+const WORDS: Record<string, number> = {};
+'zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty'
+  .split(' ')
+  .forEach((w, i) => (WORDS[w] = i));
+'thirty forty fifty sixty seventy eighty ninety'.split(' ').forEach((w, i) => (WORDS[w] = (i + 3) * 10));
+
+/** "12", "1,000", "$5" or "twelve" as plain digits; null when the word isn't a number. */
+export function asNumber(word: string): string | null {
+  const w = word.toLowerCase().replace(/^\$|[.,!?;:%]+$/g, '');
+  if (/^\d{1,3}(,\d{3})+$/.test(w)) return w.replace(/,/g, '');
+  if (/^\d+$/.test(w)) return w;
+  return Object.prototype.hasOwnProperty.call(WORDS, w) ? String(WORDS[w]) : null;
+}
+
+const cache = new Map<string, AvatarSign>();
+/** The sign for a number, written in digits or as a word. */
+export function numberSign(word: string): AvatarSign | null {
+  const n = asNumber(word);
+  if (n === null) return null;
+  let sign = cache.get(n);
+  if (!sign) {
+    sign = { id: `number-${n}`, label: n, keys: numberKeys(n) };
+    cache.set(n, sign);
+  }
+  return sign;
+}
+
+/** One digit inside a mixed word, such as the 2 in "B2". */
+export const digitHand = (ch: string): HandKey => digit(Number(ch));

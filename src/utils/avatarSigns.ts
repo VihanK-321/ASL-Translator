@@ -3640,13 +3640,13 @@ export type SignStep =
 export function planSigning(text: string): SignStep[] {
   const words = normalise(text).split(' ').filter(Boolean);
   const steps: SignStep[] = [];
-  const anySign = words.some((w) => DICTIONARY[w]);
+  const anySign = words.some((w) => Object.hasOwn(DICTIONARY, w));
   let i = 0;
   while (i < words.length) {
     let matched = 0;
     for (let n = Math.min(5, words.length - i); n >= 1; n--) {
       const phrase = words.slice(i, i + n).join(' ');
-      const signs = DICTIONARY[phrase];
+      const signs = Object.hasOwn(DICTIONARY, phrase) ? DICTIONARY[phrase] : null;
       if (signs) {
         for (const id of signs) steps.push({ kind: 'sign', sign: AVATAR_SIGNS[id], text: AVATAR_SIGNS[id].label });
         matched = n;

@@ -12,6 +12,7 @@ import {
   showAvatar,
   signsForPhrase,
 } from './avatarSigns.ts';
+import { digitHand, numberSign } from './numberSigns.ts';
 
 /**
  * Signs a sentence back on the avatar and says when each part of it is being signed,
@@ -44,7 +45,7 @@ function spellSign(word: string): { sign: AvatarSign; letters: { at: number; ind
   const letters: { at: number; index: number }[] = [];
   let t = 0;
   [...word.toUpperCase()].forEach((ch, index) => {
-    if (!/[A-Z]/.test(ch)) return;
+    if (!/[A-Z0-9]/.test(ch)) return;
     letters.push({ at: t, index });
     const traced = ch === 'J' || ch === 'Z' ? AVATAR_SIGNS[`letter-${ch.toLowerCase()}`] : null;
     if (traced) {
@@ -52,8 +53,8 @@ function spellSign(word: string): { sign: AvatarSign; letters: { at: number; ind
       t += traced.keys[traced.keys.length - 1].t + (STEP - HOLD);
       return;
     }
-    const aim = LETTER_AIMS[ch] ?? { pos: SPELL, fingers: [0, 1, 0], palm: [0, 0, 1] };
-    const r = { ...aim, shape: ch } as NonNullable<SignKey['r']>;
+    const aim = /[0-9]/.test(ch) ? digitHand(ch) : LETTER_AIMS[ch] ?? { pos: SPELL, fingers: [0, 1, 0], palm: [0, 0, 1] };
+    const r = { shape: ch, ...aim } as NonNullable<SignKey['r']>;
     keys.push({ t, r }, { t: t + HOLD, r });
     t += STEP;
   });
@@ -63,7 +64,15 @@ function spellSign(word: string): { sign: AvatarSign; letters: { at: number; ind
 
 /** Whether the avatar has a sign for this word (otherwise he spells it). */
 export function hasSign(word: string): boolean {
-  return signsForPhrase(word) !== null;
+  return wordSigns(word) !== null;
+}
+
+/** The signs for one word or phrase, numbers included. Any word with digits in it is not a dictionary word. */
+function wordSigns(text: string): AvatarSign[] | null {
+  const known = /\d/.test(text) ? null : signsForPhrase(text);
+  if (known) return known;
+  const number = numberSign(text);
+  return number && [number];
 }
 
 /** The sign and light-up times for a run of words; `words` come from `sentenceWords`. */
@@ -81,12 +90,14 @@ export function planSignBack(words: SentenceWord[]): { sign: AvatarSign; cues: C
     let n = Math.min(5, words.length - i);
     for (; n > 1; n--) {
       const part = words.slice(i, i + n);
-      const whole = signsForPhrase(part.map((w) => w.text).join(' '));
+      const phrase = part.map((w) => w.text).join(' ');
+      if (/\d/.test(phrase)) continue;
+      const whole = signsForPhrase(phrase);
       const alone = part.reduce((sum, w) => sum + planSigning(w.text).length, 0);
       if (whole && whole.length < alone) break;
     }
     const part = words.slice(i, i + n);
-    const whole = signsForPhrase(part.map((w) => w.text).join(' '));
+    const whole = wordSigns(part.map((w) => w.text).join(' '));
     if (whole) {
       const last = part[part.length - 1];
       cues.push({ at: SIGN_EASE_IN + offset, from: part[0].start, to: last.start + last.text.length });

@@ -13,6 +13,7 @@ import {
   Hand,
   Clock,
 } from 'lucide-react';
+import { numberSign } from '../utils/numberSigns.ts';
 import { soundFx } from '../utils/soundEffects.ts';
 import { PHRASE_VIDEOS } from './PhraseVideoLessons.tsx';
 import { toCaption } from './Conversation.tsx';
@@ -242,10 +243,21 @@ export const TwoWayIntercom: React.FC<TwoWayIntercomProps> = ({
   // The avatar's script for a message: whole signs where it knows them, fingerspelling for the rest
   const buildSteps = (text: string): Step[] => {
     const steps: Step[] = [];
-    for (const part of planSigning(text)) {
+    const add = (sign: AvatarSign | null, word: string) => {
       if (steps.length) steps.push({ kind: 'space' });
-      if (part.kind === 'sign') steps.push({ kind: 'sign', sign: part.sign, label: part.text });
-      else for (const ch of part.text) steps.push({ kind: 'letter', char: ch });
+      if (sign) steps.push({ kind: 'sign', sign, label: sign.label });
+      else for (const ch of word) steps.push({ kind: 'letter', char: ch });
+    };
+    // Numbers have signs of their own; the words between them are looked up as usual
+    for (const chunk of text.split(/(\S*\d\S*)/)) {
+      if (/\d/.test(chunk)) {
+        const whole = numberSign(chunk);
+        // "3:30" or "B2": each run of digits is a number, the letters are spelled
+        if (whole) add(whole, chunk);
+        else for (const bit of chunk.match(/\d+|[A-Z]+/g) ?? []) add(numberSign(bit), bit);
+      } else {
+        for (const part of planSigning(chunk)) add(part.kind === 'sign' ? part.sign : numberSign(part.text), part.text);
+      }
     }
     return steps;
   };
