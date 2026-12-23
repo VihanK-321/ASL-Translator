@@ -455,6 +455,18 @@ function ASLTranslatorApp() {
     />
   );
   const hand = renderHand(false);
+  // On Sign to Speech the avatar is the main part of the page: wider and taller
+  const bigHand = (
+    <Hand3DVisualizer
+      sensors={sensors}
+      detectedLetter={detectedLetter}
+      targetLetter={studyLetter}
+      onLetterSelect={handleEmitLetter}
+      showReadings={false}
+      letterTick={tokens.length}
+      large
+    />
+  );
   const sensorPanel = (
     <SensorControlPanel
       sensors={sensors}
@@ -670,7 +682,7 @@ function ASLTranslatorApp() {
         {activeTab === 'glove' && (
           <>
             <SignalStage
-              hand={hand}
+              hand={bigHand}
               sensors={sensors}
               detectedLetter={detectedLetter}
               holdingLetter={holding?.letter ?? null}

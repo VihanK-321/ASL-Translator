@@ -59,14 +59,14 @@ export const SignalStage: React.FC<Props> = ({
 
   return (
     <section className="stage-band stage-live text-white" aria-label="Live glove reading">
-      <div className="max-w-[1240px] mx-auto px-4 sm:px-6 py-3 sm:py-6 grid gap-3 sm:gap-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] items-stretch">
+      <div className="max-w-[1240px] mx-auto px-4 sm:px-6 py-3 sm:py-6 grid gap-3 sm:gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] items-stretch">
         <div className="min-w-0 parallax" data-parallax="0.12">
           {hand}
         </div>
 
         <div className="min-w-0 flex flex-col gap-3 sm:gap-5">
           {/* Now signing + bend meter */}
-          <div className="grid gap-3 sm:gap-5 grid-cols-[auto_minmax(0,1fr)] items-center">
+          <div className="grid gap-3 sm:gap-5 grid-cols-[auto_minmax(0,1fr)] lg:grid-cols-1 lg:justify-items-center items-center">
             <div className="flex max-sm:flex-col items-center gap-1 sm:gap-5">
               <div
                 className="relative w-24 h-24 sm:w-44 sm:h-44 shrink-0"
@@ -121,7 +121,7 @@ export const SignalStage: React.FC<Props> = ({
                   ? `Signed ${letter}${lastSource === 'serial' ? ' on the glove' : ''}`
                   : 'Make a sign with the glove'}
               </div>
-              <div className="flex items-end justify-between gap-2 h-40" role="img" aria-label="Finger bend meter">
+              <div className="flex items-end justify-between gap-2 h-40 lg:w-full" role="img" aria-label="Finger bend meter">
                 {FINGERS.map((f) => {
                   const v = sensors[f.key];
                   const z = ZONE[bendLevel(v)];
@@ -149,7 +149,7 @@ export const SignalStage: React.FC<Props> = ({
           {/* Live caption */}
           <div className="caption-strip rounded-2xl px-4 sm:px-5 py-2.5 sm:py-4 flex-1 flex flex-col justify-center sm:min-h-28">
             <div className="max-sm:sr-only text-[13px] text-white/50 mb-1">You're saying</div>
-            <p className="font-display text-3xl sm:text-5xl font-bold leading-[1.05] break-words">
+            <p className="font-display text-3xl sm:text-5xl lg:text-4xl font-bold leading-[1.05] break-words">
               {shown ? (
                 <>
                   {sentence.length > shown.length && <span className="text-white/30">…</span>}

@@ -39,6 +39,8 @@ interface Hand3DVisualizerProps {
   onLetterSelect?: (letter: string) => void;
   /** Show the five finger readings under the hand. Off where the page already shows them. */
   showReadings?: boolean;
+  /** A taller view, where the avatar is the main part of the page (Sign to Speech) */
+  large?: boolean;
   /** Goes up with every letter added; a new letter ends the resting pose after a whole sign. */
   letterTick?: number;
 }
@@ -701,6 +703,7 @@ export const Hand3DVisualizer: React.FC<Hand3DVisualizerProps> = ({
   onLetterSelect,
   showReadings = true,
   letterTick = 0,
+  large = false,
 }) => {
   const mountRef = useRef<HTMLDivElement>(null);
   const [manualLetter, setManualLetter] = useState<string | null>(targetLetter || null);
@@ -2265,7 +2268,7 @@ export const Hand3DVisualizer: React.FC<Hand3DVisualizerProps> = ({
       {/* 3D WebGL Canvas Viewport */}
       <div
         data-avatar-stage
-        className="relative w-full h-[380px] bg-white border-y border-slate-200 overflow-hidden"
+        className={`relative w-full ${large ? 'h-[380px] sm:h-[480px] lg:h-[560px]' : 'h-[380px]'} bg-white border-y border-slate-200 overflow-hidden`}
       >
         {/* Three.js Mount Container */}
         <div ref={mountRef} className="w-full h-full" />
