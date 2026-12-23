@@ -15,6 +15,7 @@ import { ScrollMotion } from './components/ScrollMotion.tsx';
 import { AccessibilityPanel } from './components/AccessibilityPanel.tsx';
 import { GoToMenu } from './components/PageNav.tsx';
 import { GloveGuide, GUIDE_PARTS, type GuidePart } from './components/GloveGuide.tsx';
+import { UserGuide } from './components/UserGuide.tsx';
 import { LoadTimingPanel } from './components/LoadTimingPanel.tsx';
 import { markLoad } from './utils/loadTiming.ts';
 import { GloveSetup, GloveSetupDialog, shouldOfferSetup, markSetupOffered, resetSetupOffer } from './components/GloveSetup.tsx';
@@ -76,13 +77,19 @@ const GO_TO = [
       ...CALIBRATE_PARTS.map((p) => ({ id: `setup/calibrate/${p.id}`, label: p.label })),
     ],
   },
-  { label: 'How it works', items: GUIDE_PARTS.map((p) => ({ id: `setup/guide/${p.id}`, label: p.label })) },
+  {
+    label: 'User guide',
+    items: [
+      { id: 'setup/guide', label: 'Using the app' },
+      ...GUIDE_PARTS.map((p) => ({ id: `setup/guide/${p.id}`, label: `For builders: ${p.label}` })),
+    ],
+  },
 ];
 
 const MODES: { id: Tab; label: string; hint: string; icon: React.ComponentType<{ className?: string }> }[] = [
   { id: 'glove', label: 'Sign to Speech', hint: 'Your signs, written and spoken', icon: Hand },
   { id: 'intercom', label: 'Speech to Sign', hint: 'Their words, signed and captioned', icon: MessageCircle },
-  { id: 'setup', label: 'Setup', hint: 'Connect, calibrate and how it works', icon: Plug },
+  { id: 'setup', label: 'Setup', hint: 'Connect, calibrate and user guide', icon: Plug },
   { id: 'trainer', label: 'Practice', hint: 'Letters, words and phrases', icon: GraduationCap },
 ];
 
@@ -111,6 +118,7 @@ function ASLTranslatorApp() {
   const [setupPart, setSetupPart] = useState<SetupPart>('connect');
   const [calibratePart, setCalibratePart] = useState<CalibratePart>('fingers');
   const [guidePart, setGuidePart] = useState<GuidePart>('basics');
+  const [builderOpen, setBuilderOpen] = useState(false);
   const [practiceOpen, setPracticeOpen] = useState<{ part: PracticePart; at: number } | null>(null);
   const [soundEnabled, setSoundEnabled] = useState(true);
   const [activeRules, setActiveRules] = useState<ASLRule[]>(getAllActiveRules());
@@ -175,7 +183,11 @@ function ASLTranslatorApp() {
     if (tab === 'trainer') setPracticeOpen({ part: part as PracticePart, at: Date.now() });
     if (tab === 'setup') setSetupPart(part as SetupPart);
     if (part === 'calibrate') setCalibratePart(topic as CalibratePart);
-    if (part === 'guide') setGuidePart(topic as GuidePart);
+    if (part === 'guide') {
+      // A builder topic opens the builders section at it; "Using the app" shows the user guide
+      setBuilderOpen(!!topic);
+      if (topic) setGuidePart(topic as GuidePart);
+    }
     switchMode(tab as Tab);
   };
 
@@ -734,7 +746,7 @@ function ASLTranslatorApp() {
                 [
                   ['connect', 'Connect'],
                   ['calibrate', 'Calibrate'],
-                  ['guide', 'How it works'],
+                  ['guide', 'User guide'],
                 ] as const
               ).map(([id, label]) => (
                 <button
@@ -775,6 +787,10 @@ function ASLTranslatorApp() {
               />
             )}
             {setupPart === 'guide' && (
+              <UserGuide
+                builderOpen={builderOpen}
+                onBuilderOpen={setBuilderOpen}
+                builderGuide={
               <GloveGuide
                 part={guidePart}
                 onPart={setGuidePart}
@@ -784,6 +800,8 @@ function ASLTranslatorApp() {
                   updateSensors(s);
                   switchMode('glove');
                 }}
+              />
+                }
               />
             )}
           </main>

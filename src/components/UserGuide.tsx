@@ -1,0 +1,179 @@
+import React, { useEffect, useRef } from 'react';
+import {
+  Hand,
+  MessageCircle,
+  GraduationCap,
+  Plug,
+  Smartphone,
+  LifeBuoy,
+  Rocket,
+  ChevronDown,
+  Wrench,
+} from 'lucide-react';
+
+/** One part of the guide: a heading and a few short steps or tips. */
+const Part: React.FC<{
+  icon: React.ComponentType<{ className?: string }>;
+  title: string;
+  children: React.ReactNode;
+}> = ({ icon: Icon, title, children }) => (
+  <section className="panel panel-pad space-y-3">
+    <div className="flex items-center gap-3">
+      <div className="panel-icon" aria-hidden="true">
+        <Icon />
+      </div>
+      <h2 className="panel-title">{title}</h2>
+    </div>
+    <div className="text-[15px] leading-relaxed text-[#273042] space-y-2">{children}</div>
+  </section>
+);
+
+const Steps: React.FC<{ items: React.ReactNode[] }> = ({ items }) => (
+  <ol className="list-decimal pl-5 space-y-1.5">
+    {items.map((it, i) => (
+      <li key={i}>{it}</li>
+    ))}
+  </ol>
+);
+
+/**
+ * How to use the app, for the person wearing the glove and the people they talk with.
+ * The technical side (sensors, wiring, code) is tucked into a closed section at the end.
+ */
+export const UserGuide: React.FC<{
+  builderGuide: React.ReactNode;
+  /** The builders section is open (the Go to menu opens it at a topic) */
+  builderOpen: boolean;
+  onBuilderOpen: (open: boolean) => void;
+}> = ({ builderGuide, builderOpen, onBuilderOpen }) => {
+  const builderRef = useRef<HTMLDetailsElement>(null);
+  // Opened from the Go to menu: bring it into view
+  useEffect(() => {
+    if (builderOpen) builderRef.current?.scrollIntoView({ block: 'start' });
+  }, [builderOpen]);
+  return (
+  <div className="space-y-6">
+    <Part icon={Rocket} title="Getting started">
+      <Steps
+        items={[
+          <>Put the glove on and plug it into your computer or Android phone with its USB cable.</>,
+          <>
+            Go to <strong>Setup → Connect</strong>, press <strong>Connect glove</strong> and pick the glove from the
+            list.
+          </>,
+          <>Sign a letter to check it works. Then you're ready.</>,
+        ]}
+      />
+      <p className="text-[14px] text-[#5b6372]">
+        No glove with you? Choose <strong>No glove</strong> on Sign to Speech and tap letters to try things out.
+      </p>
+    </Part>
+
+    <Part icon={Hand} title="Sign to Speech: your signs, out loud">
+      <Steps
+        items={[
+          <>Fingerspell with the glove. Hold each letter still for a moment; it counts when the ring closes.</>,
+          <>
+            Your words appear in big letters. Each finished word is <strong>said aloud</strong> so the person with
+            you can hear it. Turn this off with <strong>Say each word aloud</strong>.
+          </>,
+          <>
+            Tap a suggestion to finish a word or a whole phrase quickly, like <em>nice to meet you</em>.
+          </>,
+          <>
+            Use <strong>Space</strong>, <strong>Backspace</strong> and <strong>Clear</strong> to fix the sentence,{' '}
+            <strong>Speak Aloud</strong> to say it all again, and <strong>Copy</strong> to paste it elsewhere.
+          </>,
+        ]}
+      />
+    </Part>
+
+    <Part icon={MessageCircle} title="Speech to Sign: their words, signed and written">
+      <Steps
+        items={[
+          <>
+            Hand the device to the person you're talking with. They press <strong>Dictate</strong> and speak, or type.
+          </>,
+          <>Their words show in big captions, and the avatar signs them: whole signs for words it knows, fingerspelling for the rest.</>,
+          <>
+            Use <strong>Speed</strong> to slow the signing down, and tap a quick reply like <em>THANK YOU</em> to sign it
+            straight away.
+          </>,
+        ]}
+      />
+      <p className="text-[14px] text-[#5b6372]">
+        Dictate needs Chrome or Edge and permission to use the microphone. If it hears nothing, check your computer
+        isn't muted.
+      </p>
+    </Part>
+
+    <Part icon={GraduationCap} title="Practice">
+      <p>
+        Brush up on letters with <strong>Flashcards</strong>, test your speed with the <strong>Timed Challenge</strong>,
+        spell your own words, or watch <strong>Phrase Videos</strong> of real signers and have the avatar sign them.
+      </p>
+    </Part>
+
+    <Part icon={Smartphone} title="Using an iPhone or iPad">
+      <p>
+        iPhones and iPads can't plug the glove in, but they can show it. Sign in to the same account on both devices,
+        plug the glove into your computer or Android phone, and on the iPhone choose{' '}
+        <strong>Setup → Connect → Show my glove from another device</strong>. Your letters and sentence appear there.
+      </p>
+    </Part>
+
+    <Part icon={Plug} title="Calibrate and your own signs">
+      <p>
+        If letters come out wrong, use <strong>Setup → Calibrate</strong>. <strong>Finger check</strong> fixes sensors
+        that are on the wrong finger, and you can record your own signs (a name sign, for example) so the glove
+        recognises them.
+      </p>
+    </Part>
+
+    <Part icon={LifeBuoy} title="If something isn't working">
+      <ul className="list-disc pl-5 space-y-1.5">
+        <li>
+          <strong>Won't connect:</strong> use Chrome or Edge, close the Arduino Serial Monitor if it's open, and try
+          the cable in another USB port.
+        </li>
+        <li>
+          <strong>One finger never changes:</strong> a sensor wire may be loose. Run Finger check in Setup → Calibrate.
+        </li>
+        <li>
+          <strong>Wrong letters:</strong> some letters look alike to the glove (like U and V). Pick the right word from
+          the suggestions.
+        </li>
+        <li>
+          <strong>Text too small or hard to see:</strong> open accessibility settings (the person icon at the top) for
+          bigger text, high contrast and less motion.
+        </li>
+      </ul>
+    </Part>
+
+    {/* The technical side, for building or fixing the glove */}
+    <details
+      ref={builderRef}
+      className="panel group"
+      open={builderOpen}
+      onToggle={(e) => {
+        const open = (e.currentTarget as HTMLDetailsElement).open;
+        if (open !== builderOpen) onBuilderOpen(open);
+      }}
+    >
+      <summary className="panel-pad flex items-center justify-between gap-3 cursor-pointer list-none">
+        <span className="flex items-center gap-3">
+          <span className="panel-icon" aria-hidden="true">
+            <Wrench />
+          </span>
+          <span>
+            <span className="panel-title block">For builders: how the glove works</span>
+            <span className="panel-sub block">Sensors, wiring, how letters are read, and the Arduino code</span>
+          </span>
+        </span>
+        <ChevronDown className="w-5 h-5 text-[#5b6372] transition-transform group-open:rotate-180" aria-hidden="true" />
+      </summary>
+      {builderOpen && <div className="px-3 sm:px-5 pb-5">{builderGuide}</div>}
+    </details>
+  </div>
+  );
+};
