@@ -34,6 +34,8 @@ interface TwoWayIntercomProps {
   /** The last thing they said, so it's still here after switching back */
   lastSaid: string;
   onSaid: (text: string) => void;
+  /** The microphone started or stopped listening */
+  onListeningChange: (listening: boolean) => void;
 }
 
 const SPEED_KEY = 'asl_talk_speed';
@@ -71,8 +73,13 @@ export const TwoWayIntercom: React.FC<TwoWayIntercomProps> = ({
   onDraftChange: setInputText,
   lastSaid,
   onSaid,
+  onListeningChange,
 }) => {
   const [isListening, setIsListening] = useState(false);
+  useEffect(() => {
+    onListeningChange(isListening);
+    return () => onListeningChange(false);
+  }, [isListening, onListeningChange]);
   const [isPlaying, setIsPlaying] = useState(false);
   const [playbackSpeedMs, setPlaybackSpeedState] = useState(savedSpeed);
   const setPlaybackSpeedMs = (v: number) => {
@@ -133,6 +140,7 @@ export const TwoWayIntercom: React.FC<TwoWayIntercomProps> = ({
       return;
     }
     recognitionRef.current?.abort?.();
+    window.speechSynthesis?.cancel(); // the microphone would hear the app talking
     const recognition = new SpeechRecognition();
     recognition.continuous = false;
     recognition.interimResults = true;

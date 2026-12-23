@@ -3,6 +3,7 @@ import { TranslationToken, SensorReading } from '../types.ts';
 import { ASL_RULES } from '../utils/aslRules.ts';
 import { ASLHandShapeGraphic } from './ASLHandShapeGraphic.tsx';
 import { soundFx } from '../utils/soundEffects.ts';
+import { speakAloud as speakText } from '../utils/useAutoSpeak.ts';
 import { QuickSpeak } from './QuickSpeak.tsx';
 import { playPhrase } from '../utils/avatarSigns.ts';
 import { currentPartialWord, suggestForText } from '../utils/wordSuggest.ts';
@@ -44,6 +45,9 @@ interface TranslationPanelProps {
   onAddLetter: (letter: string) => void;
   /** Replace the last `replaceChars` characters of the sentence with `text` and a space. */
   onCompleteWord?: (replaceChars: number, text: string) => void;
+  /** Say each finished word aloud (the speaking itself is done by useAutoSpeak) */
+  autoSpeak: boolean;
+  onAutoSpeakChange: (on: boolean) => void;
 }
 
 interface SavedTranslation {
@@ -61,22 +65,10 @@ export const TranslationPanel: React.FC<TranslationPanelProps> = ({
   onClear,
   onAddLetter,
   onCompleteWord,
+  autoSpeak,
+  onAutoSpeakChange: setAutoSpeak,
 }) => {
   const { user } = useAuth();
-  // The glove is your voice: each finished word is said aloud (on unless turned off; remembered)
-  const [autoSpeak, setAutoSpeakState] = useState(() => {
-    try {
-      return localStorage.getItem('asl_auto_speak') !== 'off';
-    } catch {
-      return true;
-    }
-  });
-  const setAutoSpeak = (v: boolean) => {
-    setAutoSpeakState(v);
-    try {
-      localStorage.setItem('asl_auto_speak', v ? 'on' : 'off');
-    } catch {}
-  };
   const [copied, setCopied] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [savedSuccess, setSavedSuccess] = useState(false);
@@ -87,18 +79,6 @@ export const TranslationPanel: React.FC<TranslationPanelProps> = ({
   const assembledText = tokenHistory.map((t) => t.letter).join('');
   const partialWord = currentPartialWord(assembledText);
   const suggestions = onCompleteWord ? suggestForText(assembledText) : [];
-
-  // Voice speech synthesis
-  const speakText = (textToSpeak: string) => {
-    if (!textToSpeak || typeof window === 'undefined' || !('speechSynthesis' in window)) return;
-    window.speechSynthesis.cancel();
-    const utterance = new SpeechSynthesisUtterance(textToSpeak);
-    utterance.rate = 0.95;
-    utterance.pitch = 1.0;
-    utterance.lang = 'en-US';
-    utterance.volume = soundFx.volume; // follows the app volume slider
-    window.speechSynthesis.speak(utterance);
-  };
 
   // Keyboard shortcuts while on Translate: Space adds a space, Backspace removes the last
   // letter, Enter speaks the sentence. Ignored while typing in a field, on a focused
@@ -126,20 +106,6 @@ export const TranslationPanel: React.FC<TranslationPanelProps> = ({
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, []);
-
-  // Say each finished word (or picked phrase, or word sign) aloud as soon as it ends with a space.
-  // Everything added since the last spoken point is said, so "thank you" is said whole.
-  const spokenUpToRef = useRef(assembledText.length);
-  useEffect(() => {
-    if (assembledText.length < spokenUpToRef.current) {
-      spokenUpToRef.current = assembledText.length; // letters were removed or cleared
-      return;
-    }
-    if (!autoSpeak || !assembledText.endsWith(' ')) return;
-    const fresh = assembledText.slice(spokenUpToRef.current).trim();
-    spokenUpToRef.current = assembledText.length;
-    if (fresh) speakText(fresh);
-  }, [assembledText, autoSpeak]);
 
   // Load user saved translation history from Firestore and LocalStorage
   useEffect(() => {

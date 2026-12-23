@@ -8,6 +8,7 @@ import { WebSerialConnector } from './components/WebSerialConnector.tsx';
 import { TranslationPanel } from './components/TranslationPanel.tsx';
 import { ArduinoCodeViewer } from './components/ArduinoCodeViewer.tsx';
 import { TwoWayIntercom } from './components/TwoWayIntercom.tsx';
+import { useAutoSpeak } from './utils/useAutoSpeak.ts';
 import { Conversation, toCaption, type ChatMessage } from './components/Conversation.tsx';
 import { ASLTrainer, type PracticePart } from './components/ASLTrainer.tsx';
 import { SensorCalibrationStudio, CALIBRATE_PARTS, type CalibratePart } from './components/SensorCalibrationStudio.tsx';
@@ -234,6 +235,11 @@ function ASLTranslatorApp() {
   // Share each new letter and the sentence with this account's other devices (iPhone viewer).
   // Saved only when the sentence changes, so a session costs a few saves a minute.
   const sentenceText = tokens.map((t) => t.letter).join('');
+
+  // Your finished words are said aloud on both Talk pages, but not while the microphone is
+  // listening: it would write the app's own voice down as the other person's words.
+  const [micOpen, setMicOpen] = useState(false);
+  const voice = useAutoSpeak(sentenceText, activeTab === 'glove' || activeTab === 'intercom', micOpen);
   const sensorsForShareRef = useRef(sensors);
   sensorsForShareRef.current = sensors;
   useEffect(() => {
@@ -477,6 +483,7 @@ function ASLTranslatorApp() {
   const handleTheySaid = (text: string) => {
     const now = new Date();
     const mine = sentenceText.trim();
+    voice.flush();
     setMessages((prev) => [
       ...prev,
       ...(mine ? [{ id: `me-${now.getTime()}`, from: 'me' as const, text: mine, at: now }] : []),
@@ -510,7 +517,15 @@ function ASLTranslatorApp() {
   }, [signedIn]);
 
   const lastTheySaid = [...messages].reverse().find((m) => m.from === 'them')?.text ?? '';
-  const conversation = <Conversation messages={messages} signing={sentenceText} onReset={resetConversation} />;
+  const conversation = (
+    <Conversation
+      messages={messages}
+      signing={sentenceText}
+      onReset={resetConversation}
+      // Sign to Speech has its own Space button and voice switch, beside the sentence
+      voice={activeTab === 'intercom' ? { on: voice.on, setOn: voice.setOn, onFinishWord: handleAddSpace } : undefined}
+    />
+  );
 
   // The finger readings under the hand show only on Talk; every other page already has a
   // bend meter (Translate) or the sensor sliders (Learn, Tune) showing the same numbers.
@@ -786,6 +801,8 @@ function ASLTranslatorApp() {
                     onClear={handleClear}
                     onAddLetter={handleManualAddLetter}
                     onCompleteWord={handleCompleteWord}
+                    autoSpeak={voice.on}
+                    onAutoSpeakChange={voice.setOn}
                   />
                 </>
               }
@@ -818,6 +835,7 @@ function ASLTranslatorApp() {
                   onDraftChange={setTalkDraft}
                   lastSaid={lastTheySaid}
                   onSaid={handleTheySaid}
+                  onListeningChange={setMicOpen}
                 />
               </div>
               {/* Under the avatar on wide screens, last on phones */}

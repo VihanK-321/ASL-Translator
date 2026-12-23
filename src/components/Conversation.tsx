@@ -20,10 +20,12 @@ interface ConversationProps {
   /** Your sentence so far, not yet answered */
   signing: string;
   onReset: () => void;
+  /** Saying your signed words aloud, on pages that don't have these controls already */
+  voice?: { on: boolean; setOn: (on: boolean) => void; onFinishWord: () => void };
 }
 
 /** The whole conversation, both ways. The same one shows on Sign to Speech and Speech to Sign. */
-export const Conversation: React.FC<ConversationProps> = ({ messages, signing, onReset }) => {
+export const Conversation: React.FC<ConversationProps> = ({ messages, signing, onReset, voice }) => {
   const listRef = useRef<HTMLOListElement>(null);
   const draft = signing.trim();
 
@@ -78,6 +80,28 @@ export const Conversation: React.FC<ConversationProps> = ({ messages, signing, o
         )}
         {draft && bubble('signing', true, draft, "You're signing", true)}
       </ol>
+      {voice && (
+        <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+          <label className="inline-flex items-center gap-2 text-[13px] font-semibold text-[#3a4150] cursor-pointer">
+            <input
+              type="checkbox"
+              className="a11y-switch scale-75 -mx-1.5"
+              checked={voice.on}
+              onChange={(e) => voice.setOn(e.target.checked)}
+            />
+            Say my signs aloud
+          </label>
+          {draft && !signing.endsWith(' ') && (
+            <button
+              onClick={voice.onFinishWord}
+              className="min-h-10 px-3 rounded-xl text-[13px] font-semibold bg-white border border-[#d9dde3] hover:bg-[#eef0f3] text-[#0d1321] cursor-pointer"
+              title={voice.on ? 'Add a space, which says the word aloud' : 'Add a space after the word'}
+            >
+              Finish word
+            </button>
+          )}
+        </div>
+      )}
     </section>
   );
 };
