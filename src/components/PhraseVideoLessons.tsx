@@ -170,7 +170,7 @@ export const PhraseVideoLessons: React.FC = () => {
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
+        <div className="hidden sm:block">
           <h3 className="text-base font-bold text-[#0d1321]" data-jump-label="Phrase videos">
             Learn basic phrases from real signers
           </h3>
@@ -307,10 +307,10 @@ export const PhraseVideoLessons: React.FC = () => {
             </div>
           )}
 
-          <div className={`rounded-2xl border border-[#e4e7ec] bg-white p-4 ${quiz ? 'hidden' : ''}`}>
+          <div className={`rounded-2xl border border-[#e4e7ec] bg-white p-3 sm:p-4 ${quiz ? 'hidden' : ''}`}>
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
-                <p className="text-[12px] font-semibold uppercase tracking-wide text-signal-600">{video.group}</p>
+                <p className="hidden sm:block text-[12px] font-semibold uppercase tracking-wide text-signal-600">{video.group}</p>
                 <p className="text-2xl font-bold text-[#0d1321]" aria-live="polite">
                   {video.phrase}
                 </p>
@@ -358,11 +358,11 @@ export const PhraseVideoLessons: React.FC = () => {
                 </button>
               </div>
             </div>
-            <p className="mt-3 text-[15px] text-[#26303f] leading-relaxed">
+            <p className="mt-2 sm:mt-3 text-[14px] sm:text-[15px] text-[#26303f] leading-relaxed">
               <strong className="text-[#0d1321]">How to sign it: </strong>
               {video.how}
             </p>
-            <p className="mt-3 text-[12px] text-[#5b6372] flex flex-wrap items-center gap-x-1.5 gap-y-1">
+            <p className="mt-2 sm:mt-3 text-[12px] text-[#5b6372] flex flex-wrap items-center gap-x-1.5 gap-y-1">
               <Repeat className="w-3.5 h-3.5" aria-hidden="true" />
               Video: Dr. Bill Vicars, ASL University (Lifeprint.com), played from YouTube.
               <a
@@ -394,7 +394,7 @@ export const PhraseVideoLessons: React.FC = () => {
           <SubTabs label="Kind of phrase" tabs={GROUPS.map((g) => ({ id: g as string, label: g }))} value={group} onChange={setGroup} />
           {GROUPS.filter((g) => g === group).map((g) => (
             <div key={g}>
-              <div className="flex flex-wrap gap-1.5">
+              <div className="phone-row flex flex-wrap gap-1.5">
                 {PHRASE_VIDEOS.map((p, i) =>
                   p.group !== g ? null : (
                     <button

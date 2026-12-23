@@ -640,7 +640,7 @@ export const ASLTrainer: React.FC<ASLTrainerProps & { openPart?: { part: Practic
         </div>
 
         {/* Mode Selector */}
-        <div className="flex items-center p-1 bg-slate-100 rounded-2xl flex-wrap max-w-full">
+        <div className="flex items-center p-1 bg-slate-100 rounded-2xl flex-wrap max-w-full max-sm:grid max-sm:grid-cols-2 max-sm:w-full">
           <button
             onClick={() => setTrainerMode('cards')}
             className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-colors whitespace-nowrap cursor-pointer ${
@@ -704,7 +704,7 @@ export const ASLTrainer: React.FC<ASLTrainerProps & { openPart?: { part: Practic
                 Mastered: {masteredLetters.size} / 26
               </span>
             </div>
-            <div className="flex flex-wrap gap-1.5">
+            <div className="grid grid-cols-9 gap-1 sm:flex sm:flex-wrap sm:gap-1.5">
               {lettersList.map((char) => {
                 const isSelected = selectedCardLetter === char;
                 const isMastered = masteredLetters.has(char);
@@ -712,7 +712,7 @@ export const ASLTrainer: React.FC<ASLTrainerProps & { openPart?: { part: Practic
                   <button
                     key={char}
                     onClick={() => setSelectedCardLetter(char)}
-                    className={`min-w-[34px] h-9 rounded-xl font-bold text-xs flex items-center justify-center transition-all cursor-pointer ${
+                    className={`sm:min-w-[34px] h-9 rounded-xl font-bold text-xs flex items-center justify-center transition-all cursor-pointer ${
                       isSelected
                         ? 'bg-signal-600 text-white shadow-md scale-105 ring-2 ring-signal-300'
                         : isMastered
@@ -729,13 +729,13 @@ export const ASLTrainer: React.FC<ASLTrainerProps & { openPart?: { part: Practic
           </div>
 
           {/* Flashcard Detail & Match Test */}
-          <div className="flex flex-col gap-4 p-4 bg-radial from-slate-50 to-slate-100/70 rounded-3xl border border-slate-200">
+          <div className="flex flex-col gap-3 sm:gap-4 sm:p-4 sm:bg-radial from-slate-50 to-slate-100/70 rounded-3xl sm:border border-slate-200">
             {/* Left Big Sign Display */}
-            <div className="flex flex-wrap items-center gap-4 p-3 bg-white rounded-2xl border border-slate-200 shadow-xs">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-2 sm:gap-4 p-3 bg-white rounded-2xl border border-slate-200 shadow-xs">
               <div>
                 <ASLHandShapeGraphic letter={selectedCardLetter} size={80} />
               </div>
-              <div className="flex-1 min-w-[160px]">
+              <div className="flex-1 min-w-[140px]">
               <div className="text-sm font-bold text-slate-800">
                 ASL Letter "{selectedCardLetter}"
               </div>
@@ -746,19 +746,19 @@ export const ASLTrainer: React.FC<ASLTrainerProps & { openPart?: { part: Practic
 
               <button
                 onClick={applyCardPreset}
-                className="px-4 py-2 rounded-xl text-xs font-bold bg-slate-900 hover:bg-slate-800 text-white transition-colors cursor-pointer"
+                className="max-sm:w-full px-4 py-2 rounded-xl text-xs font-bold bg-slate-900 hover:bg-slate-800 text-white transition-colors cursor-pointer"
               >
                 Auto-Simulate Pose
               </button>
             </div>
 
             {/* Right Instructions & Live Sensor Match Status */}
-            <div className="md:col-span-8 flex flex-col justify-between space-y-4">
+            <div className="md:col-span-8 flex flex-col justify-between space-y-3 sm:space-y-4">
               {/* Technique Tip Card for currently selected letter */}
-              <div className="bg-white rounded-2xl border border-signal-200/90 p-4 shadow-xs space-y-3 bg-gradient-to-br from-signal-50/40 via-white to-signal-50/25">
+              <div className="bg-white rounded-2xl border border-signal-200/90 p-3 sm:p-4 shadow-xs space-y-2 sm:space-y-3 bg-gradient-to-br from-signal-50/40 via-white to-signal-50/25">
                 <div className="flex flex-wrap items-center justify-between gap-2 border-b border-signal-100/80 pb-2.5">
                   <div className="flex items-center gap-2.5">
-                    <div className="w-8 h-8 rounded-xl bg-signal-100 text-signal-700 flex items-center justify-center shadow-xs">
+                    <div className="w-8 h-8 rounded-xl bg-signal-100 text-signal-700 hidden sm:flex items-center justify-center shadow-xs">
                       <Lightbulb className="w-4 h-4 text-signal-600" />
                     </div>
                     <div>
@@ -787,7 +787,7 @@ export const ASLTrainer: React.FC<ASLTrainerProps & { openPart?: { part: Practic
                 </div>
 
                 {/* Hand Posture Brief Summary */}
-                <div className="p-2.5 bg-white/90 rounded-xl border border-signal-100/90 text-xs text-slate-800 leading-relaxed font-medium">
+                <div className="sm:p-2.5 bg-white/90 rounded-xl sm:border border-signal-100/90 text-xs text-slate-800 leading-relaxed font-medium">
                   {techniqueTip.posture}
                 </div>
 
@@ -886,7 +886,7 @@ export const ASLTrainer: React.FC<ASLTrainerProps & { openPart?: { part: Practic
                     Exact Match!
                   </div>
                 ) : (
-                  <div className="text-xs text-slate-400 font-medium">
+                  <div className="max-sm:hidden text-xs text-slate-400 font-medium">
                     Adjust glove or sliders to match
                   </div>
                 )}
@@ -902,8 +902,8 @@ export const ASLTrainer: React.FC<ASLTrainerProps & { openPart?: { part: Practic
       {trainerMode === 'timed' && (
         <div className="space-y-5">
           {!timedGameActive ? (
-            <div className="p-8 text-center bg-radial from-slate-50 to-slate-100 rounded-3xl border border-slate-200 space-y-6">
-              <div className="w-16 h-16 rounded-3xl bg-signal-500 text-white flex items-center justify-center mx-auto shadow-md">
+            <div className="p-4 sm:p-8 text-center bg-radial from-slate-50 to-slate-100 rounded-3xl border border-slate-200 space-y-3 sm:space-y-6">
+              <div className="w-16 h-16 rounded-3xl bg-signal-500 text-white hidden sm:flex items-center justify-center mx-auto shadow-md">
                 <Timer className="w-8 h-8" />
               </div>
 
@@ -1271,7 +1271,7 @@ export const ASLTrainer: React.FC<ASLTrainerProps & { openPart?: { part: Practic
 
       {trainerMode === 'words' && (
         <div className="space-y-4">
-          <div className="p-6 bg-slate-50 rounded-3xl border border-slate-200 space-y-4">
+          <div className="p-4 sm:p-6 bg-slate-50 rounded-3xl border border-slate-200 space-y-4">
             <div className="flex items-center justify-between">
               <div>
                 <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-signal-100 text-signal-800 uppercase">
@@ -1331,7 +1331,7 @@ export const ASLTrainer: React.FC<ASLTrainerProps & { openPart?: { part: Practic
             </form>
 
             {/* Word Tiles with Progress */}
-            <div className="flex flex-wrap gap-2 justify-center py-4">
+            <div className="flex flex-wrap gap-2 justify-center sm:py-4">
               {currentChallenge.word.split('').map((letter, idx) => {
                 const isCompleted = idx < charInWordIndex;
                 const isTarget = idx === charInWordIndex;

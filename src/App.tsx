@@ -642,7 +642,7 @@ function ASLTranslatorApp() {
             <div className="border-t border-[#d9dde3] bg-white">
               <div className="max-w-[1240px] mx-auto px-4 sm:px-6 py-2 flex items-center justify-between gap-3 text-[13px]">
                 <span className="text-[#3a4150]">
-                  Working offline on this computer. Everything works; sign in to sync across devices.
+                  Working offline<span className="hidden sm:inline"> on this computer. Everything works; sign in to sync across devices.</span>
                 </span>
                 <div className="flex items-center gap-1 shrink-0">
                   <button onClick={signInWithGoogle} className="px-3 py-1.5 rounded-lg font-semibold text-[#0d1321] hover:bg-[#eef0f3] cursor-pointer">

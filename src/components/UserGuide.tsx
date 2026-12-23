@@ -11,21 +11,25 @@ import {
   Wrench,
 } from 'lucide-react';
 
-/** One part of the guide: a heading and a few short steps or tips. */
+/** One part of the guide: tap the heading to read it. Opening one closes the others, so the page stays short. */
 const Part: React.FC<{
   icon: React.ComponentType<{ className?: string }>;
   title: string;
+  startOpen?: boolean;
   children: React.ReactNode;
-}> = ({ icon: Icon, title, children }) => (
-  <section className="panel panel-pad space-y-3">
-    <div className="flex items-center gap-3">
-      <div className="panel-icon" aria-hidden="true">
-        <Icon />
-      </div>
-      <h2 className="panel-title">{title}</h2>
-    </div>
-    <div className="text-[15px] leading-relaxed text-[#273042] space-y-2">{children}</div>
-  </section>
+}> = ({ icon: Icon, title, startOpen, children }) => (
+  <details name="user-guide" open={startOpen} className="panel group">
+    <summary className="flex items-center justify-between gap-3 px-4 sm:px-5 py-3 cursor-pointer list-none">
+      <span className="flex items-center gap-3">
+        <span className="panel-icon" aria-hidden="true">
+          <Icon />
+        </span>
+        <h2 className="panel-title">{title}</h2>
+      </span>
+      <ChevronDown className="w-5 h-5 shrink-0 text-[#5b6372] transition-transform group-open:rotate-180" aria-hidden="true" />
+    </summary>
+    <div className="px-4 sm:px-5 pb-5 text-[15px] leading-relaxed text-[#273042] space-y-2">{children}</div>
+  </details>
 );
 
 const Steps: React.FC<{ items: React.ReactNode[] }> = ({ items }) => (
@@ -52,8 +56,8 @@ export const UserGuide: React.FC<{
     if (builderOpen) builderRef.current?.scrollIntoView({ block: 'start' });
   }, [builderOpen]);
   return (
-  <div className="space-y-6">
-    <Part icon={Rocket} title="Getting started">
+  <div className="space-y-3">
+    <Part icon={Rocket} title="Getting started" startOpen={!builderOpen}>
       <Steps
         items={[
           <>Put the glove on and plug it into your computer or Android phone with its USB cable.</>,
@@ -160,7 +164,7 @@ export const UserGuide: React.FC<{
         if (open !== builderOpen) onBuilderOpen(open);
       }}
     >
-      <summary className="panel-pad flex items-center justify-between gap-3 cursor-pointer list-none">
+      <summary className="px-4 sm:px-5 py-3 flex items-center justify-between gap-3 cursor-pointer list-none">
         <span className="flex items-center gap-3">
           <span className="panel-icon" aria-hidden="true">
             <Wrench />

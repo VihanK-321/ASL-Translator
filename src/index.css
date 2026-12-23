@@ -786,3 +786,50 @@ html[data-contrast="high"] .panel-sub {
 html[data-contrast="high"] .panel-dark .panel-sub {
   color: #ffffff;
 }
+
+/* Phones: shorter pages, so there is less to scroll */
+@media (max-width: 639px) {
+  /* The avatar keeps its picture; the card heading is dropped */
+  .panel:has(> [data-avatar-stage]) > .panel-head {
+    display: none;
+  }
+  [data-avatar-stage] {
+    height: 230px !important;
+  }
+  /* The letter row belongs to Sign to Speech; other pages have their own controls */
+  main [data-avatar-stage] ~ div {
+    display: none;
+  }
+  main.mode-enter {
+    padding-top: 12px;
+    padding-bottom: 12px;
+  }
+  main.mode-enter > .grid { gap: 12px; }
+  main.mode-enter > * + * { margin-top: 12px; }
+  .panel.space-y-6 > * + *,
+  .panel.space-y-5 > * + * {
+    margin-top: 14px;
+  }
+  .panel-pad {
+    padding: 16px;
+  }
+  .panel-icon,
+  .panel-sub {
+    display: none;
+  }
+  .panel-head {
+    padding-bottom: 10px;
+  }
+  /* Long rows of choices swipe sideways instead of stacking */
+  .phone-row {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    margin-right: -16px;
+    padding-right: 32px;
+    padding-bottom: 6px;
+    scrollbar-width: none;
+  }
+  .phone-row > * {
+    flex-shrink: 0;
+  }
+}

@@ -490,7 +490,7 @@ export const SensorCalibrationStudio: React.FC<SensorCalibrationStudioProps> = (
       {/* ========================================================================= */}
       <div
         hidden={part !== 'record'}
-        className="bg-linear-to-br from-ink-900 via-slate-900 to-signal-950 text-white rounded-3xl p-5 sm:p-6 shadow-md border border-ink-800/60 space-y-6"
+        className="bg-linear-to-br from-ink-900 via-slate-900 to-signal-950 text-white rounded-3xl p-4 sm:p-6 shadow-md border border-ink-800/60 space-y-4 sm:space-y-6"
       >
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
@@ -501,11 +501,11 @@ export const SensorCalibrationStudio: React.FC<SensorCalibrationStudioProps> = (
               <h3 className="text-base font-bold text-white tracking-tight">
                 Record Custom Glove Gesture
               </h3>
-              <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-signal-500/20 text-signal-300 border border-signal-400/30">
+              <span className="hidden sm:inline px-2 py-0.5 rounded-full text-[10px] font-bold bg-signal-500/20 text-signal-300 border border-signal-400/30">
                 ASL_RULES Dictionary
               </span>
             </div>
-            <p className="text-xs text-slate-300 mt-1">
+            <p className="hidden sm:block text-xs text-slate-300 mt-1">
               Perform any hand sign with your flex glove, capture the sensor snapshot, and save it as a new rule that triggers translations in real time.
             </p>
           </div>
@@ -537,12 +537,12 @@ export const SensorCalibrationStudio: React.FC<SensorCalibrationStudioProps> = (
         <div className="rounded-2xl bg-slate-950/60 border border-slate-800 p-3">
           <div className="text-[12px] font-semibold text-slate-200 mb-2">
             Everyday words and phrases to record{' '}
-            <span className="font-normal text-slate-400">
+            <span className="max-sm:hidden font-normal text-slate-400">
               — pick one, make its hand shape, then capture. The glove reads finger bends only, not movement, so a
               phrase gets one hand shape of your choice as its shortcut.
             </span>
           </div>
-          <div className="flex flex-wrap gap-1.5">
+          <div className="phone-row flex flex-wrap gap-1.5">
             {EVERYDAY_WORDS.map((w) => (
               <button
                 key={w.word}
@@ -565,7 +565,7 @@ export const SensorCalibrationStudio: React.FC<SensorCalibrationStudioProps> = (
         </div>
 
         {/* Live Glove Sensor Monitor Ribbon */}
-        <div className="grid grid-cols-5 gap-2 sm:gap-3 bg-slate-950/60 p-3 rounded-2xl border border-slate-800">
+        <div className="grid grid-cols-5 gap-1 sm:gap-3 bg-slate-950/60 p-1.5 sm:p-3 rounded-2xl border border-slate-800">
           {fingerKeys.map((k) => {
             const f = calibration[k];
             const liveVal = currentSensors[k as keyof SensorReading];
@@ -573,10 +573,10 @@ export const SensorCalibrationStudio: React.FC<SensorCalibrationStudioProps> = (
             const capturedVal = capturedSnapshot ? capturedSnapshot[k as keyof SensorReading] : null;
 
             return (
-              <div key={k} className="p-2.5 rounded-xl bg-slate-900/90 border border-slate-800 text-center space-y-1">
-                <div className="flex items-center justify-between text-[11px]">
+              <div key={k} className="min-w-0 px-1 py-2 sm:p-2.5 rounded-xl bg-slate-900/90 border border-slate-800 text-center space-y-1">
+                <div className="flex items-center justify-center sm:justify-between text-[11px]">
                   <span className="font-bold text-slate-300">{f.name}</span>
-                  <span className="font-mono text-signal-400 font-semibold">A{pinMap.indexOf(k as FingerKey)}</span>
+                  <span className="hidden sm:inline font-mono text-signal-400 font-semibold">A{pinMap.indexOf(k as FingerKey)}</span>
                 </div>
                 <div className="text-xl font-black font-mono text-white"><AnimatedNumber value={liveVal} /></div>
                 {capturedVal !== null && (

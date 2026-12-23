@@ -129,19 +129,19 @@ export const GloveGuide: React.FC<Props & { part: GuidePart; onPart: (p: GuidePa
 
       {/* Overview */}
       {part === 'basics' && (
-      <section className="stage-band text-white rounded-3xl p-6 sm:p-8 overflow-hidden" aria-labelledby="guide-overview">
-        <h2 id="guide-overview" className="font-display text-3xl sm:text-4xl font-bold leading-tight max-w-2xl">
+      <section className="stage-band text-white rounded-3xl p-4 sm:p-8 overflow-hidden" aria-labelledby="guide-overview">
+        <h2 id="guide-overview" className="font-display text-2xl sm:text-4xl font-bold leading-tight max-w-2xl">
           How the glove reads your hand
         </h2>
-        <p className="text-white/70 mt-2 max-w-2xl text-[15px]">
+        <p className="hidden sm:block text-white/70 mt-2 max-w-2xl text-[15px]">
           Five flex sensors, one on each finger, measure how far each finger bends. The app turns those
           five bends into an ASL fingerspelled letter, and the letters into English.
         </p>
-        <ol className="mt-6 grid gap-3 sm:grid-cols-5">
+        <ol className="mt-4 sm:mt-6 grid gap-2 sm:gap-3 sm:grid-cols-5">
           {FLOW.map((step, i) => {
             const Icon = step.icon;
             return (
-              <li key={step.title} className="relative rounded-2xl bg-white/6 border border-white/8 p-4">
+              <li key={step.title} className="relative rounded-2xl bg-white/6 border border-white/8 p-3 sm:p-4">
                 <div className="flex items-center gap-2">
                   <span className="w-7 h-7 rounded-full bg-[#ff5b2e] text-white text-[13px] font-bold flex items-center justify-center">
                     {i + 1}
@@ -149,7 +149,7 @@ export const GloveGuide: React.FC<Props & { part: GuidePart; onPart: (p: GuidePa
                   <Icon className="w-4 h-4 text-[#ff9e7d]" aria-hidden="true" />
                   <span className="font-display font-bold">{step.title}</span>
                 </div>
-                <p className="text-[13px] text-white/70 mt-2 leading-snug">{step.text}</p>
+                <p className="text-[13px] text-white/70 mt-1 sm:mt-2 leading-snug">{step.text}</p>
               </li>
             );
           })}
@@ -165,7 +165,7 @@ export const GloveGuide: React.FC<Props & { part: GuidePart; onPart: (p: GuidePa
             {FINGERS.map((f) => (
               <li
                 key={f.pin}
-                className="flex items-center justify-between gap-3 p-3 rounded-2xl bg-[#f6f7f9] border border-[#eef0f3]"
+                className="flex items-center justify-between gap-3 px-3 py-1.5 sm:p-3 rounded-2xl bg-[#f6f7f9] border border-[#eef0f3]"
               >
                 <span className="font-semibold">{f.name}</span>
                 <span className="flex items-center gap-2 text-[13px] text-[#5b6372]">
@@ -261,7 +261,7 @@ export const GloveGuide: React.FC<Props & { part: GuidePart; onPart: (p: GuidePa
                   key={r.letter}
                   onClick={() => setPicked(r.letter)}
                   aria-pressed={picked === r.letter}
-                  className={`w-11 h-11 rounded-xl font-display text-lg font-bold cursor-pointer transition-colors ${
+                  className={`w-11 h-11 max-sm:w-10 max-sm:h-10 rounded-xl font-display text-lg font-bold cursor-pointer transition-colors ${
                     picked === r.letter
                       ? 'bg-[#ff5b2e] text-white'
                       : 'bg-[#f6f7f9] border border-[#e3e6eb] text-[#0d1321] hover:border-[#ff9e7d]'
@@ -278,9 +278,9 @@ export const GloveGuide: React.FC<Props & { part: GuidePart; onPart: (p: GuidePa
           </div>
 
           {pickedRule && (
-            <div className="rounded-2xl bg-[#0d1321] text-white p-5" aria-live="polite">
+            <div className="rounded-2xl bg-[#0d1321] text-white p-4 sm:p-5" aria-live="polite">
               <div className="flex items-start justify-between gap-4">
-                <span className="font-display text-6xl font-bold leading-none">{pickedRule.letter.toUpperCase()}</span>
+                <span className="font-display text-4xl sm:text-6xl font-bold leading-none">{pickedRule.letter.toUpperCase()}</span>
                 <button
                   onClick={() => onTryLetter(pickedRule.sampleSensors)}
                   className="h-10 px-3 rounded-xl bg-[#ff5b2e] hover:bg-[#ec4a1d] text-white text-[13px] font-semibold flex items-center gap-1.5 cursor-pointer shrink-0"
@@ -294,7 +294,7 @@ export const GloveGuide: React.FC<Props & { part: GuidePart; onPart: (p: GuidePa
                 {pickedRule.pattern.split('').map((l, i) => (
                   <li key={i} className="text-center">
                     <div
-                      className="h-14 rounded-xl flex items-center justify-center font-bold"
+                      className="h-9 sm:h-14 rounded-xl flex items-center justify-center font-bold"
                       style={{ background: ZONE[l as BendLevel].color, color: '#0d1321' }}
                     >
                       {l}
@@ -309,11 +309,11 @@ export const GloveGuide: React.FC<Props & { part: GuidePart; onPart: (p: GuidePa
         </div>
 
         {notDetectable.length > 0 && (
-          <div className="rounded-2xl bg-[#fff6e0] border border-[#ffe1a1] p-4">
-            <h4 className="font-semibold text-[15px] flex items-center gap-2 text-[#5c3d00]">
-              <AlertTriangle className="w-4 h-4" aria-hidden="true" />
+          <details className="rounded-2xl bg-[#fff6e0] border border-[#ffe1a1] p-4">
+            <summary className="font-semibold text-[15px] text-[#5c3d00] cursor-pointer">
+              <AlertTriangle className="w-4 h-4 inline -mt-0.5 mx-1.5" aria-hidden="true" />
               {notDetectable.length} letters the glove can't tell apart
-            </h4>
+            </summary>
             <p className="text-[13px] text-[#5c3d00] mt-1">
               These have the same finger bends as another letter. They differ in things flex sensors can't feel: which
               way the hand points (G, Q vs L; H vs U; P vs K), fingers crossing or spreading (R, V), where the thumb
@@ -330,7 +330,7 @@ export const GloveGuide: React.FC<Props & { part: GuidePart; onPart: (p: GuidePa
                 </span>
               ))}
             </div>
-          </div>
+          </details>
         )}
       </Section>
       )}
@@ -344,7 +344,7 @@ export const GloveGuide: React.FC<Props & { part: GuidePart; onPart: (p: GuidePa
       >
         <div className="grid gap-3 sm:grid-cols-2">
           {WORD_SIGN_RULES.map((r) => (
-            <div key={r.letter} className="rounded-2xl bg-[#f6f7f9] border border-[#e3e6eb] p-4 flex flex-col gap-3">
+            <div key={r.letter} className="rounded-2xl bg-[#f6f7f9] border border-[#e3e6eb] p-3 sm:p-4 flex flex-col gap-2 sm:gap-3">
               <div className="flex items-start justify-between gap-3">
                 <div>
                   <div className="font-display text-2xl font-bold capitalize">{r.letter}</div>
@@ -471,7 +471,7 @@ export const GloveGuide: React.FC<Props & { part: GuidePart; onPart: (p: GuidePa
           ].map((c) => {
             const Icon = c.icon;
             return (
-              <div key={c.title} className="rounded-2xl bg-[#f6f7f9] border border-[#eef0f3] p-4">
+              <div key={c.title} className="rounded-2xl bg-[#f6f7f9] border border-[#eef0f3] p-3 sm:p-4">
                 <div className="flex items-center gap-2">
                   <Icon className="w-5 h-5 text-[#0d1321]" aria-hidden="true" />
                   <h4 className="font-display font-bold">{c.title}</h4>
@@ -488,7 +488,8 @@ export const GloveGuide: React.FC<Props & { part: GuidePart; onPart: (p: GuidePa
           })}
         </div>
         <div className="rounded-2xl border border-[#eef0f3] p-4 text-[14px] space-y-1.5">
-          <h4 className="font-semibold">Two glove sketches</h4>
+          <details className="space-y-1.5">
+          <summary className="font-semibold cursor-pointer">Two glove sketches: which one to use</summary>
           <p>
             <strong>asl_glove_standard</strong>: the glove matches the letter itself and sends it once you've held the
             sign. Use this one normally.
@@ -500,6 +501,7 @@ export const GloveGuide: React.FC<Props & { part: GuidePart; onPart: (p: GuidePa
           <p className="text-[13px] text-[#5b6372]">
             Close the Arduino IDE's Serial Monitor before connecting: only one program can use the port at a time.
           </p>
+          </details>
         </div>
       </Section>
       )}

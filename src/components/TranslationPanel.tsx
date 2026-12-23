@@ -284,7 +284,7 @@ export const TranslationPanel: React.FC<TranslationPanelProps> = ({
     : null;
 
   return (
-    <div className="panel panel-pad flex flex-col gap-5">
+    <div className="panel panel-pad max-sm:!p-3 flex flex-col gap-5">
       <div className="sr-only">
         <div className="flex items-center gap-3">
           <div className="panel-icon" aria-hidden="true">

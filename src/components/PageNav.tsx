@@ -18,8 +18,25 @@ export function SubTabs<T extends string>({
   onChange: (id: T) => void;
   label: string;
 }) {
+  // Long menus become a drop-down on phones, where the buttons would take several rows
+  const asList = tabs.length > 2;
   return (
-    <div className="flex flex-wrap gap-2" role="group" aria-label={label}>
+    <>
+    {asList && (
+      <select
+        value={value}
+        onChange={(e) => onChange(e.target.value as T)}
+        aria-label={label}
+        className="sm:hidden w-full h-11 px-3 rounded-xl bg-white border border-[#d9dde3] text-[15px] font-semibold text-[#0d1321] cursor-pointer"
+      >
+        {tabs.map((t) => (
+          <option key={t.id} value={t.id}>
+            {t.label}
+          </option>
+        ))}
+      </select>
+    )}
+    <div className={`${asList ? 'hidden sm:flex' : 'flex'} flex-wrap gap-2`} role="group" aria-label={label}>
       {tabs.map((t) => (
         <button
           key={t.id}
@@ -35,6 +52,7 @@ export function SubTabs<T extends string>({
         </button>
       ))}
     </div>
+    </>
   );
 }
 

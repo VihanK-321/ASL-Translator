@@ -406,7 +406,7 @@ export const TwoWayIntercom: React.FC<TwoWayIntercomProps> = ({ onFingerspellLet
       {/* Voice & Text Input Box */}
       <div className="space-y-3">
         <div className="flex flex-wrap gap-2">
-          <div className="relative flex-1 min-w-[240px]">
+          <div className="relative flex-1 min-w-[240px] max-sm:basis-full">
             <label htmlFor="intercom-input" className="sr-only">
               Words to fingerspell
             </label>
@@ -504,11 +504,11 @@ export const TwoWayIntercom: React.FC<TwoWayIntercomProps> = ({ onFingerspellLet
             </div>
           </div>
 
-          <span className="text-[13px] text-[#5b6372]">Tap a quick reply to sign it:</span>
+          <span className="hidden sm:inline text-[13px] text-[#5b6372]">Tap a quick reply to sign it:</span>
         </div>
 
         {/* Quick phrases pills */}
-        <div className="flex flex-wrap gap-1.5 pt-1">
+        <div className="phone-row flex flex-wrap gap-1.5 pt-1">
           {QUICK_PHRASES.map((phrase) => (
             <button
               key={phrase}
