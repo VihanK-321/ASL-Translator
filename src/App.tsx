@@ -71,31 +71,64 @@ type Tab = 'glove' | 'intercom' | 'trainer' | 'setup';
 type SetupPart = 'connect' | 'calibrate' | 'guide';
 
 // Everywhere the "Go to" menu leads: "page", or "page/topic", or "setup/part/topic"
+// Every page, topic and quick action, in plain words, for the Go to menu
+const CALIBRATE_HINTS: Record<string, { hint: string; keywords: string }> = {
+  fingers: { hint: 'Fix sensors that are on the wrong finger', keywords: 'finger check wiring wrong' },
+  range: { hint: 'Teach the glove your flat hand and fist', keywords: 'calibrate calibration' },
+  record: { hint: 'Save your own sign, like a name sign', keywords: 'custom new gesture' },
+  signs: { hint: 'See and delete the signs you recorded', keywords: 'custom gestures list' },
+};
 const GO_TO = [
-  { label: 'Talk with someone', items: [{ id: 'glove', label: 'Sign to Speech' }, { id: 'intercom', label: 'Speech to Sign' }] },
+  {
+    label: 'Talk with someone',
+    items: [
+      { id: 'glove', label: 'Sign to Speech', hint: 'Sign with the glove; your words are written and said aloud', keywords: 'translate glove talk speak', icon: Hand },
+      { id: 'intercom', label: 'Speech to Sign', hint: 'They speak or type; the avatar signs it with captions', keywords: 'dictate listen captions avatar', icon: MessageCircle },
+    ],
+  },
+  {
+    label: 'Quick actions',
+    items: [
+      { id: 'action/history', label: 'History', hint: 'See what you signed and heard before', keywords: 'past translations log', icon: History },
+      { id: 'action/ask', label: 'Ask a question (AI)', hint: 'Get help with ASL, the app or the glove', keywords: 'ai help chat question', icon: AskIcon },
+      { id: 'action/a11y', label: 'Accessibility settings', hint: 'Bigger text, high contrast, less motion, volume', keywords: 'text size contrast motion volume', icon: Accessibility },
+    ],
+  },
   {
     label: 'Practice',
     items: [
-      { id: 'trainer/cards', label: 'Alphabet flashcards' },
-      { id: 'trainer/timed', label: 'Timed challenge' },
-      { id: 'trainer/words', label: 'Word spelling' },
-      { id: 'trainer/phrases', label: 'Phrase videos' },
-      { id: 'trainer/dictionary', label: 'Sign dictionary' },
-      { id: 'trainer/leaderboard', label: 'Leaderboard' },
+      { id: 'trainer/cards', label: 'Learn the alphabet', hint: 'Flashcards for every letter', keywords: 'flashcards letters', icon: GraduationCap },
+      { id: 'trainer/timed', label: 'Timed challenge', hint: 'Sign letters against the clock', keywords: 'game speed quiz', icon: GraduationCap },
+      { id: 'trainer/words', label: 'Spell words', hint: 'Practise fingerspelling whole words', keywords: 'word spelling', icon: GraduationCap },
+      { id: 'trainer/phrases', label: 'Phrase videos', hint: 'Watch real signers and the avatar sign phrases', keywords: 'videos phrases', icon: GraduationCap },
+      { id: 'trainer/dictionary', label: 'Sign dictionary', hint: 'Look up how to sign a word', keywords: 'search word lookup', icon: GraduationCap },
+      { id: 'trainer/leaderboard', label: 'Leaderboard', hint: 'Top scores from the timed challenge', keywords: 'scores ranking', icon: GraduationCap },
     ],
   },
   {
     label: 'Set up the glove',
     items: [
-      { id: 'setup/connect', label: 'Connect' },
-      ...CALIBRATE_PARTS.map((p) => ({ id: `setup/calibrate/${p.id}`, label: p.label })),
+      { id: 'setup/connect', label: 'Connect the glove', hint: 'Plug in by USB and check it works', keywords: 'usb pair setup iphone', icon: Plug },
+      ...CALIBRATE_PARTS.map((p) => ({
+        id: `setup/calibrate/${p.id}`,
+        label: p.label,
+        hint: CALIBRATE_HINTS[p.id]?.hint,
+        keywords: `calibrate ${CALIBRATE_HINTS[p.id]?.keywords ?? ''}`,
+        icon: Plug,
+      })),
     ],
   },
   {
-    label: 'User guide',
+    label: 'Help',
     items: [
-      { id: 'setup/guide', label: 'Using the app' },
-      ...GUIDE_PARTS.map((p) => ({ id: `setup/guide/${p.id}`, label: `For builders: ${p.label}` })),
+      { id: 'setup/guide', label: 'User guide', hint: 'How to use every part of the app, and fixes', keywords: 'help how to troubleshoot', icon: BookOpen },
+      ...GUIDE_PARTS.map((p) => ({
+        id: `setup/guide/${p.id}`,
+        label: `How the glove works: ${p.label}`,
+        hint: 'For building or repairing the glove',
+        keywords: 'builder technical',
+        icon: BookOpen,
+      })),
     ],
   },
 ];
@@ -208,6 +241,12 @@ function ASLTranslatorApp() {
 
   const goTo = (dest: string) => {
     const [tab, part, topic] = dest.split('/');
+    if (tab === 'action') {
+      if (part === 'history') setShowHistory(true);
+      if (part === 'ask') setShowAsk(true);
+      if (part === 'a11y') setShowA11y(true);
+      return;
+    }
     if (tab === 'trainer') setPracticeOpen({ part: part as PracticePart, at: Date.now() });
     if (tab === 'setup') setSetupPart(part as SetupPart);
     if (part === 'calibrate') setCalibratePart(topic as CalibratePart);
