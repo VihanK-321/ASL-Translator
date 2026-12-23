@@ -766,8 +766,8 @@ function ASLTranslatorApp() {
       <div className="flex-1 min-w-0 lg:pl-24 pb-20 lg:pb-0 flex flex-col">
         {/* Slim top bar */}
         <header className="top-bar sticky top-0 z-30">
-          <div className="max-w-[1240px] mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
-            <div className="min-w-0">
+          <div className="max-w-[1240px] mx-auto px-4 sm:px-6 pt-2 sm:pt-0 sm:h-16 flex flex-col sm:flex-row sm:items-center justify-between sm:gap-3">
+            <div className="min-w-0 flex sm:block items-center justify-between gap-3">
               <h1
                 id="page-title"
                 tabIndex={-1}
@@ -775,11 +775,11 @@ function ASLTranslatorApp() {
               >
                 {mode.label}
               </h1>
-              {/* Phones have no room for the line below or another icon */}
+              {/* Phones: beside the title, with the icons on a row of their own */}
               <button
                 onClick={openTour}
                 aria-haspopup="dialog"
-                className="sm:hidden -mb-1.5 min-h-8 text-[13px] font-semibold text-[#3a4150] underline underline-offset-2 whitespace-nowrap cursor-pointer"
+                className="sm:hidden shrink-0 min-h-9 text-[13px] font-semibold text-[#3a4150] underline underline-offset-2 whitespace-nowrap cursor-pointer"
               >
                 How to use
               </button>
@@ -789,7 +789,7 @@ function ASLTranslatorApp() {
               </p>
             </div>
 
-            <div className="flex items-center gap-1.5 sm:gap-2">
+            <div className="flex items-center justify-between sm:justify-start gap-1.5 sm:gap-2 -mx-2 sm:mx-0">
               <GoToMenu groups={GO_TO} onGo={goTo} />
               <div className="hidden sm:flex items-center">
                 <button
