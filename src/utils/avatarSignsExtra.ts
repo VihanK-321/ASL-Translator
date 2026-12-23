@@ -1706,7 +1706,7 @@ export const EXTRA_SIGNS: Record<string, AvatarSign> = Object.fromEntries([
   sign('plug', 'PLUG', rep(h([0.15, 0.25, 1.65], [-0.8, 0.1, 0.4], DOWN, 'V'), h([-0.02, 0.25, 1.65], [-0.8, 0.1, 0.4], DOWN, 'V'), h([-0.15, 0.22, 1.62], UP, OUT, 'POINT'), 1, 0.35)),
   sign('admire', 'ADMIRE', mv(h([0.4, 0.8, 1.75], [-0.1, 0.5, 0.8], DOWN, 'V'), h([0.45, 0.6, 1.8], [-0.1, 0.8, 0.5], DOWN, 'BENT_V'), 'mirror', 0.45, 0.4)),
   sign('minimum', 'MINIMUM', rep(h([-0.05, 0.2, 1.68], [-0.7, 0.1, 0.5], DOWN, 'FLAT'), h([-0.05, 0.36, 1.68], [-0.7, 0.1, 0.5], DOWN, 'FLAT'), h([-0.12, 0.06, 1.62], OUT, DOWN, 'FLAT'))),
-  sign('baseballcap', 'BASEBALL CAP', rep(h([0.2, 1.6, 1.85], [-0.3, 0.6, 0.3], DOWN, 'PINCH'), h([0.2, 1.5, 1.92], [-0.3, 0.5, 0.4], DOWN, 'PINCH'))),
+  sign('baseballcap', 'BASEBALL CAP', rep(h([0.2, 1.85, 1.85], [-0.3, 0.6, 0.3], DOWN, 'PINCH'), h([0.2, 1.75, 1.92], [-0.3, 0.5, 0.4], DOWN, 'PINCH'))),
   sign('vampire', 'VAMPIRE', rep(h([0.32, 0.55, 1.4], [-0.7, 0.4, -0.1], DOWN, 'BENT_V'), h([0.24, 0.55, 1.28], [-0.7, 0.4, -0.1], DOWN, 'BENT_V'), undefined, 1, 0.35)),
   sign('comeout', 'COME OUT', mv(h([-0.08, 0.1, 1.62], [-0.4, 0.7, 0.4], BACK, 'FLAT_O'), h([0.0, 0.6, 1.72], [-0.2, 0.9, 0.2], BACK, 'OPEN'), h([-0.12, 0.12, 1.62], [0.5, 0.2, 0.7], IN, 'C'))),
   sign('atlanta', 'ATLANTA', path([h([-0.25, 0.42, 1.2], [-0.7, 0.5, 0], IN, 'A'), h([0.05, 0.45, 1.42], [-0.7, 0.5, 0], IN, 'A'), h([0.35, 0.42, 1.2], [-0.6, 0.6, 0], IN, 'A')])),
