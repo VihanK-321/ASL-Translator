@@ -18,7 +18,7 @@ import { soundFx } from '../utils/soundEffects.ts';
 import { PHRASE_VIDEOS } from './PhraseVideoLessons.tsx';
 import { toCaption } from './Conversation.tsx';
 import { AvatarSign, planSigning, playAvatarSign, sentenceMood, setAvatarMood, signDuration } from '../utils/avatarSigns.ts';
-import { toAslOrder } from '../utils/ai.ts';
+import { toAslOrder, useAIEnabled } from '../utils/ai.ts';
 
 // One beat of the avatar's script: a whole sign, a fingerspelled letter, or a pause between words
 type Step =
@@ -253,6 +253,7 @@ export const TwoWayIntercom: React.FC<TwoWayIntercomProps> = ({
     } catch {}
   };
   const [reordering, setReordering] = useState(false);
+  const aiOn = useAIEnabled();
 
   const handleSendAndPlay = async (textToPlay?: string) => {
     const text = (textToPlay || inputText).trim().toUpperCase();
@@ -263,7 +264,7 @@ export const TwoWayIntercom: React.FC<TwoWayIntercomProps> = ({
     setClip(findPhraseClip(text));
 
     let toSign = text;
-    if (aslOrder && text.includes(' ')) {
+    if (aiOn && aslOrder && text.includes(' ')) {
       setReordering(true);
       toSign = (await toAslOrder(text)) ?? text; // falls back to their words if AI is unavailable
       setReordering(false);
@@ -550,6 +551,7 @@ export const TwoWayIntercom: React.FC<TwoWayIntercomProps> = ({
           </p>
         )}
 
+        {aiOn && (
         <label className="flex items-center gap-2 text-[13px] font-semibold text-[#3a4150] cursor-pointer">
           <input
             type="checkbox"
@@ -560,6 +562,7 @@ export const TwoWayIntercom: React.FC<TwoWayIntercomProps> = ({
           Natural ASL order (AI)
           {reordering && <span className="font-normal text-[#5b6372]">· arranging…</span>}
         </label>
+        )}
 
         {/* Playback speed slider & preset quick phrases */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-2">

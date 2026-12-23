@@ -1,13 +1,45 @@
 /**
  * AI helpers, using Google's Gemini through Firebase AI Logic on the free (Spark) plan.
- * The Gemini key lives with Firebase, not in this code. Firebase also requires App Check
- * for these calls: set VITE_RECAPTCHA_SITE_KEY (a free reCAPTCHA Enterprise key) when building.
- * Until AI Logic is turned on in the Firebase console, every helper fails quietly and the app
- * works exactly as before.
+ * The Gemini key lives with Firebase, not in this code. App Check (reCAPTCHA v3) proves the
+ * requests come from this app.
+ *
+ * AI is OFF until the person turns it on and confirms they're 18 or older (Google's terms), after a
+ * notice that their words go to Google. Nothing is sent before that. Off again any time.
  */
 import { getAI, getGenerativeModel, GoogleAIBackend, type GenerativeModel } from 'firebase/ai';
-import { initializeAppCheck, ReCaptchaEnterpriseProvider } from 'firebase/app-check';
+import { initializeAppCheck, ReCaptchaV3Provider } from 'firebase/app-check';
+import { useEffect, useState } from 'react';
 import { app } from '../firebase.ts';
+
+// ---- The person's choice: AI off unless they turned it on ----
+const CONSENT_KEY = 'asl_ai_on';
+const consentListeners = new Set<(on: boolean) => void>();
+export function aiEnabled(): boolean {
+  try {
+    return localStorage.getItem(CONSENT_KEY) === 'yes';
+  } catch {
+    return false;
+  }
+}
+export function setAIEnabled(on: boolean): void {
+  try {
+    localStorage.setItem(CONSENT_KEY, on ? 'yes' : 'no');
+  } catch {}
+  consentListeners.forEach((f) => f(on));
+}
+export function useAIEnabled(): boolean {
+  const [on, setOn] = useState(aiEnabled);
+  useEffect(() => {
+    consentListeners.add(setOn);
+    return () => {
+      consentListeners.delete(setOn);
+    };
+  }, []);
+  return on;
+}
+
+// reCAPTCHA v3 site key for App Check (public by design; the secret key stays in Firebase)
+const RECAPTCHA_SITE_KEY = '6Ld91E4uAAAAAKLjMXjnWM2hYT6-LKubjpu_VKsK';
 
 // Billing not required for either, per Firebase's model list
 const FAST_MODEL = 'gemini-3.5-flash-lite'; // quick, frequent jobs
@@ -17,15 +49,12 @@ let appCheckStarted = false;
 const startAppCheck = () => {
   if (appCheckStarted) return;
   appCheckStarted = true;
-  const siteKey = (import.meta as unknown as { env?: Record<string, string | undefined> }).env?.VITE_RECAPTCHA_SITE_KEY;
   try {
     if (location.hostname === 'localhost' || location.hostname === '127.0.0.1') {
       // Local testing: Firebase prints a debug token in the browser console to register once
       (self as unknown as { FIREBASE_APPCHECK_DEBUG_TOKEN?: boolean }).FIREBASE_APPCHECK_DEBUG_TOKEN = true;
     }
-    if (siteKey) {
-      initializeAppCheck(app, { provider: new ReCaptchaEnterpriseProvider(siteKey), isTokenAutoRefreshEnabled: true });
-    }
+    initializeAppCheck(app, { provider: new ReCaptchaV3Provider(RECAPTCHA_SITE_KEY), isTokenAutoRefreshEnabled: true });
   } catch {}
 };
 
@@ -46,6 +75,7 @@ const model = (name: string, systemInstruction: string) => {
 export const aiStatus = { lastError: '' as string };
 
 const run = async (name: string, system: string, prompt: string, timeoutMs = 12000): Promise<string | null> => {
+  if (!aiEnabled()) return null; // never sent unless the person turned AI on
   try {
     const call = model(name, system).generateContent(prompt);
     const result = await Promise.race([
