@@ -745,10 +745,11 @@ function ASLTranslatorApp() {
         {activeTab === 'intercom' && (
           <main className="mode-enter flex-1 max-w-[1240px] w-full mx-auto px-4 sm:px-6 py-6">
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-              <div className="lg:col-span-5 space-y-6 min-w-0">
-                {hand}
-              </div>
+              {/* The avatar is the main part here too: wider and taller */}
               <div className="lg:col-span-7 space-y-6 min-w-0">
+                {bigHand}
+              </div>
+              <div className="lg:col-span-5 space-y-6 min-w-0">
                 <TwoWayIntercom onFingerspellLetter={handleEmitLetter} />
               </div>
             </div>
