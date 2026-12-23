@@ -18,6 +18,8 @@ import { AccessibilityPanel } from './components/AccessibilityPanel.tsx';
 import { FeedbackDialog } from './components/FeedbackDialog.tsx';
 import { GoToMenu } from './components/PageNav.tsx';
 import { HistoryDialog } from './components/HistoryDialog.tsx';
+import { AskAIDialog } from './components/AskAIDialog.tsx';
+import { AISentenceHelper } from './components/AISentenceHelper.tsx';
 import { addHistory } from './utils/history.ts';
 import { GloveGuide, GUIDE_PARTS, type GuidePart } from './components/GloveGuide.tsx';
 import { UserGuide } from './components/UserGuide.tsx';
@@ -58,6 +60,7 @@ import {
   GraduationCap,
   Accessibility,
   History,
+  Sparkles as AskIcon,
   MessageSquarePlus,
   BookOpen,
   Plug,
@@ -539,6 +542,14 @@ function ASLTranslatorApp() {
 
   // Translation history: every turn of the conversation is kept after it's reset
   const [showHistory, setShowHistory] = useState(false);
+  const [showAsk, setShowAsk] = useState(false);
+  // The AI's fixed sentence replaces yours (it ends with a space, ready for the next word)
+  const replaceSentence = (text: string) => {
+    const now = new Date();
+    const snap = { ...sensors };
+    const full = text.replace(/\s+$/, '') + ' ';
+    setTokens([...full].map((ch, i) => ({ id: `ai-${now.getTime()}-${i}`, letter: ch, timestamp: now, source: 'simulator' as const, sensorSnapshot: snap })));
+  };
   const savedTurnsRef = useRef(new Set<string>());
   useEffect(() => {
     for (const m of messages) {
@@ -766,6 +777,15 @@ function ASLTranslatorApp() {
                 </button>
               </div>
               <button
+                onClick={() => setShowAsk(true)}
+                className="icon-btn"
+                title="Ask a question (AI)"
+                aria-label="Ask a question"
+                aria-haspopup="dialog"
+              >
+                <AskIcon className="w-5 h-5" />
+              </button>
+              <button
                 onClick={() => setShowHistory(true)}
                 className="icon-btn"
                 title="History: what you signed and heard"
@@ -875,6 +895,7 @@ function ASLTranslatorApp() {
                     autoSpeak={voice.on}
                     onAutoSpeakChange={voice.setOn}
                   />
+                  <AISentenceHelper sentence={sentenceText} onUse={replaceSentence} />
                 </>
               }
             />
@@ -1023,6 +1044,7 @@ function ASLTranslatorApp() {
         }}
       />
       {showTour && <WelcomeTour onPage={showTourPage} onClose={closeTour} />}
+      <AskAIDialog open={showAsk} onClose={() => setShowAsk(false)} />
       <HistoryDialog open={showHistory} onClose={() => setShowHistory(false)} user={user} />
       <AccessibilityPanel open={showA11y} onClose={() => setShowA11y(false)} volume={volume} onVolume={setVolume} />
       <FeedbackDialog open={showFeedback} onClose={() => setShowFeedback(false)} page={mode.label} />

@@ -18,6 +18,7 @@ import { soundFx } from '../utils/soundEffects.ts';
 import { PHRASE_VIDEOS } from './PhraseVideoLessons.tsx';
 import { toCaption } from './Conversation.tsx';
 import { AvatarSign, planSigning, playAvatarSign, sentenceMood, setAvatarMood, signDuration } from '../utils/avatarSigns.ts';
+import { toAslOrder } from '../utils/ai.ts';
 
 // One beat of the avatar's script: a whole sign, a fingerspelled letter, or a pause between words
 type Step =
@@ -236,7 +237,24 @@ export const TwoWayIntercom: React.FC<TwoWayIntercomProps> = ({
     window.speechSynthesis.speak(u);
   };
 
-  const handleSendAndPlay = (textToPlay?: string) => {
+  // Natural ASL order: AI rewrites their English into ASL word order before the avatar signs it
+  // (captions still show exactly what they said). Remembered on this device.
+  const [aslOrder, setAslOrderState] = useState(() => {
+    try {
+      return localStorage.getItem('asl_ai_order') === 'on';
+    } catch {
+      return false;
+    }
+  });
+  const setAslOrder = (v: boolean) => {
+    setAslOrderState(v);
+    try {
+      localStorage.setItem('asl_ai_order', v ? 'on' : 'off');
+    } catch {}
+  };
+  const [reordering, setReordering] = useState(false);
+
+  const handleSendAndPlay = async (textToPlay?: string) => {
     const text = (textToPlay || inputText).trim().toUpperCase();
     if (!text) return;
 
@@ -244,7 +262,13 @@ export const TwoWayIntercom: React.FC<TwoWayIntercomProps> = ({
     setInputText('');
     setClip(findPhraseClip(text));
 
-    startFingerspellSequence(text);
+    let toSign = text;
+    if (aslOrder && text.includes(' ')) {
+      setReordering(true);
+      toSign = (await toAslOrder(text)) ?? text; // falls back to their words if AI is unavailable
+      setReordering(false);
+    }
+    startFingerspellSequence(toSign);
   };
   sendRef.current = handleSendAndPlay;
 
@@ -525,6 +549,17 @@ export const TwoWayIntercom: React.FC<TwoWayIntercomProps> = ({
             {micNote.text}
           </p>
         )}
+
+        <label className="flex items-center gap-2 text-[13px] font-semibold text-[#3a4150] cursor-pointer">
+          <input
+            type="checkbox"
+            className="a11y-switch scale-75 -mx-1.5"
+            checked={aslOrder}
+            onChange={(e) => setAslOrder(e.target.checked)}
+          />
+          Natural ASL order (AI)
+          {reordering && <span className="font-normal text-[#5b6372]">· arranging…</span>}
+        </label>
 
         {/* Playback speed slider & preset quick phrases */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-2">
