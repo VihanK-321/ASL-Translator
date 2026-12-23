@@ -55,6 +55,8 @@ interface ASLTrainerProps {
   onSetSensorsToSample: (sensors: SensorReading) => void;
   onEmitLetter: (letter: string) => void;
   onSelectStudyLetter?: (letter: string) => void;
+  /** Goes up each time a letter is tapped on screen instead of signed */
+  tappedLetters?: number;
 }
 
 const DEFAULT_SAMPLE_SESSIONS: TrainingSession[] = [
@@ -145,6 +147,7 @@ export const ASLTrainer: React.FC<ASLTrainerProps & { openPart?: { part: Practic
   onSetSensorsToSample,
   onEmitLetter,
   onSelectStudyLetter,
+  tappedLetters = 0,
   openPart,
 }) => {
   const [trainerMode, setTrainerMode] = useState<
@@ -207,6 +210,14 @@ export const ASLTrainer: React.FC<ASLTrainerProps & { openPart?: { part: Practic
   const { user } = useAuth();
   const [playedType, setPlayedType] = useState<'sprint' | 'survival' | 'endless'>('sprint');
   const [scoreState, setScoreState] = useState<'idle' | 'sending' | 'sent' | 'error'>('idle');
+  // A round with letters made by "Do it for me" or tapped under the avatar stays off the leaderboard
+  const [roundHelped, setRoundHelped] = useState(false);
+  const seenTapsRef = useRef(tappedLetters);
+  useEffect(() => {
+    if (tappedLetters === seenTapsRef.current) return;
+    seenTapsRef.current = tappedLetters;
+    if (timedGameActive) setRoundHelped(true);
+  }, [tappedLetters, timedGameActive]);
   const finishedRun: ChallengeRun | null = (() => {
     if (!timedGameOver || !timedHistory.length) return null;
     const hits = timedHistory.filter((h) => h.success);
@@ -227,7 +238,7 @@ export const ASLTrainer: React.FC<ASLTrainerProps & { openPart?: { part: Practic
     };
   })();
   const sendScore = async () => {
-    if (!finishedRun || scoreState === 'sending' || scoreState === 'sent') return;
+    if (!finishedRun || roundHelped || scoreState === 'sending' || scoreState === 'sent') return;
     setScoreState('sending');
     try {
       await submitRun(user, finishedRun);
@@ -565,6 +576,7 @@ export const ASLTrainer: React.FC<ASLTrainerProps & { openPart?: { part: Practic
     if (type) setTimedGameType(type);
     setPlayedType(type ?? timedGameType);
     setScoreState('idle');
+    setRoundHelped(false);
     setTimedScore(0);
     setTimedStreak(0);
     setTimedStrikes(0);
@@ -1086,7 +1098,13 @@ export const ASLTrainer: React.FC<ASLTrainerProps & { openPart?: { part: Practic
                       </span>
                     ))}
                   </div>
-                  {finishedRun && finishedRun.score > 0 && (
+                  {finishedRun && finishedRun.score > 0 && roundHelped && (
+                    <p className="border-t border-slate-100 pt-3 text-[13px] text-slate-600">
+                      This round had help from the app, so it can't go on the leaderboard. Sign every letter yourself
+                      to add your score.
+                    </p>
+                  )}
+                  {finishedRun && finishedRun.score > 0 && !roundHelped && (
                     <div className="border-t border-slate-100 pt-3 space-y-2">
                       <button
                         onClick={sendScore}
@@ -1323,7 +1341,7 @@ export const ASLTrainer: React.FC<ASLTrainerProps & { openPart?: { part: Practic
                 <button
                   onClick={autoSimulateTimedLetter}
                   className="mt-3 px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold transition-all border border-slate-700 cursor-pointer flex items-center gap-1.5 active:scale-95 shadow-xs"
-                  title="Have the app make this letter for you"
+                  title="Have the app make this letter for you (keeps this round off the leaderboard)"
                 >
                   <Zap className="w-3.5 h-3.5 text-signal-400" />
                   <span>Do it for me</span>

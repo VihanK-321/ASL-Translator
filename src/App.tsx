@@ -494,8 +494,11 @@ function ASLTranslatorApp() {
     handleLetterReceived(char, 'simulator');
   };
 
+  // Letters tapped on screen, not signed: the leaderboard leaves out rounds that used any
+  const [tappedLetters, setTappedLetters] = useState(0);
   const handleEmitLetter = useCallback(
     (letter: string) => {
+      setTappedLetters((n) => n + 1);
       handleLetterReceived(letter, 'simulator');
     },
     [handleLetterReceived]
@@ -908,6 +911,7 @@ function ASLTranslatorApp() {
                   onSetSensorsToSample={updateSensors}
                   onEmitLetter={handleEmitLetter}
                   onSelectStudyLetter={setStudyLetter}
+                  tappedLetters={tappedLetters}
                   openPart={practiceOpen}
                 />
               </div>
