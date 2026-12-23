@@ -421,6 +421,63 @@ function getLetterPose(letter: string): HandPose {
         ring: { spread: 0, mcp: deg(90), pip: deg(100), dip: deg(80) },
         pinky: { spread: 0, mcp: deg(90), pip: deg(100), dip: deg(80) },
       };
+    case 'CLAW': {
+      // Every finger spread and hooked
+      const f = (spread: number) => ({ spread: deg(spread), mcp: deg(22), pip: deg(58), dip: deg(35) });
+      return {
+        wrist: { pitch: 0, yaw: 0, roll: 0 },
+        thumb: { cmcSpread: deg(50), cmcOpposition: deg(20), cmcForward: deg(15), mcp: deg(20), ip: deg(30) },
+        index: f(-10),
+        middle: f(-3),
+        ring: f(5),
+        pinky: f(14),
+      };
+    }
+    case 'BENT_V': {
+      const v = getLetterPose('V');
+      return { ...v, index: { ...v.index, mcp: deg(12), pip: deg(82), dip: deg(45) }, middle: { ...v.middle, mcp: deg(12), pip: deg(82), dip: deg(45) } };
+    }
+    case 'MIDDLE': {
+      // Open hand with the middle finger bent forward
+      const o = getLetterPose('HI');
+      return { ...o, middle: { ...o.middle, mcp: deg(58), pip: deg(12), dip: deg(5) } };
+    }
+    case 'MIDDLE_SHUT': {
+      // The middle finger closed onto the thumb
+      const o = getLetterPose('HI');
+      return {
+        ...o,
+        thumb: { cmcSpread: deg(5), cmcOpposition: deg(55), cmcForward: deg(35), mcp: deg(15), ip: deg(10) },
+        middle: { ...o.middle, mcp: deg(60), pip: deg(38), dip: deg(15) },
+      };
+    }
+    case 'FLAT_O': {
+      // Straight fingers closed onto the thumb
+      const f = (spread: number) => ({ spread: deg(spread), mcp: deg(60), pip: deg(25), dip: deg(10) });
+      return {
+        wrist: { pitch: 0, yaw: 0, roll: 0 },
+        thumb: { cmcSpread: deg(5), cmcOpposition: deg(55), cmcForward: deg(35), mcp: deg(15), ip: deg(10) },
+        index: f(-1),
+        middle: f(0),
+        ring: f(1),
+        pinky: f(2),
+      };
+    }
+    case 'PINCH': {
+      // Thumb and index closed, the rest folded
+      const p = getLetterPose('POINT');
+      return {
+        ...p,
+        thumb: { cmcSpread: deg(5), cmcOpposition: deg(45), cmcForward: deg(35), mcp: deg(12), ip: deg(8) },
+        index: { spread: 0, mcp: deg(58), pip: deg(28), dip: deg(10) },
+      };
+    }
+    case 'FOUR':
+      return { ...getLetterPose('HI'), thumb: getLetterPose('B').thumb };
+    case 'HOOK_L': {
+      const o = getLetterPose('L');
+      return { ...o, index: { ...o.index, mcp: deg(12), pip: deg(55), dip: deg(30) } };
+    }
     case 'OPEN':
       return getLetterPose('HI');
     case 'ILY':

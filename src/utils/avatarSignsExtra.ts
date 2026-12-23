@@ -114,26 +114,26 @@ export const EXTRA_SIGNS: Record<string, AvatarSign> = Object.fromEntries([
     )
   ),
   sign('cheese', 'CHEESE', rep(h([-0.1, -0.15, 1.5], [-0.6, 0, 1], DOWN, 'FLAT'), h([-0.1, -0.15, 1.5], [0.3, 0, 1], DOWN, 'FLAT'), BASE)),
-  sign('salad', 'SALAD', rep(h([0.45, -0.15, 1.55], [-0.3, 0.4, 1], UP, 'BENT'), h([0.25, 0.15, 1.6], [-0.3, 0.4, 1], UP, 'BENT'), 'mirror')),
+  sign('salad', 'SALAD', rep(h([0.45, -0.15, 1.55], [-0.3, 0.4, 1], UP, 'CLAW'), h([0.25, 0.15, 1.6], [-0.3, 0.4, 1], UP, 'CLAW'), 'mirror')),
   sign('meat', 'MEAT', rep(h([-0.02, 0.05, 1.5], DOWN, IN, 'F'), h([-0.02, 0.0, 1.5], DOWN, IN, 'F'), h([-0.15, 0.0, 1.5], FWD, IN, 'FLAT'))),
-  sign('vegetable', 'VEGETABLE', rep(h(CHEEK, UP, FWD, 'V'), h(CHEEK, UP, BACK, 'V'))),
-  sign('fruit', 'FRUIT', rep(h(CHEEK, UP, FWD, 'F'), h(CHEEK, UP, BACK, 'F'))),
-  sign('cake', 'CAKE', mv(h([-0.35, -0.15, 1.5], DOWN, DOWN, 'BENT'), h([0.05, -0.15, 1.6], DOWN, DOWN, 'BENT'), BASE)),
+  sign('vegetable', 'VEGETABLE', rep(h([0.25, 0.85, 1.42], UP, FWD, 'V'), h([0.25, 0.85, 1.42], UP, BACK, 'V'))),
+  sign('fruit', 'FRUIT', rep(h([0.25, 0.85, 1.42], UP, FWD, 'F'), h([0.25, 0.85, 1.42], UP, BACK, 'F'))),
+  sign('cake', 'CAKE', mv(h([-0.35, -0.15, 1.5], DOWN, DOWN, 'CLAW'), h([0.05, -0.15, 1.6], DOWN, DOWN, 'CLAW'), BASE)),
   sign('chocolate', 'CHOCOLATE', circ(h([-0.05, 0.12, 1.55], DOWN, IN, 'C'), 0.1, h([-0.1, -0.05, 1.5], [0.6, 0, 1], DOWN, 'FLAT'), 'xz')),
   sign('sweet', 'SWEET', rep(h(CHIN, UP, BACK, 'FLAT'), h([0.08, 0.62, 1.5], UP, BACK, 'FLAT'))),
 
   // ---- Animals ----
   sign('mouse', 'MOUSE', rep(h([0.18, 1.02, 1.55], UP, IN, 'POINT'), h([0.0, 1.02, 1.55], UP, IN, 'POINT'))),
   sign('rabbit', 'RABBIT', rep(h([0.4, 2.2, 1.0], UP, BACK, 'U'), h([0.4, 2.2, 1.0], [0, 0.6, -0.8], DOWN, 'U'), 'mirror')),
-  sign('lion', 'LION', mv(h([0.3, 2.1, 1.5], DOWN, DOWN, 'BENT'), h([0.3, 2.15, 0.9], DOWN, DOWN, 'BENT'))),
-  sign('monkey', 'MONKEY', rep(h([0.75, -0.25, 1.05], IN, BACK, 'BENT'), h([0.75, 0.1, 1.05], IN, BACK, 'BENT'), 'mirror')),
-  sign('elephant', 'ELEPHANT', mv(h(NOSE, FWD, DOWN, 'BENT'), h([0.2, 0.0, 2.0], [0, -0.5, 1], DOWN, 'BENT'), undefined, 0.2, 0.9)),
+  sign('lion', 'LION', mv(h([0.3, 2.1, 1.5], DOWN, DOWN, 'CLAW'), h([0.3, 2.15, 0.9], DOWN, DOWN, 'CLAW'))),
+  sign('monkey', 'MONKEY', rep(h([0.75, -0.25, 1.05], IN, BACK, 'CLAW'), h([0.75, 0.1, 1.05], IN, BACK, 'CLAW'), 'mirror')),
+  sign('elephant', 'ELEPHANT', path([h(NOSE, FWD, DOWN, 'FLAT'), h([0.12, 0.45, 1.75], [0, -0.7, 0.7], DOWN, 'FLAT'), h([0.15, 0.05, 1.95], [0, -0.3, 1], DOWN, 'FLAT'), h([0.18, 0.2, 2.15], [0, 0.4, 1], DOWN, 'FLAT')])),
   sign(
     'snake',
     'SNAKE',
-    path([h([0.1, 0.8, 1.6], FWD, DOWN, 'V'), h([0.22, 0.72, 1.8], FWD, DOWN, 'BENT'), h([0.05, 0.62, 1.95], FWD, DOWN, 'V'), h([0.22, 0.52, 2.1], FWD, DOWN, 'BENT')])
+    path([h([0.1, 0.8, 1.6], FWD, DOWN, 'BENT_V'), h([0.22, 0.72, 1.8], FWD, DOWN, 'BENT_V'), h([0.05, 0.62, 1.95], FWD, DOWN, 'BENT_V'), h([0.22, 0.52, 2.1], FWD, DOWN, 'BENT_V')])
   ),
-  sign('duck', 'DUCK', rep(h(MOUTH, FWD, DOWN, 'U'), h(MOUTH, FWD, DOWN, 'BENT'))),
+  sign('duck', 'DUCK', rep(h(MOUTH, FWD, DOWN, 'NO_OPEN'), h(MOUTH, FWD, DOWN, 'NO_CLOSED'))),
   sign('animal', 'ANIMAL', rep(h([0.35, 0.1, 1.0], [-0.3, 0.5, -0.8], BACK, 'BENT'), h([0.25, 0.1, 1.0], [-0.3, 0.5, -0.8], BACK, 'BENT'), 'mirror')),
 
   // ---- Nature ----
@@ -146,8 +146,8 @@ export const EXTRA_SIGNS: Record<string, AvatarSign> = Object.fromEntries([
       0.35
     )
   ),
-  sign('cloud', 'CLOUD', circ(h([0.5, 1.9, 1.45], FWD, DOWN, 'BENT'), 0.15, 'mirror')),
-  sign('moon', 'MOON', mv(h([0.4, 1.25, 1.45], UP, IN, 'C'), h([0.65, 2.15, 1.5], UP, IN, 'C'))),
+  sign('cloud', 'CLOUD', circ(h([0.5, 1.9, 1.45], FWD, DOWN, 'CLAW'), 0.15, 'mirror')),
+  sign('moon', 'MOON', mv(h([0.4, 1.25, 1.45], UP, IN, 'HOOK_L'), h([0.65, 2.15, 1.5], UP, IN, 'HOOK_L'))),
   sign(
     'star',
     'STAR',
@@ -158,7 +158,12 @@ export const EXTRA_SIGNS: Record<string, AvatarSign> = Object.fromEntries([
     )
   ),
   sign('sky', 'SKY', mv(h([-0.5, 1.9, 1.5], [0.3, 1, 0], FWD, 'FLAT'), h([0.9, 1.9, 1.5], [0.3, 1, 0], FWD, 'FLAT'), undefined, 0.2, 0.9)),
-  sign('ocean', 'OCEAN', rep(h([0.4, -0.05, 1.5], FWD, DOWN, 'FLAT'), h([0.4, 0.2, 1.75], FWD, DOWN, 'FLAT'), 'mirror')),
+  sign('ocean', 'OCEAN', [
+    // WATER at the chin, then waves
+    { t: 0, r: h([0.1, 0.8, 1.45], UP, IN, 'W') },
+    { t: 0.3, r: h([0.1, 0.8, 1.35], UP, IN, 'W') },
+    ...rep(h([0.4, -0.05, 1.5], FWD, DOWN, 'FLAT'), h([0.4, 0.2, 1.75], FWD, DOWN, 'FLAT'), 'mirror').map((key) => ({ ...key, t: key.t + 0.8 })),
+  ]),
   sign(
     'mountain',
     'MOUNTAIN',
@@ -169,14 +174,14 @@ export const EXTRA_SIGNS: Record<string, AvatarSign> = Object.fromEntries([
     )
   ),
   sign('fire', 'FIRE', rep(h([0.35, -0.1, 1.6], UP, BACK, 'OPEN'), h([0.35, 0.25, 1.6], UP, BACK, 'BENT'), 'mirror', 3, 0.2)),
-  sign('grass', 'GRASS', rep(h([0.1, 0.55, 1.45], UP, BACK, 'OPEN'), h([0.1, 0.72, 1.45], UP, BACK, 'OPEN'))),
+  sign('grass', 'GRASS', rep(h([0.1, 0.55, 1.45], UP, BACK, 'CLAW'), h([0.1, 0.72, 1.45], UP, BACK, 'CLAW'))),
 
   // ---- Body ----
   sign('head', 'HEAD', mv(h(TEMPLE, [-0.4, 0.3, -0.8], BACK, 'BENT'), h([0.58, 0.95, 1.28], [-0.4, 0.3, -0.8], BACK, 'BENT'))),
   sign('eyes', 'EYES', rep(h([0.3, 1.2, 1.55], BACK, IN, 'POINT'), h([0.3, 1.2, 1.45], BACK, IN, 'POINT'))),
   sign('nose', 'NOSE', rep(h([0.12, 1.02, 1.62], BACK, IN, 'POINT'), h([0.12, 1.02, 1.52], BACK, IN, 'POINT'))),
   sign('hand', 'HAND', mv(h([0.1, 0.1, 1.45], IN, DOWN, 'FLAT'), h([-0.3, 0.1, 1.55], IN, DOWN, 'FLAT'), h([-0.15, 0.0, 1.5], [0.6, 0, 1], DOWN, 'FLAT'))),
-  sign('heart', 'HEART', rep(h([-0.25, 0.05, 1.12], BACK, BACK, 'BENT'), h([-0.25, 0.05, 0.98], BACK, BACK, 'BENT'))),
+  sign('heart', 'HEART', rep(h([-0.25, 0.05, 1.12], BACK, BACK, 'MIDDLE'), h([-0.25, 0.05, 0.98], BACK, BACK, 'MIDDLE'))),
   sign('headache', 'HEADACHE', rep(h([0.45, 1.65, 1.45], IN, BACK, 'POINT'), h([0.25, 1.65, 1.45], IN, BACK, 'POINT'), 'mirror')),
 
   // ---- Clothes and home ----
@@ -194,7 +199,7 @@ export const EXTRA_SIGNS: Record<string, AvatarSign> = Object.fromEntries([
     mv(h(FOREHEAD, FWD, DOWN, 'C'), h([0.05, 0.1, 1.55], FWD, DOWN, 'C'), h([-0.05, -0.02, 1.55], FWD, UP, 'C'))
   ),
   sign('wife', 'WIFE', mv(h(CHEEK, FWD, DOWN, 'C'), h([0.05, 0.1, 1.55], FWD, DOWN, 'C'), h([-0.05, -0.02, 1.55], FWD, UP, 'C'))),
-  sign('parents', 'PARENTS', mv(h([0.4, 1.65, 1.35], UP, IN, 'OPEN'), h([0.35, 0.92, 1.4], UP, IN, 'OPEN'))),
+  sign('parents', 'PARENTS', mv(h([0.35, 0.92, 1.4], UP, IN, 'OPEN'), h([0.4, 1.65, 1.35], UP, IN, 'OPEN'))),
   sign('uncle', 'UNCLE', rep(h(TEMPLE, UP, FWD, 'U'), h([0.72, 1.62, 1.22], UP, FWD, 'U'))),
   sign('aunt', 'AUNT', rep(h([0.55, 0.92, 1.3], UP, FWD, 'A'), h([0.65, 0.94, 1.3], UP, FWD, 'A'))),
   sign('cousin', 'COUSIN', rep(h([0.6, 1.25, 1.3], UP, IN, 'C'), h([0.7, 1.27, 1.3], UP, IN, 'C'))),
@@ -214,7 +219,7 @@ export const EXTRA_SIGNS: Record<string, AvatarSign> = Object.fromEntries([
       0.5
     )
   ),
-  sign('kiss', 'KISS', mv(h(MOUTH, UP, BACK, 'O'), h([0.45, 1.0, 1.4], UP, BACK, 'OPEN'))),
+  sign('kiss', 'KISS', mv(h(MOUTH, UP, BACK, 'FLAT_O'), h([0.45, 1.0, 1.4], UP, BACK, 'FLAT_O'))),
   sign('push', 'PUSH', mv(h([0.35, 0.2, 1.3], UP, FWD, 'FLAT'), h([0.35, 0.2, 1.95], UP, FWD, 'FLAT'), 'mirror')),
   sign('pull', 'PULL', mv(h([0.35, 0.1, 1.95], FWD, DOWN, 'S'), h([0.35, 0.1, 1.25], FWD, DOWN, 'S'), 'mirror')),
   sign('throw', 'THROW', mv(h([0.8, 0.9, 1.05], UP, FWD, 'S'), h([0.6, 0.55, 2.0], FWD, DOWN, 'OPEN'), undefined, 0.25, 0.4)),
@@ -288,7 +293,7 @@ export const EXTRA_SIGNS: Record<string, AvatarSign> = Object.fromEntries([
   sign(
     'travel',
     'TRAVEL',
-    path([h([0.45, 0.15, 1.35], DOWN, DOWN, 'V'), h([0.6, 0.3, 1.6], DOWN, DOWN, 'BENT'), h([0.45, 0.15, 1.85], DOWN, DOWN, 'V'), h([0.6, 0.3, 2.05], DOWN, DOWN, 'BENT')])
+    path([h([0.45, 0.15, 1.35], DOWN, DOWN, 'BENT_V'), h([0.6, 0.3, 1.6], DOWN, DOWN, 'BENT_V'), h([0.45, 0.15, 1.85], DOWN, DOWN, 'BENT_V'), h([0.6, 0.3, 2.05], DOWN, DOWN, 'BENT_V')])
   ),
   sign(
     'follow',
@@ -320,7 +325,7 @@ export const EXTRA_SIGNS: Record<string, AvatarSign> = Object.fromEntries([
     )
   ),
   sign('use', 'USE', circ(h([-0.05, 0.18, 1.55], UP, FWD, 'U'), 0.1, FIST, 'xz')),
-  sign('keep', 'KEEP', rep(h([-0.05, 0.2, 1.6], FWD, DOWN, 'V'), h([-0.05, 0.1, 1.6], FWD, DOWN, 'V'), h([-0.1, 0.0, 1.6], FWD, IN, 'V'))),
+  sign('keep', 'KEEP', rep(h([-0.05, 0.2, 1.6], FWD, DOWN, 'K'), h([-0.05, 0.1, 1.6], FWD, DOWN, 'K'), h([-0.1, 0.0, 1.6], FWD, IN, 'K'))),
   sign(
     'move',
     'MOVE',
@@ -350,26 +355,26 @@ export const EXTRA_SIGNS: Record<string, AvatarSign> = Object.fromEntries([
   sign(
     'empty',
     'EMPTY',
-    mv(h([0.1, 0.08, 1.6], IN, DOWN, 'POINT'), h([-0.35, 0.08, 1.6], IN, DOWN, 'POINT'), h([-0.1, 0.0, 1.55], [0.6, 0, 1], DOWN, 'FLAT'))
+    mv(h([0.1, 0.08, 1.6], IN, DOWN, 'MIDDLE'), h([-0.35, 0.08, 1.6], IN, DOWN, 'MIDDLE'), h([-0.1, 0.0, 1.55], [0.6, 0, 1], DOWN, 'FLAT'))
   ),
   sign('important', 'IMPORTANT', mv(h([0.4, -0.15, 1.6], UP, IN, 'F'), h([0.08, 0.5, 1.6], UP, IN, 'F'), 'mirror', 0.2, 0.7)),
   sign(
     'interesting',
     'INTERESTING',
     two(
-      [h([0.1, 0.35, 1.02], BACK, BACK, 'OPEN'), h([0.1, 0.35, 1.02], BACK, BACK, 'OPEN'), h([0.15, 0.4, 1.6], BACK, BACK, 'O')],
-      [h([0.0, -0.2, 1.02], BACK, BACK, 'OPEN'), h([0.0, -0.2, 1.02], BACK, BACK, 'OPEN'), h([0.05, -0.15, 1.6], BACK, BACK, 'O')],
+      [h([0.1, 0.35, 1.02], BACK, BACK, 'MIDDLE'), h([0.1, 0.35, 1.02], BACK, BACK, 'MIDDLE'), h([0.15, 0.4, 1.6], BACK, BACK, 'MIDDLE_SHUT')],
+      [h([0.0, -0.2, 1.02], BACK, BACK, 'MIDDLE'), h([0.0, -0.2, 1.02], BACK, BACK, 'MIDDLE'), h([0.05, -0.15, 1.6], BACK, BACK, 'MIDDLE_SHUT')],
       0.35
     )
   ),
-  sign('favorite', 'FAVORITE', rep(h(CHIN, BACK, BACK, 'BENT'), h([0.08, 0.82, 1.55], BACK, BACK, 'BENT'))),
+  sign('favorite', 'FAVORITE', rep(h(CHIN, BACK, BACK, 'MIDDLE'), h([0.08, 0.82, 1.55], BACK, BACK, 'MIDDLE'))),
   sign('special', 'SPECIAL', mv(h([-0.1, 0.15, 1.62], UP, IN, 'F'), h([-0.1, 0.6, 1.62], UP, IN, 'F'), h([-0.15, 0.0, 1.55], UP, BACK, 'POINT'))),
   sign(
     'perfect',
     'PERFECT',
     path([h([0.35, 0.4, 1.6], DOWN, IN, 'F'), h([0.25, 0.25, 1.65], DOWN, IN, 'F'), h([0.35, 0.15, 1.6], DOWN, IN, 'F'), h([0.05, 0.25, 1.6], DOWN, IN, 'F')], h([-0.05, 0.2, 1.6], UP, OUT, 'F'))
   ),
-  sign('soft', 'SOFT', rep(h([0.4, 0.2, 1.6], FWD, UP, 'OPEN'), h([0.4, 0.1, 1.6], FWD, UP, 'O'), 'mirror')),
+  sign('soft', 'SOFT', rep(h([0.4, 0.2, 1.6], FWD, UP, 'OPEN'), h([0.4, 0.1, 1.6], FWD, UP, 'FLAT_O'), 'mirror')),
   sign(
     'safe',
     'SAFE',
@@ -380,7 +385,7 @@ export const EXTRA_SIGNS: Record<string, AvatarSign> = Object.fromEntries([
     )
   ),
   sign('dangerous', 'DANGEROUS', rep(h([0.0, -0.05, 1.58], UP, IN, 'A'), h([0.0, 0.35, 1.62], UP, IN, 'A'), FIST)),
-  sign('careful', 'CAREFUL', rep(h([0.0, 0.2, 1.6], FWD, IN, 'V'), h([0.0, 0.1, 1.6], FWD, IN, 'V'), h([-0.05, 0.0, 1.6], FWD, IN, 'V'))),
+  sign('careful', 'CAREFUL', rep(h([0.0, 0.2, 1.6], FWD, IN, 'K'), h([0.0, 0.1, 1.6], FWD, IN, 'K'), h([-0.05, 0.0, 1.6], FWD, IN, 'K'))),
   sign('busy', 'BUSY', rep(h([0.05, 0.1, 1.55], FWD, IN, 'FLAT'), h([-0.25, 0.1, 1.55], FWD, IN, 'FLAT'), FIST)),
   sign(
     'free',

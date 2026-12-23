@@ -8,7 +8,9 @@
  *   z: forward, toward the viewer
  * One unit is half her shoulder width.
  * `fingers` is where the extended fingers point; `palm` is where the palm faces.
- * `shape` is a letter (A–Z) or one of FLAT, BENT, POINT, OPEN, ILY, NO_OPEN, NO_CLOSED.
+ * `shape` is a letter (A–Z) or one of FLAT, BENT, POINT, OPEN, ILY, NO_OPEN,
+ * NO_CLOSED, CLAW, BENT_V, MIDDLE, MIDDLE_SHUT, FLAT_O, PINCH, FOUR, HOOK_L.
+ * Hand shapes, places and movements were checked against ASL-LEX 2.0 (asl-lex.org, CC BY 4.0).
  */
 
 import { EXTRA_SIGNS, EXTRA_FACES, EXTRA_DICTIONARY } from './avatarSignsExtra.ts';
@@ -379,11 +381,10 @@ export const AVATAR_SIGNS: Record<string, AvatarSign> = {
     id: 'who',
     label: 'WHO',
     keys: [
-      { t: 0, r: k([0.1, 0.75, 1.4], UP, IN, 'POINT') },
-      { t: 0.25, r: k([0.18, 0.82, 1.42], UP, IN, 'POINT') },
-      { t: 0.5, r: k([0.1, 0.89, 1.4], UP, IN, 'POINT') },
-      { t: 0.75, r: k([0.02, 0.82, 1.42], UP, IN, 'POINT') },
-      { t: 1.0, r: k([0.1, 0.75, 1.4], UP, IN, 'POINT') },
+      { t: 0, r: k([0.08, 0.72, 1.42], UP, IN, 'L') },
+      { t: 0.25, r: k([0.08, 0.72, 1.42], UP, IN, 'HOOK_L') },
+      { t: 0.5, r: k([0.08, 0.72, 1.42], UP, IN, 'L') },
+      { t: 0.75, r: k([0.08, 0.72, 1.42], UP, IN, 'HOOK_L') },
     ],
   },
   when: {
@@ -409,10 +410,10 @@ export const AVATAR_SIGNS: Record<string, AvatarSign> = {
     id: 'time',
     label: 'TIME',
     keys: [
-      { t: 0, l: k([-0.3, -0.2, 1.5], OUT, DOWN, 'S'), r: k([-0.3, 0.15, 1.5], [-0.3, -0.6, 1], DOWN, 'X') },
-      { t: 0.25, r: k([-0.3, -0.05, 1.5], [-0.3, -0.6, 1], DOWN, 'X') },
-      { t: 0.5, r: k([-0.3, 0.15, 1.5], [-0.3, -0.6, 1], DOWN, 'X') },
-      { t: 0.75, r: k([-0.3, -0.05, 1.5], [-0.3, -0.6, 1], DOWN, 'X') },
+      { t: 0, l: k([-0.3, -0.2, 1.5], OUT, DOWN, 'S'), r: k([-0.6, 0.15, 1.5], [-0.3, -0.6, 1], DOWN, 'X') },
+      { t: 0.25, r: k([-0.6, -0.05, 1.5], [-0.3, -0.6, 1], DOWN, 'X') },
+      { t: 0.5, r: k([-0.6, 0.15, 1.5], [-0.3, -0.6, 1], DOWN, 'X') },
+      { t: 0.75, r: k([-0.6, -0.05, 1.5], [-0.3, -0.6, 1], DOWN, 'X') },
     ],
   },
   tomorrow: {
@@ -436,8 +437,8 @@ export const AVATAR_SIGNS: Record<string, AvatarSign> = {
     id: 'want',
     label: 'WANT',
     keys: [
-      { t: 0, r: k([0.6, -0.1, 1.85], FWD, UP, 'C'), l: k([-0.6, -0.1, 1.85], FWD, UP, 'C') },
-      { t: 0.7, r: k([0.55, -0.05, 1.3], [0, 0.5, 1], UP, 'C'), l: k([-0.55, -0.05, 1.3], [0, 0.5, 1], UP, 'C') },
+      { t: 0, r: k([0.6, -0.1, 1.85], FWD, UP, 'CLAW'), l: k([-0.6, -0.1, 1.85], FWD, UP, 'CLAW') },
+      { t: 0.7, r: k([0.55, -0.05, 1.3], [0, 0.5, 1], UP, 'CLAW'), l: k([-0.55, -0.05, 1.3], [0, 0.5, 1], UP, 'CLAW') },
     ],
   },
   need: {
@@ -500,19 +501,19 @@ export const AVATAR_SIGNS: Record<string, AvatarSign> = {
     id: 'thirsty',
     label: 'THIRSTY',
     keys: [
-      { t: 0, r: k([0.15, 0.85, 1.2], UP, BACK, 'POINT') },
-      { t: 0.2, r: k([0.15, 0.85, 1.2], UP, BACK, 'POINT') },
-      { t: 0.8, r: k([0.15, 0.4, 1.1], UP, BACK, 'POINT') },
+      { t: 0, r: k([0.08, 0.6, 1.2], UP, BACK, 'POINT') },
+      { t: 0.2, r: k([0.08, 0.6, 1.2], UP, BACK, 'POINT') },
+      { t: 0.8, r: k([0.08, 0.3, 1.1], UP, BACK, 'POINT') },
     ],
   },
   sick: {
     id: 'sick',
     label: 'SICK',
     keys: [
-      { t: 0, r: k([0.35, 1.55, 1.35], [-0.3, 0.3, -1], BACK, 'BENT'), l: k([-0.3, -0.45, 1.1], [0.3, 0, -1], BACK, 'BENT') },
-      { t: 0.3, r: k([0.4, 1.55, 1.35], [-0.3, 0.3, -1], BACK, 'BENT'), l: k([-0.25, -0.45, 1.1], [0.3, 0, -1], BACK, 'BENT') },
-      { t: 0.6, r: k([0.3, 1.55, 1.35], [-0.3, 0.3, -1], BACK, 'BENT'), l: k([-0.35, -0.45, 1.1], [0.3, 0, -1], BACK, 'BENT') },
-      { t: 0.9, r: k([0.35, 1.55, 1.35], [-0.3, 0.3, -1], BACK, 'BENT'), l: k([-0.3, -0.45, 1.1], [0.3, 0, -1], BACK, 'BENT') },
+      { t: 0, r: k([0.35, 1.55, 1.35], [-0.3, 0.3, -1], BACK, 'MIDDLE'), l: k([-0.3, -0.45, 1.1], [0.3, 0, -1], BACK, 'MIDDLE') },
+      { t: 0.3, r: k([0.4, 1.55, 1.35], [-0.3, 0.3, -1], BACK, 'MIDDLE'), l: k([-0.25, -0.45, 1.1], [0.3, 0, -1], BACK, 'MIDDLE') },
+      { t: 0.6, r: k([0.3, 1.55, 1.35], [-0.3, 0.3, -1], BACK, 'MIDDLE'), l: k([-0.35, -0.45, 1.1], [0.3, 0, -1], BACK, 'MIDDLE') },
+      { t: 0.9, r: k([0.35, 1.55, 1.35], [-0.3, 0.3, -1], BACK, 'MIDDLE'), l: k([-0.3, -0.45, 1.1], [0.3, 0, -1], BACK, 'MIDDLE') },
     ],
   },
   deaf: {
@@ -540,8 +541,8 @@ export const AVATAR_SIGNS: Record<string, AvatarSign> = {
     label: 'LEARN',
     keys: [
       { t: 0, l: k(LEFT_PALM, [0.6, 0, 1], UP, 'FLAT'), r: k([-0.15, -0.05, 1.5], DOWN, BACK, 'OPEN') },
-      { t: 0.25, r: k([-0.15, -0.1, 1.5], DOWN, BACK, 'O') },
-      { t: 0.95, r: k([0.45, 1.5, 1.35], [-0.2, -0.3, -1], DOWN, 'O') },
+      { t: 0.25, r: k([-0.15, -0.1, 1.5], DOWN, BACK, 'FLAT_O') },
+      { t: 0.95, r: k([0.45, 1.5, 1.35], [-0.2, -0.3, -1], DOWN, 'FLAT_O') },
     ],
   },
   again: {
@@ -557,10 +558,10 @@ export const AVATAR_SIGNS: Record<string, AvatarSign> = {
     id: 'more',
     label: 'MORE',
     keys: [
-      { t: 0, r: k([0.35, 0.05, 1.6], IN, BACK, 'O'), l: k([-0.35, 0.05, 1.6], OUT, BACK, 'O') },
-      { t: 0.3, r: k([0.12, 0.05, 1.6], IN, BACK, 'O'), l: k([-0.12, 0.05, 1.6], OUT, BACK, 'O') },
-      { t: 0.55, r: k([0.35, 0.05, 1.6], IN, BACK, 'O'), l: k([-0.35, 0.05, 1.6], OUT, BACK, 'O') },
-      { t: 0.85, r: k([0.12, 0.05, 1.6], IN, BACK, 'O'), l: k([-0.12, 0.05, 1.6], OUT, BACK, 'O') },
+      { t: 0, r: k([0.35, 0.05, 1.6], IN, BACK, 'FLAT_O'), l: k([-0.35, 0.05, 1.6], OUT, BACK, 'FLAT_O') },
+      { t: 0.3, r: k([0.12, 0.05, 1.6], IN, BACK, 'FLAT_O'), l: k([-0.12, 0.05, 1.6], OUT, BACK, 'FLAT_O') },
+      { t: 0.55, r: k([0.35, 0.05, 1.6], IN, BACK, 'FLAT_O'), l: k([-0.35, 0.05, 1.6], OUT, BACK, 'FLAT_O') },
+      { t: 0.85, r: k([0.12, 0.05, 1.6], IN, BACK, 'FLAT_O'), l: k([-0.12, 0.05, 1.6], OUT, BACK, 'FLAT_O') },
     ],
   },
   stop: {
@@ -602,10 +603,10 @@ export const AVATAR_SIGNS: Record<string, AvatarSign> = {
     id: 'eat',
     label: 'EAT',
     keys: [
-      { t: 0, r: k([0.1, 0.75, 1.55], BACK, DOWN, 'O') },
-      { t: 0.25, r: k([0.08, 0.8, 1.35], BACK, DOWN, 'O') },
-      { t: 0.5, r: k([0.1, 0.75, 1.55], BACK, DOWN, 'O') },
-      { t: 0.75, r: k([0.08, 0.8, 1.35], BACK, DOWN, 'O') },
+      { t: 0, r: k([0.1, 0.75, 1.55], BACK, DOWN, 'FLAT_O') },
+      { t: 0.25, r: k([0.08, 0.8, 1.35], BACK, DOWN, 'FLAT_O') },
+      { t: 0.5, r: k([0.1, 0.75, 1.55], BACK, DOWN, 'FLAT_O') },
+      { t: 0.75, r: k([0.08, 0.8, 1.35], BACK, DOWN, 'FLAT_O') },
     ],
   },
   drink: {
@@ -621,9 +622,9 @@ export const AVATAR_SIGNS: Record<string, AvatarSign> = {
     id: 'home',
     label: 'HOME',
     keys: [
-      { t: 0, r: k([0.15, 0.8, 1.35], BACK, DOWN, 'O') },
-      { t: 0.3, r: k([0.15, 0.8, 1.35], BACK, DOWN, 'O') },
-      { t: 0.8, r: k([0.6, 1.0, 1.15], BACK, DOWN, 'O') },
+      { t: 0, r: k([0.15, 0.8, 1.35], BACK, DOWN, 'FLAT_O') },
+      { t: 0.3, r: k([0.15, 0.8, 1.35], BACK, DOWN, 'FLAT_O') },
+      { t: 0.8, r: k([0.6, 1.0, 1.15], BACK, DOWN, 'FLAT_O') },
     ],
   },
   school: {
@@ -680,7 +681,7 @@ export const AVATAR_SIGNS: Record<string, AvatarSign> = {
     id: 'old',
     label: 'OLD',
     keys: [
-      { t: 0, r: k([0.1, 0.75, 1.35], UP, IN, 'S') },
+      { t: 0, r: k([0.1, 0.75, 1.35], UP, IN, 'C') },
       { t: 0.25, r: k([0.1, 0.75, 1.35], UP, IN, 'S') },
       { t: 0.8, r: k([0.1, 0.25, 1.4], UP, IN, 'S') },
     ],
@@ -697,9 +698,9 @@ export const AVATAR_SIGNS: Record<string, AvatarSign> = {
     id: 'like',
     label: 'LIKE',
     keys: [
-      { t: 0, r: k([0.05, 0.0, 1.05], [-0.4, 0.6, 0.6], BACK, 'OPEN') },
-      { t: 0.2, r: k([0.05, 0.0, 1.05], [-0.4, 0.6, 0.6], BACK, 'OPEN') },
-      { t: 0.8, r: k([0.2, 0.05, 1.6], [-0.3, 0.5, 0.8], BACK, 'F') },
+      { t: 0, r: k([0.05, 0.0, 1.05], [-0.4, 0.6, 0.6], BACK, 'MIDDLE') },
+      { t: 0.2, r: k([0.05, 0.0, 1.05], [-0.4, 0.6, 0.6], BACK, 'MIDDLE') },
+      { t: 0.8, r: k([0.2, 0.05, 1.6], [-0.3, 0.5, 0.8], BACK, 'MIDDLE_SHUT') },
     ],
   },
   know: {
@@ -734,8 +735,8 @@ export const AVATAR_SIGNS: Record<string, AvatarSign> = {
     id: 'feel',
     label: 'FEEL',
     keys: [
-      { t: 0, r: k([0.05, -0.3, 1.0], [-1, 0.4, 0], BACK, 'OPEN') },
-      { t: 0.7, r: k([0.05, 0.25, 1.05], [-1, 0.4, 0], BACK, 'OPEN') },
+      { t: 0, r: k([0.05, -0.3, 1.0], [-1, 0.4, 0], BACK, 'MIDDLE') },
+      { t: 0.7, r: k([0.05, 0.25, 1.05], [-1, 0.4, 0], BACK, 'MIDDLE') },
     ],
   },
   forget: {
@@ -804,19 +805,19 @@ export const AVATAR_SIGNS: Record<string, AvatarSign> = {
     id: 'write',
     label: 'WRITE',
     keys: [
-      { t: 0, l: k(LEFT_PALM, [0.6, 0, 1], UP, 'FLAT'), r: k([-0.3, -0.05, 1.5], DOWN, IN, 'O') },
-      { t: 0.5, r: k([0.05, -0.1, 1.55], DOWN, IN, 'O') },
-      { t: 1.0, r: k([-0.3, -0.05, 1.5], DOWN, IN, 'O') },
+      { t: 0, l: k(LEFT_PALM, [0.6, 0, 1], UP, 'FLAT'), r: k([-0.3, -0.05, 1.5], DOWN, IN, 'PINCH') },
+      { t: 0.5, r: k([0.05, -0.1, 1.55], DOWN, IN, 'PINCH') },
+      { t: 1.0, r: k([-0.3, -0.05, 1.5], DOWN, IN, 'PINCH') },
     ],
   },
   teach: {
     id: 'teach',
     label: 'TEACH',
     keys: [
-      { t: 0, r: k([0.55, 1.4, 1.3], FWD, DOWN, 'O'), l: k([-0.55, 1.4, 1.3], FWD, DOWN, 'O') },
-      { t: 0.35, r: k([0.55, 1.35, 1.75], FWD, DOWN, 'O'), l: k([-0.55, 1.35, 1.75], FWD, DOWN, 'O') },
-      { t: 0.6, r: k([0.55, 1.4, 1.3], FWD, DOWN, 'O'), l: k([-0.55, 1.4, 1.3], FWD, DOWN, 'O') },
-      { t: 0.95, r: k([0.55, 1.35, 1.75], FWD, DOWN, 'O'), l: k([-0.55, 1.35, 1.75], FWD, DOWN, 'O') },
+      { t: 0, r: k([0.55, 1.4, 1.3], FWD, DOWN, 'FLAT_O'), l: k([-0.55, 1.4, 1.3], FWD, DOWN, 'FLAT_O') },
+      { t: 0.35, r: k([0.55, 1.35, 1.75], FWD, DOWN, 'FLAT_O'), l: k([-0.55, 1.35, 1.75], FWD, DOWN, 'FLAT_O') },
+      { t: 0.6, r: k([0.55, 1.4, 1.3], FWD, DOWN, 'FLAT_O'), l: k([-0.55, 1.4, 1.3], FWD, DOWN, 'FLAT_O') },
+      { t: 0.95, r: k([0.55, 1.35, 1.75], FWD, DOWN, 'FLAT_O'), l: k([-0.55, 1.35, 1.75], FWD, DOWN, 'FLAT_O') },
     ],
   },
   day: {
@@ -840,10 +841,10 @@ export const AVATAR_SIGNS: Record<string, AvatarSign> = {
     id: 'money',
     label: 'MONEY',
     keys: [
-      { t: 0, l: k(LEFT_PALM, [0.6, 0, 1], UP, 'FLAT'), r: k([-0.15, 0.25, 1.5], [-0.3, 0, 1], DOWN, 'O') },
-      { t: 0.25, r: k([-0.15, -0.15, 1.5], [-0.3, 0, 1], DOWN, 'O') },
-      { t: 0.5, r: k([-0.15, 0.25, 1.5], [-0.3, 0, 1], DOWN, 'O') },
-      { t: 0.75, r: k([-0.15, -0.15, 1.5], [-0.3, 0, 1], DOWN, 'O') },
+      { t: 0, l: k(LEFT_PALM, [0.6, 0, 1], UP, 'FLAT'), r: k([-0.15, 0.25, 1.5], [-0.3, 0, 1], DOWN, 'FLAT_O') },
+      { t: 0.25, r: k([-0.15, -0.15, 1.5], [-0.3, 0, 1], DOWN, 'FLAT_O') },
+      { t: 0.5, r: k([-0.15, 0.25, 1.5], [-0.3, 0, 1], DOWN, 'FLAT_O') },
+      { t: 0.75, r: k([-0.15, -0.15, 1.5], [-0.3, 0, 1], DOWN, 'FLAT_O') },
     ],
   },
   cold: {
@@ -861,9 +862,9 @@ export const AVATAR_SIGNS: Record<string, AvatarSign> = {
     id: 'hot',
     label: 'HOT',
     keys: [
-      { t: 0, r: k([0.1, 0.8, 1.45], BACK, DOWN, 'C') },
-      { t: 0.25, r: k([0.1, 0.8, 1.45], BACK, DOWN, 'C') },
-      { t: 0.75, r: k([0.7, 0.5, 1.7], [0.6, -0.3, 0.5], DOWN, 'C') },
+      { t: 0, r: k([0.1, 0.8, 1.45], BACK, DOWN, 'CLAW') },
+      { t: 0.25, r: k([0.1, 0.8, 1.45], BACK, DOWN, 'CLAW') },
+      { t: 0.75, r: k([0.7, 0.5, 1.7], [0.6, -0.3, 0.5], DOWN, 'CLAW') },
     ],
   },
   cat: {
@@ -891,9 +892,9 @@ export const AVATAR_SIGNS: Record<string, AvatarSign> = {
     label: 'BOY',
     keys: [
       { t: 0, r: k([0.45, 1.7, 1.3], FWD, DOWN, 'C') },
-      { t: 0.3, r: k([0.45, 1.7, 1.3], FWD, DOWN, 'O') },
+      { t: 0.3, r: k([0.45, 1.7, 1.3], FWD, DOWN, 'FLAT_O') },
       { t: 0.55, r: k([0.45, 1.7, 1.3], FWD, DOWN, 'C') },
-      { t: 0.85, r: k([0.45, 1.7, 1.3], FWD, DOWN, 'O') },
+      { t: 0.85, r: k([0.45, 1.7, 1.3], FWD, DOWN, 'FLAT_O') },
     ],
   },
   girl: {
@@ -917,10 +918,10 @@ export const AVATAR_SIGNS: Record<string, AvatarSign> = {
     id: 'doctor',
     label: 'DOCTOR',
     keys: [
-      { t: 0, l: k([-0.3, -0.2, 1.5], OUT, UP, 'FLAT'), r: k([-0.3, 0.1, 1.5], DOWN, DOWN, 'M') },
-      { t: 0.25, r: k([-0.3, -0.05, 1.5], DOWN, DOWN, 'M') },
-      { t: 0.5, r: k([-0.3, 0.1, 1.5], DOWN, DOWN, 'M') },
-      { t: 0.75, r: k([-0.3, -0.05, 1.5], DOWN, DOWN, 'M') },
+      { t: 0, l: k([-0.3, -0.2, 1.5], OUT, UP, 'FLAT'), r: k([-0.62, 0.1, 1.5], DOWN, DOWN, 'D') },
+      { t: 0.25, r: k([-0.62, -0.05, 1.5], DOWN, DOWN, 'D') },
+      { t: 0.5, r: k([-0.62, 0.1, 1.5], DOWN, DOWN, 'D') },
+      { t: 0.75, r: k([-0.62, -0.05, 1.5], DOWN, DOWN, 'D') },
     ],
   },
   hurt: {
@@ -967,7 +968,7 @@ export const AVATAR_SIGNS: Record<string, AvatarSign> = {
     keys: [
       { t: 0, r: k([0.15, 1.3, 1.5], UP, BACK, 'OPEN') },
       { t: 0.3, r: k([0.15, 1.3, 1.5], UP, BACK, 'OPEN') },
-      { t: 1.0, r: k([0.15, 0.75, 1.45], UP, BACK, 'O') },
+      { t: 1.0, r: k([0.15, 0.75, 1.45], UP, BACK, 'FLAT_O') },
     ],
   },
   play: {
@@ -1012,8 +1013,8 @@ export const AVATAR_SIGNS: Record<string, AvatarSign> = {
     id: 'brother',
     label: 'BROTHER',
     keys: [
-      { t: 0, l: k([-0.1, -0.05, 1.55], FWD, OUT, 'L'), r: k([0.45, 1.6, 1.35], FWD, IN, 'L') },
-      { t: 0.25, r: k([0.45, 1.6, 1.35], FWD, IN, 'L') },
+      { t: 0, l: k([-0.1, -0.05, 1.55], FWD, OUT, 'L'), r: k([0.45, 1.6, 1.35], FWD, IN, 'A') },
+      { t: 0.25, r: k([0.45, 1.6, 1.35], FWD, IN, 'A') },
       { t: 0.9, r: k([0.1, 0.1, 1.55], FWD, IN, 'L') },
     ],
   },
@@ -1030,9 +1031,9 @@ export const AVATAR_SIGNS: Record<string, AvatarSign> = {
     id: 'angry',
     label: 'ANGRY',
     keys: [
-      { t: 0, r: k([0.3, 0.0, 1.25], UP, BACK, 'C'), l: k([-0.3, 0.0, 1.25], UP, BACK, 'C') },
-      { t: 0.25, r: k([0.3, 0.0, 1.25], UP, BACK, 'C'), l: k([-0.3, 0.0, 1.25], UP, BACK, 'C') },
-      { t: 0.8, r: k([0.45, 0.7, 1.45], UP, BACK, 'C'), l: k([-0.45, 0.7, 1.45], UP, BACK, 'C') },
+      { t: 0, r: k([0.3, 0.0, 1.25], UP, BACK, 'CLAW'), l: k([-0.3, 0.0, 1.25], UP, BACK, 'CLAW') },
+      { t: 0.25, r: k([0.3, 0.0, 1.25], UP, BACK, 'CLAW'), l: k([-0.3, 0.0, 1.25], UP, BACK, 'CLAW') },
+      { t: 0.8, r: k([0.45, 0.7, 1.45], UP, BACK, 'CLAW'), l: k([-0.45, 0.7, 1.45], UP, BACK, 'CLAW') },
     ],
   },
   scared: {
@@ -1085,10 +1086,10 @@ export const AVATAR_SIGNS: Record<string, AvatarSign> = {
     id: 'talk',
     label: 'TALK',
     keys: [
-      { t: 0, r: k([0.1, 0.8, 1.4], UP, IN, 'POINT') },
-      { t: 0.25, r: k([0.15, 0.8, 1.75], [0, 0.6, 1], IN, 'POINT') },
-      { t: 0.5, r: k([0.1, 0.8, 1.4], UP, IN, 'POINT') },
-      { t: 0.75, r: k([0.15, 0.8, 1.75], [0, 0.6, 1], IN, 'POINT') },
+      { t: 0, r: k([0.1, 0.72, 1.45], UP, IN, 'FOUR') },
+      { t: 0.25, r: k([0.1, 0.72, 1.75], UP, IN, 'FOUR') },
+      { t: 0.5, r: k([0.1, 0.72, 1.45], UP, IN, 'FOUR') },
+      { t: 0.75, r: k([0.1, 0.72, 1.75], UP, IN, 'FOUR') },
     ],
   },
   hear: {
@@ -1123,18 +1124,18 @@ export const AVATAR_SIGNS: Record<string, AvatarSign> = {
     id: 'give',
     label: 'GIVE',
     keys: [
-      { t: 0, r: k([0.35, 0.1, 1.25], [0, 0.5, 1], UP, 'O'), l: k([-0.35, 0.1, 1.25], [0, 0.5, 1], UP, 'O') },
-      { t: 0.25, r: k([0.35, 0.1, 1.25], [0, 0.5, 1], UP, 'O'), l: k([-0.35, 0.1, 1.25], [0, 0.5, 1], UP, 'O') },
-      { t: 0.85, r: k([0.4, 0.05, 2.0], FWD, UP, 'O'), l: k([-0.4, 0.05, 2.0], FWD, UP, 'O') },
+      { t: 0, r: k([0.35, 0.1, 1.25], [0, 0.5, 1], UP, 'FLAT_O'), l: k([-0.35, 0.1, 1.25], [0, 0.5, 1], UP, 'FLAT_O') },
+      { t: 0.25, r: k([0.35, 0.1, 1.25], [0, 0.5, 1], UP, 'FLAT_O'), l: k([-0.35, 0.1, 1.25], [0, 0.5, 1], UP, 'FLAT_O') },
+      { t: 0.85, r: k([0.4, 0.05, 2.0], FWD, UP, 'FLAT_O'), l: k([-0.4, 0.05, 2.0], FWD, UP, 'FLAT_O') },
     ],
   },
   buy: {
     id: 'buy',
     label: 'BUY',
     keys: [
-      { t: 0, l: k(LEFT_PALM, [0.6, 0, 1], UP, 'FLAT'), r: k([-0.15, -0.1, 1.5], [-0.3, -0.3, 1], DOWN, 'O') },
-      { t: 0.25, r: k([-0.15, -0.1, 1.5], [-0.3, -0.3, 1], DOWN, 'O') },
-      { t: 0.85, r: k([0.15, 0.1, 2.0], [0, 0.2, 1], DOWN, 'O') },
+      { t: 0, l: k(LEFT_PALM, [0.6, 0, 1], UP, 'FLAT'), r: k([-0.15, -0.1, 1.5], [-0.3, -0.3, 1], DOWN, 'FLAT_O') },
+      { t: 0.25, r: k([-0.15, -0.1, 1.5], [-0.3, -0.3, 1], DOWN, 'FLAT_O') },
+      { t: 0.85, r: k([0.15, 0.1, 2.0], [0, 0.2, 1], DOWN, 'FLAT_O') },
     ],
   },
   wash: {
@@ -1291,8 +1292,8 @@ export const AVATAR_SIGNS: Record<string, AvatarSign> = {
     id: 'big',
     label: 'BIG',
     keys: [
-      { t: 0, r: k([0.3, 0.1, 1.6], FWD, IN, 'L'), l: k([-0.3, 0.1, 1.6], FWD, OUT, 'L') },
-      { t: 0.8, r: k([1.0, 0.1, 1.55], FWD, IN, 'L'), l: k([-1.0, 0.1, 1.55], FWD, OUT, 'L') },
+      { t: 0, r: k([0.3, 0.1, 1.6], FWD, IN, 'HOOK_L'), l: k([-0.3, 0.1, 1.6], FWD, OUT, 'HOOK_L') },
+      { t: 0.8, r: k([1.0, 0.1, 1.55], FWD, IN, 'HOOK_L'), l: k([-1.0, 0.1, 1.55], FWD, OUT, 'HOOK_L') },
     ],
   },
   small: {
@@ -1327,9 +1328,9 @@ export const AVATAR_SIGNS: Record<string, AvatarSign> = {
     id: 'hard',
     label: 'HARD',
     keys: [
-      { t: 0, l: k([-0.1, -0.15, 1.55], IN, DOWN, 'X'), r: k([0.1, 0.35, 1.55], [-1, 0, 0.3], DOWN, 'X') },
-      { t: 0.35, r: k([0.0, -0.02, 1.55], [-1, 0, 0.3], DOWN, 'X') },
-      { t: 0.8, r: k([0.0, -0.02, 1.55], [-1, 0, 0.3], DOWN, 'X') },
+      { t: 0, l: k([-0.1, -0.15, 1.55], IN, DOWN, 'BENT_V'), r: k([0.1, 0.35, 1.55], [-1, 0, 0.3], DOWN, 'BENT_V') },
+      { t: 0.35, r: k([0.0, -0.02, 1.55], [-1, 0, 0.3], DOWN, 'BENT_V') },
+      { t: 0.8, r: k([0.0, -0.02, 1.55], [-1, 0, 0.3], DOWN, 'BENT_V') },
     ],
   },
   ready: {
@@ -1418,10 +1419,10 @@ export const AVATAR_SIGNS: Record<string, AvatarSign> = {
     id: 'store',
     label: 'STORE',
     keys: [
-      { t: 0, r: k([0.45, 0.1, 1.5], DOWN, BACK, 'O'), l: k([-0.45, 0.1, 1.5], DOWN, BACK, 'O') },
-      { t: 0.3, r: k([0.5, 0.2, 1.75], [0, -0.3, 1], DOWN, 'O'), l: k([-0.5, 0.2, 1.75], [0, -0.3, 1], DOWN, 'O') },
-      { t: 0.6, r: k([0.45, 0.1, 1.5], DOWN, BACK, 'O'), l: k([-0.45, 0.1, 1.5], DOWN, BACK, 'O') },
-      { t: 0.9, r: k([0.5, 0.2, 1.75], [0, -0.3, 1], DOWN, 'O'), l: k([-0.5, 0.2, 1.75], [0, -0.3, 1], DOWN, 'O') },
+      { t: 0, r: k([0.45, 0.1, 1.5], DOWN, BACK, 'FLAT_O'), l: k([-0.45, 0.1, 1.5], DOWN, BACK, 'FLAT_O') },
+      { t: 0.3, r: k([0.5, 0.2, 1.75], [0, -0.3, 1], DOWN, 'FLAT_O'), l: k([-0.5, 0.2, 1.75], [0, -0.3, 1], DOWN, 'FLAT_O') },
+      { t: 0.6, r: k([0.45, 0.1, 1.5], DOWN, BACK, 'FLAT_O'), l: k([-0.45, 0.1, 1.5], DOWN, BACK, 'FLAT_O') },
+      { t: 0.9, r: k([0.5, 0.2, 1.75], [0, -0.3, 1], DOWN, 'FLAT_O'), l: k([-0.5, 0.2, 1.75], [0, -0.3, 1], DOWN, 'FLAT_O') },
     ],
   },
   hospital: {
@@ -1515,18 +1516,18 @@ export const AVATAR_SIGNS: Record<string, AvatarSign> = {
     id: 'early',
     label: 'EARLY',
     keys: [
-      { t: 0, l: k([-0.15, -0.15, 1.5], OUT, DOWN, 'S'), r: k([0.15, 0.0, 1.55], [-1, -0.3, 0], DOWN, 'BENT') },
-      { t: 0.7, r: k([-0.25, 0.0, 1.6], [-1, -0.3, 0], DOWN, 'BENT') },
+      { t: 0, l: k([-0.15, -0.15, 1.5], OUT, DOWN, 'FLAT'), r: k([0.15, 0.0, 1.55], [-1, -0.3, 0], DOWN, 'MIDDLE') },
+      { t: 0.7, r: k([-0.25, 0.0, 1.6], [-1, -0.3, 0], DOWN, 'MIDDLE') },
     ],
   },
   excited: {
     id: 'excited',
     label: 'EXCITED',
     keys: [
-      { t: 0, r: k([0.25, -0.3, 1.0], [-0.6, 0.6, 0], BACK, 'OPEN'), l: k([-0.25, 0.1, 1.0], [0.6, 0.6, 0], BACK, 'OPEN') },
-      { t: 0.35, r: k([0.25, 0.1, 1.0], [-0.6, 0.6, 0], BACK, 'OPEN'), l: k([-0.25, -0.3, 1.0], [0.6, 0.6, 0], BACK, 'OPEN') },
-      { t: 0.7, r: k([0.25, -0.3, 1.0], [-0.6, 0.6, 0], BACK, 'OPEN'), l: k([-0.25, 0.1, 1.0], [0.6, 0.6, 0], BACK, 'OPEN') },
-      { t: 1.05, r: k([0.25, 0.1, 1.0], [-0.6, 0.6, 0], BACK, 'OPEN'), l: k([-0.25, -0.3, 1.0], [0.6, 0.6, 0], BACK, 'OPEN') },
+      { t: 0, r: k([0.25, -0.3, 1.0], [-0.6, 0.6, 0], BACK, 'MIDDLE'), l: k([-0.25, 0.1, 1.0], [0.6, 0.6, 0], BACK, 'MIDDLE') },
+      { t: 0.35, r: k([0.25, 0.1, 1.0], [-0.6, 0.6, 0], BACK, 'MIDDLE'), l: k([-0.25, -0.3, 1.0], [0.6, 0.6, 0], BACK, 'MIDDLE') },
+      { t: 0.7, r: k([0.25, -0.3, 1.0], [-0.6, 0.6, 0], BACK, 'MIDDLE'), l: k([-0.25, 0.1, 1.0], [0.6, 0.6, 0], BACK, 'MIDDLE') },
+      { t: 1.05, r: k([0.25, 0.1, 1.0], [-0.6, 0.6, 0], BACK, 'MIDDLE'), l: k([-0.25, -0.3, 1.0], [0.6, 0.6, 0], BACK, 'MIDDLE') },
     ],
   },
   bored: {
@@ -1605,15 +1606,15 @@ export const AVATAR_SIGNS: Record<string, AvatarSign> = {
     keys: [
       { t: 0, r: k([0.1, 0.2, 1.0], IN, BACK, 'OPEN') },
       { t: 0.25, r: k([0.1, 0.2, 1.0], IN, BACK, 'OPEN') },
-      { t: 0.85, r: k([0.25, 0.25, 1.65], [-0.5, 0.2, 1], BACK, 'O') },
+      { t: 0.85, r: k([0.25, 0.25, 1.65], [-0.5, 0.2, 1], BACK, 'FLAT_O') },
     ],
   },
   person: {
     id: 'person',
     label: 'PERSON',
     keys: [
-      { t: 0, r: k([0.4, 0.4, 1.6], FWD, IN, 'FLAT'), l: k([-0.4, 0.4, 1.6], FWD, OUT, 'FLAT') },
-      { t: 0.8, r: k([0.4, -0.3, 1.6], FWD, IN, 'FLAT'), l: k([-0.4, -0.3, 1.6], FWD, OUT, 'FLAT') },
+      { t: 0, r: k([0.4, 0.4, 1.6], FWD, IN, 'K'), l: k([-0.4, 0.4, 1.6], FWD, OUT, 'K') },
+      { t: 0.8, r: k([0.4, -0.3, 1.6], FWD, IN, 'K'), l: k([-0.4, -0.3, 1.6], FWD, OUT, 'K') },
     ],
   },
   have: {
@@ -1674,8 +1675,8 @@ export const AVATAR_SIGNS: Record<string, AvatarSign> = {
     id: 'take',
     label: 'TAKE',
     keys: [
-      { t: 0, r: k([0.6, 0.2, 1.95], FWD, DOWN, 'OPEN') },
-      { t: 0.3, r: k([0.6, 0.2, 1.95], FWD, DOWN, 'OPEN') },
+      { t: 0, r: k([0.6, 0.2, 1.95], FWD, DOWN, 'CLAW') },
+      { t: 0.3, r: k([0.6, 0.2, 1.95], FWD, DOWN, 'CLAW') },
       { t: 0.9, r: k([0.4, 0.1, 1.3], [0, 0.5, 1], DOWN, 'S') },
     ],
   },
@@ -1693,8 +1694,8 @@ export const AVATAR_SIGNS: Record<string, AvatarSign> = {
     id: 'wake',
     label: 'WAKE UP',
     keys: [
-      { t: 0, r: k([0.3, 1.2, 1.45], IN, BACK, 'O'), l: k([-0.3, 1.2, 1.45], OUT, BACK, 'O') },
-      { t: 0.3, r: k([0.3, 1.2, 1.45], IN, BACK, 'O'), l: k([-0.3, 1.2, 1.45], OUT, BACK, 'O') },
+      { t: 0, r: k([0.3, 1.2, 1.45], IN, BACK, 'PINCH'), l: k([-0.3, 1.2, 1.45], OUT, BACK, 'PINCH') },
+      { t: 0.3, r: k([0.3, 1.2, 1.45], IN, BACK, 'PINCH'), l: k([-0.3, 1.2, 1.45], OUT, BACK, 'PINCH') },
       { t: 0.8, r: k([0.3, 1.2, 1.45], IN, BACK, 'L'), l: k([-0.3, 1.2, 1.45], OUT, BACK, 'L') },
     ],
   },
@@ -1798,10 +1799,10 @@ export const AVATAR_SIGNS: Record<string, AvatarSign> = {
     id: 'cookie',
     label: 'COOKIE',
     keys: [
-      { t: 0, l: k(LEFT_PALM, [0.6, 0, 1], UP, 'FLAT'), r: k([-0.15, -0.1, 1.5], DOWN, IN, 'C') },
-      { t: 0.3, r: k([-0.15, -0.1, 1.5], DOWN, BACK, 'C') },
-      { t: 0.6, r: k([-0.15, -0.1, 1.5], DOWN, IN, 'C') },
-      { t: 0.9, r: k([-0.15, -0.1, 1.5], DOWN, BACK, 'C') },
+      { t: 0, l: k(LEFT_PALM, [0.6, 0, 1], UP, 'FLAT'), r: k([-0.15, -0.1, 1.5], DOWN, IN, 'CLAW') },
+      { t: 0.3, r: k([-0.15, -0.1, 1.5], DOWN, BACK, 'CLAW') },
+      { t: 0.6, r: k([-0.15, -0.1, 1.5], DOWN, IN, 'CLAW') },
+      { t: 0.9, r: k([-0.15, -0.1, 1.5], DOWN, BACK, 'CLAW') },
     ],
   },
   egg: {
@@ -1845,10 +1846,10 @@ export const AVATAR_SIGNS: Record<string, AvatarSign> = {
     id: 'rain',
     label: 'RAIN',
     keys: [
-      { t: 0, r: k([0.45, 0.65, 1.6], FWD, DOWN, 'BENT'), l: k([-0.45, 0.65, 1.6], FWD, DOWN, 'BENT') },
-      { t: 0.35, r: k([0.45, 0.15, 1.6], FWD, DOWN, 'BENT'), l: k([-0.45, 0.15, 1.6], FWD, DOWN, 'BENT') },
-      { t: 0.55, r: k([0.45, 0.65, 1.6], FWD, DOWN, 'BENT'), l: k([-0.45, 0.65, 1.6], FWD, DOWN, 'BENT') },
-      { t: 0.9, r: k([0.45, 0.15, 1.6], FWD, DOWN, 'BENT'), l: k([-0.45, 0.15, 1.6], FWD, DOWN, 'BENT') },
+      { t: 0, r: k([0.45, 0.65, 1.6], FWD, DOWN, 'CLAW'), l: k([-0.45, 0.65, 1.6], FWD, DOWN, 'CLAW') },
+      { t: 0.35, r: k([0.45, 0.15, 1.6], FWD, DOWN, 'CLAW'), l: k([-0.45, 0.15, 1.6], FWD, DOWN, 'CLAW') },
+      { t: 0.55, r: k([0.45, 0.65, 1.6], FWD, DOWN, 'CLAW'), l: k([-0.45, 0.65, 1.6], FWD, DOWN, 'CLAW') },
+      { t: 0.9, r: k([0.45, 0.15, 1.6], FWD, DOWN, 'CLAW'), l: k([-0.45, 0.15, 1.6], FWD, DOWN, 'CLAW') },
     ],
   },
   snow: {
@@ -1874,10 +1875,10 @@ export const AVATAR_SIGNS: Record<string, AvatarSign> = {
     id: 'bird',
     label: 'BIRD',
     keys: [
-      { t: 0, r: k([0.1, 0.82, 1.5], FWD, IN, 'L') },
-      { t: 0.25, r: k([0.1, 0.82, 1.5], FWD, IN, 'G') },
-      { t: 0.5, r: k([0.1, 0.82, 1.5], FWD, IN, 'L') },
-      { t: 0.75, r: k([0.1, 0.82, 1.5], FWD, IN, 'G') },
+      { t: 0, r: k([0.1, 0.82, 1.5], FWD, IN, 'G') },
+      { t: 0.25, r: k([0.1, 0.82, 1.5], FWD, IN, 'PINCH') },
+      { t: 0.5, r: k([0.1, 0.82, 1.5], FWD, IN, 'G') },
+      { t: 0.75, r: k([0.1, 0.82, 1.5], FWD, IN, 'PINCH') },
     ],
   },
   horse: {
@@ -1962,8 +1963,8 @@ export const AVATAR_SIGNS: Record<string, AvatarSign> = {
     id: 'surprised',
     label: 'SURPRISED',
     keys: [
-      { t: 0, r: k([0.3, 1.2, 1.45], IN, BACK, 'X'), l: k([-0.3, 1.2, 1.45], OUT, BACK, 'X') },
-      { t: 0.25, r: k([0.3, 1.2, 1.45], IN, BACK, 'X'), l: k([-0.3, 1.2, 1.45], OUT, BACK, 'X') },
+      { t: 0, r: k([0.3, 1.2, 1.45], IN, BACK, 'PINCH'), l: k([-0.3, 1.2, 1.45], OUT, BACK, 'PINCH') },
+      { t: 0.25, r: k([0.3, 1.2, 1.45], IN, BACK, 'PINCH'), l: k([-0.3, 1.2, 1.45], OUT, BACK, 'PINCH') },
       { t: 0.5, r: k([0.5, 1.3, 1.5], UP, BACK, 'L'), l: k([-0.5, 1.3, 1.5], UP, BACK, 'L') },
       { t: 0.9, r: k([0.5, 1.3, 1.5], UP, BACK, 'L'), l: k([-0.5, 1.3, 1.5], UP, BACK, 'L') },
     ],
@@ -2007,14 +2008,6 @@ export const AVATAR_SIGNS: Record<string, AvatarSign> = {
       { t: 1.4, r: k([0.1, 0.05, 1.6], UP, IN, 'A'), l: k([-0.1, 0.05, 1.6], UP, OUT, 'A') },
     ],
   },
-  bus: {
-    id: 'bus',
-    label: 'BUS',
-    keys: [
-      { t: 0, r: k([0.15, 0.2, 1.45], UP, IN, 'B'), l: k([0.0, 0.2, 1.75], UP, OUT, 'B') },
-      { t: 0.8, r: k([0.25, 0.2, 1.15], UP, IN, 'B'), l: k([-0.1, 0.2, 2.0], UP, OUT, 'B') },
-    ],
-  },
   train: {
     id: 'train',
     label: 'TRAIN',
@@ -2040,9 +2033,9 @@ export const AVATAR_SIGNS: Record<string, AvatarSign> = {
     id: 'birthday',
     label: 'BIRTHDAY',
     keys: [
-      { t: 0, r: k([0.1, 0.8, 1.4], [-0.3, 0.6, -0.8], BACK, 'BENT') },
-      { t: 0.25, r: k([0.1, 0.8, 1.4], [-0.3, 0.6, -0.8], BACK, 'BENT') },
-      { t: 0.8, r: k([0.1, 0.0, 1.05], [-0.3, 0.6, -0.8], BACK, 'BENT') },
+      { t: 0, r: k([0.1, 0.8, 1.4], [-0.3, 0.6, -0.8], BACK, 'MIDDLE') },
+      { t: 0.25, r: k([0.1, 0.8, 1.4], [-0.3, 0.6, -0.8], BACK, 'MIDDLE') },
+      { t: 0.8, r: k([0.1, 0.0, 1.05], [-0.3, 0.6, -0.8], BACK, 'MIDDLE') },
     ],
   },
   party: {
@@ -2097,10 +2090,10 @@ export const AVATAR_SIGNS: Record<string, AvatarSign> = {
     id: 'problem',
     label: 'PROBLEM',
     keys: [
-      { t: 0, r: k([0.12, 0.1, 1.6], IN, DOWN, 'X'), l: k([-0.12, 0.1, 1.6], OUT, DOWN, 'X') },
-      { t: 0.35, r: k([0.12, 0.1, 1.6], IN, BACK, 'X'), l: k([-0.12, 0.1, 1.6], OUT, FWD, 'X') },
-      { t: 0.7, r: k([0.12, 0.1, 1.6], IN, DOWN, 'X'), l: k([-0.12, 0.1, 1.6], OUT, DOWN, 'X') },
-      { t: 1.05, r: k([0.12, 0.1, 1.6], IN, BACK, 'X'), l: k([-0.12, 0.1, 1.6], OUT, FWD, 'X') },
+      { t: 0, r: k([0.12, 0.1, 1.6], IN, DOWN, 'BENT_V'), l: k([-0.12, 0.1, 1.6], OUT, DOWN, 'BENT_V') },
+      { t: 0.35, r: k([0.12, 0.1, 1.6], IN, BACK, 'BENT_V'), l: k([-0.12, 0.1, 1.6], OUT, FWD, 'BENT_V') },
+      { t: 0.7, r: k([0.12, 0.1, 1.6], IN, DOWN, 'BENT_V'), l: k([-0.12, 0.1, 1.6], OUT, DOWN, 'BENT_V') },
+      { t: 1.05, r: k([0.12, 0.1, 1.6], IN, BACK, 'BENT_V'), l: k([-0.12, 0.1, 1.6], OUT, FWD, 'BENT_V') },
     ],
   },
   idea: {
@@ -2113,24 +2106,14 @@ export const AVATAR_SIGNS: Record<string, AvatarSign> = {
     ],
   },
   // ---- Eighth batch: food, home and clothes, school and work, safety and feelings ----
-  pizza: {
-    id: 'pizza',
-    label: 'PIZZA',
-    keys: [
-      { t: 0, r: k([0.35, 0.55, 1.6], [-0.1, -0.75, 0.65], [-0.9, -0.2, -0.3], 'P') },
-      { t: 0.3, r: k([0.75, 0.55, 1.6], [-0.1, -0.75, 0.65], [-0.9, -0.2, -0.3], 'P') },
-      { t: 0.6, r: k([0.35, 0.2, 1.6], [-0.1, -0.75, 0.65], [-0.9, -0.2, -0.3], 'P') },
-      { t: 0.9, r: k([0.75, 0.2, 1.6], [-0.1, -0.75, 0.65], [-0.9, -0.2, -0.3], 'P') },
-    ],
-  },
   banana: {
     id: 'banana',
     label: 'BANANA',
     keys: [
-      { t: 0, l: k([-0.2, 0.0, 1.55], UP, BACK, 'POINT'), r: k([-0.1, 0.45, 1.6], DOWN, IN, 'O') },
-      { t: 0.4, r: k([-0.1, 0.0, 1.62], DOWN, IN, 'O') },
-      { t: 0.6, r: k([-0.25, 0.45, 1.6], DOWN, OUT, 'O') },
-      { t: 1.0, r: k([-0.25, 0.0, 1.62], DOWN, OUT, 'O') },
+      { t: 0, l: k([-0.2, 0.0, 1.55], UP, BACK, 'POINT'), r: k([-0.1, 0.45, 1.6], DOWN, IN, 'FLAT_O') },
+      { t: 0.4, r: k([-0.1, 0.0, 1.62], DOWN, IN, 'FLAT_O') },
+      { t: 0.6, r: k([-0.25, 0.45, 1.6], DOWN, OUT, 'FLAT_O') },
+      { t: 1.0, r: k([-0.25, 0.0, 1.62], DOWN, OUT, 'FLAT_O') },
     ],
   },
   orange: {
@@ -2166,10 +2149,11 @@ export const AVATAR_SIGNS: Record<string, AvatarSign> = {
     id: 'chicken',
     label: 'CHICKEN',
     keys: [
-      { t: 0, r: k([0.1, 0.8, 1.45], FWD, DOWN, 'L') },
-      { t: 0.25, r: k([0.1, 0.8, 1.45], FWD, DOWN, 'G') },
-      { t: 0.5, r: k([0.1, 0.8, 1.45], FWD, DOWN, 'L') },
-      { t: 0.75, r: k([0.1, 0.8, 1.45], FWD, DOWN, 'G') },
+      { t: 0, l: k(LEFT_PALM, [0.6, 0, 1], UP, 'FLAT'), r: k([0.1, 0.8, 1.45], FWD, DOWN, 'G') },
+      { t: 0.3, r: k([0.1, 0.8, 1.45], FWD, DOWN, 'PINCH') },
+      { t: 0.8, r: k([-0.15, -0.05, 1.5], DOWN, DOWN, 'PINCH') },
+      { t: 1.0, r: k([-0.15, 0.12, 1.5], DOWN, DOWN, 'PINCH') },
+      { t: 1.2, r: k([-0.15, -0.05, 1.5], DOWN, DOWN, 'PINCH') },
     ],
   },
   room: {
@@ -2296,10 +2280,10 @@ export const AVATAR_SIGNS: Record<string, AvatarSign> = {
     id: 'nurse',
     label: 'NURSE',
     keys: [
-      { t: 0, l: k([-0.3, -0.2, 1.5], OUT, UP, 'FLAT'), r: k([-0.3, 0.1, 1.5], DOWN, DOWN, 'N') },
-      { t: 0.25, r: k([-0.3, -0.05, 1.5], DOWN, DOWN, 'N') },
-      { t: 0.5, r: k([-0.3, 0.1, 1.5], DOWN, DOWN, 'N') },
-      { t: 0.75, r: k([-0.3, -0.05, 1.5], DOWN, DOWN, 'N') },
+      { t: 0, l: k([-0.3, -0.2, 1.5], OUT, UP, 'FLAT'), r: k([-0.62, 0.1, 1.5], DOWN, DOWN, 'N') },
+      { t: 0.25, r: k([-0.62, -0.05, 1.5], DOWN, DOWN, 'N') },
+      { t: 0.5, r: k([-0.62, 0.1, 1.5], DOWN, DOWN, 'N') },
+      { t: 0.75, r: k([-0.62, -0.05, 1.5], DOWN, DOWN, 'N') },
     ],
   },
   emergency: {
@@ -2422,9 +2406,9 @@ export const AVATAR_SIGNS: Record<string, AvatarSign> = {
     id: 'flower',
     label: 'FLOWER',
     keys: [
-      { t: 0, r: k([0.15, 1.0, 1.5], UP, BACK, 'O') },
-      { t: 0.3, r: k([0.15, 1.0, 1.5], UP, BACK, 'O') },
-      { t: 0.85, r: k([-0.15, 1.0, 1.5], UP, BACK, 'O') },
+      { t: 0, r: k([0.15, 1.0, 1.5], UP, BACK, 'FLAT_O') },
+      { t: 0.3, r: k([0.15, 1.0, 1.5], UP, BACK, 'FLAT_O') },
+      { t: 0.85, r: k([-0.15, 1.0, 1.5], UP, BACK, 'FLAT_O') },
     ],
   },
   cow: {
@@ -2451,21 +2435,21 @@ export const AVATAR_SIGNS: Record<string, AvatarSign> = {
     id: 'bear',
     label: 'BEAR',
     keys: [
-      { t: 0, r: k([-0.4, 0.25, 1.05], UP, BACK, 'OPEN'), l: k([0.4, 0.25, 1.05], UP, BACK, 'OPEN') },
-      { t: 0.25, r: k([-0.4, 0.15, 1.05], UP, BACK, 'BENT'), l: k([0.4, 0.15, 1.05], UP, BACK, 'BENT') },
-      { t: 0.5, r: k([-0.4, 0.25, 1.05], UP, BACK, 'OPEN'), l: k([0.4, 0.25, 1.05], UP, BACK, 'OPEN') },
-      { t: 0.75, r: k([-0.4, 0.15, 1.05], UP, BACK, 'BENT'), l: k([0.4, 0.15, 1.05], UP, BACK, 'BENT') },
+      { t: 0, r: k([-0.4, 0.25, 1.05], UP, BACK, 'CLAW'), l: k([0.4, 0.25, 1.05], UP, BACK, 'CLAW') },
+      { t: 0.25, r: k([-0.4, 0.15, 1.05], UP, BACK, 'S'), l: k([0.4, 0.15, 1.05], UP, BACK, 'S') },
+      { t: 0.5, r: k([-0.4, 0.25, 1.05], UP, BACK, 'CLAW'), l: k([0.4, 0.25, 1.05], UP, BACK, 'CLAW') },
+      { t: 0.75, r: k([-0.4, 0.15, 1.05], UP, BACK, 'S'), l: k([0.4, 0.15, 1.05], UP, BACK, 'S') },
     ],
   },
   medicine: {
     id: 'medicine',
     label: 'MEDICINE',
     keys: [
-      { t: 0, l: k(LEFT_PALM, [0.6, 0, 1], UP, 'FLAT'), r: k([-0.1, 0.0, 1.5], DOWN, DOWN, 'BENT') },
-      { t: 0.25, r: k([0.0, 0.0, 1.6], DOWN, DOWN, 'BENT') },
-      { t: 0.5, r: k([-0.1, 0.0, 1.7], DOWN, DOWN, 'BENT') },
-      { t: 0.75, r: k([-0.2, 0.0, 1.6], DOWN, DOWN, 'BENT') },
-      { t: 1.0, r: k([-0.1, 0.0, 1.5], DOWN, DOWN, 'BENT') },
+      { t: 0, l: k(LEFT_PALM, [0.6, 0, 1], UP, 'FLAT'), r: k([-0.1, 0.0, 1.5], DOWN, DOWN, 'MIDDLE') },
+      { t: 0.25, r: k([0.0, 0.0, 1.6], DOWN, DOWN, 'MIDDLE') },
+      { t: 0.5, r: k([-0.1, 0.0, 1.7], DOWN, DOWN, 'MIDDLE') },
+      { t: 0.75, r: k([-0.2, 0.0, 1.6], DOWN, DOWN, 'MIDDLE') },
+      { t: 1.0, r: k([-0.1, 0.0, 1.5], DOWN, DOWN, 'MIDDLE') },
     ],
   },
   soon: {
@@ -2512,27 +2496,27 @@ export const AVATAR_SIGNS: Record<string, AvatarSign> = {
     keys: [
       { t: 0, r: k([0.45, 1.6, 1.4], UP, IN, 'POINT') },
       { t: 0.3, r: k([0.45, 1.6, 1.4], UP, IN, 'POINT') },
-      { t: 0.85, l: k([-0.1, -0.05, 1.5], [0.6, 0, 1], UP, 'FLAT'), r: k([-0.05, 0.05, 1.55], [-0.6, 0, 1], DOWN, 'FLAT') },
-      { t: 1.15, r: k([-0.05, 0.05, 1.55], [-0.6, 0, 1], DOWN, 'FLAT') },
+      { t: 0.85, l: k([-0.1, -0.05, 1.5], [0.6, 0, 1], UP, 'C'), r: k([-0.05, 0.05, 1.55], [-0.6, 0, 1], DOWN, 'C') },
+      { t: 1.15, r: k([-0.05, 0.05, 1.55], [-0.6, 0, 1], DOWN, 'C') },
     ],
   },
   change: {
     id: 'change',
     label: 'CHANGE',
     keys: [
-      { t: 0, r: k([0.15, 0.1, 1.6], FWD, IN, 'A'), l: k([-0.15, 0.1, 1.6], FWD, OUT, 'A') },
-      { t: 0.25, r: k([0.15, 0.1, 1.6], FWD, IN, 'A'), l: k([-0.15, 0.1, 1.6], FWD, OUT, 'A') },
-      { t: 0.85, r: k([0.15, 0.1, 1.6], FWD, OUT, 'A'), l: k([-0.15, 0.1, 1.6], FWD, IN, 'A') },
+      { t: 0, r: k([0.15, 0.1, 1.6], FWD, IN, 'X'), l: k([-0.15, 0.1, 1.6], FWD, OUT, 'X') },
+      { t: 0.25, r: k([0.15, 0.1, 1.6], FWD, IN, 'X'), l: k([-0.15, 0.1, 1.6], FWD, OUT, 'X') },
+      { t: 0.85, r: k([0.15, 0.1, 1.6], FWD, OUT, 'X'), l: k([-0.15, 0.1, 1.6], FWD, IN, 'X') },
     ],
   },
   sell: {
     id: 'sell',
     label: 'SELL',
     keys: [
-      { t: 0, r: k([0.4, 0.05, 1.5], DOWN, BACK, 'O'), l: k([-0.4, 0.05, 1.5], DOWN, BACK, 'O') },
-      { t: 0.3, r: k([0.4, 0.1, 1.7], [0, -0.3, 1], DOWN, 'O'), l: k([-0.4, 0.1, 1.7], [0, -0.3, 1], DOWN, 'O') },
-      { t: 0.6, r: k([0.4, 0.05, 1.5], DOWN, BACK, 'O'), l: k([-0.4, 0.05, 1.5], DOWN, BACK, 'O') },
-      { t: 0.9, r: k([0.4, 0.1, 1.7], [0, -0.3, 1], DOWN, 'O'), l: k([-0.4, 0.1, 1.7], [0, -0.3, 1], DOWN, 'O') },
+      { t: 0, r: k([0.4, 0.05, 1.5], DOWN, BACK, 'FLAT_O'), l: k([-0.4, 0.05, 1.5], DOWN, BACK, 'FLAT_O') },
+      { t: 0.3, r: k([0.4, 0.1, 1.7], [0, -0.3, 1], DOWN, 'FLAT_O'), l: k([-0.4, 0.1, 1.7], [0, -0.3, 1], DOWN, 'FLAT_O') },
+      { t: 0.6, r: k([0.4, 0.05, 1.5], DOWN, BACK, 'FLAT_O'), l: k([-0.4, 0.05, 1.5], DOWN, BACK, 'FLAT_O') },
+      { t: 0.9, r: k([0.4, 0.1, 1.7], [0, -0.3, 1], DOWN, 'FLAT_O'), l: k([-0.4, 0.1, 1.7], [0, -0.3, 1], DOWN, 'FLAT_O') },
     ],
   },
   sing: {
@@ -2587,9 +2571,9 @@ export const AVATAR_SIGNS: Record<string, AvatarSign> = {
     id: 'heavy',
     label: 'HEAVY',
     keys: [
-      { t: 0, r: k([0.45, 0.25, 1.6], FWD, UP, 'FLAT'), l: k([-0.45, 0.25, 1.6], FWD, UP, 'FLAT') },
-      { t: 0.25, r: k([0.45, 0.25, 1.6], FWD, UP, 'FLAT'), l: k([-0.45, 0.25, 1.6], FWD, UP, 'FLAT') },
-      { t: 0.75, r: k([0.45, -0.3, 1.6], FWD, UP, 'BENT'), l: k([-0.45, -0.3, 1.6], FWD, UP, 'BENT') },
+      { t: 0, r: k([0.45, 0.25, 1.6], FWD, UP, 'CLAW'), l: k([-0.45, 0.25, 1.6], FWD, UP, 'CLAW') },
+      { t: 0.25, r: k([0.45, 0.25, 1.6], FWD, UP, 'CLAW'), l: k([-0.45, 0.25, 1.6], FWD, UP, 'CLAW') },
+      { t: 0.75, r: k([0.45, -0.3, 1.6], FWD, UP, 'CLAW'), l: k([-0.45, -0.3, 1.6], FWD, UP, 'CLAW') },
     ],
   },
   strong: {
@@ -2638,17 +2622,6 @@ export const AVATAR_SIGNS: Record<string, AvatarSign> = {
       { t: 1.0, r: k([0.25, 0.7, 1.55], [-0.6, 0, 1], DOWN, 'FLAT') },
     ],
   },
-  park: {
-    id: 'park',
-    label: 'PARK',
-    keys: [
-      { t: 0, r: k([0.6, 0.35, 1.6], [-0.1, -0.75, 0.65], [-0.9, -0.2, -0.3], 'P') },
-      { t: 0.3, r: k([0.8, 0.2, 1.6], [-0.1, -0.75, 0.65], [-0.9, -0.2, -0.3], 'P') },
-      { t: 0.6, r: k([0.6, 0.05, 1.6], [-0.1, -0.75, 0.65], [-0.9, -0.2, -0.3], 'P') },
-      { t: 0.9, r: k([0.4, 0.2, 1.6], [-0.1, -0.75, 0.65], [-0.9, -0.2, -0.3], 'P') },
-      { t: 1.2, r: k([0.6, 0.35, 1.6], [-0.1, -0.75, 0.65], [-0.9, -0.2, -0.3], 'P') },
-    ],
-  },
   world: {
     id: 'world',
     label: 'WORLD',
@@ -2673,10 +2646,10 @@ export const AVATAR_SIGNS: Record<string, AvatarSign> = {
     id: 'ball',
     label: 'BALL',
     keys: [
-      { t: 0, r: k([0.3, 0.1, 1.6], [-0.3, 0.6, 0.6], IN, 'C'), l: k([-0.3, 0.1, 1.6], [0.3, 0.6, 0.6], OUT, 'C') },
-      { t: 0.3, r: k([0.2, 0.1, 1.6], [-0.3, 0.6, 0.6], IN, 'C'), l: k([-0.2, 0.1, 1.6], [0.3, 0.6, 0.6], OUT, 'C') },
-      { t: 0.6, r: k([0.3, 0.1, 1.6], [-0.3, 0.6, 0.6], IN, 'C'), l: k([-0.3, 0.1, 1.6], [0.3, 0.6, 0.6], OUT, 'C') },
-      { t: 0.9, r: k([0.2, 0.1, 1.6], [-0.3, 0.6, 0.6], IN, 'C'), l: k([-0.2, 0.1, 1.6], [0.3, 0.6, 0.6], OUT, 'C') },
+      { t: 0, r: k([0.3, 0.1, 1.6], [-0.3, 0.6, 0.6], IN, 'CLAW'), l: k([-0.3, 0.1, 1.6], [0.3, 0.6, 0.6], OUT, 'CLAW') },
+      { t: 0.3, r: k([0.2, 0.1, 1.6], [-0.3, 0.6, 0.6], IN, 'CLAW'), l: k([-0.2, 0.1, 1.6], [0.3, 0.6, 0.6], OUT, 'CLAW') },
+      { t: 0.6, r: k([0.3, 0.1, 1.6], [-0.3, 0.6, 0.6], IN, 'CLAW'), l: k([-0.3, 0.1, 1.6], [0.3, 0.6, 0.6], OUT, 'CLAW') },
+      { t: 0.9, r: k([0.2, 0.1, 1.6], [-0.3, 0.6, 0.6], IN, 'CLAW'), l: k([-0.2, 0.1, 1.6], [0.3, 0.6, 0.6], OUT, 'CLAW') },
     ],
   },
   rich: {
@@ -2685,7 +2658,7 @@ export const AVATAR_SIGNS: Record<string, AvatarSign> = {
     keys: [
       { t: 0, l: k(LEFT_PALM, [0.6, 0, 1], UP, 'FLAT'), r: k([-0.15, -0.1, 1.5], UP, IN, 'S') },
       { t: 0.25, r: k([-0.15, -0.1, 1.5], UP, IN, 'S') },
-      { t: 0.85, r: k([-0.1, 0.5, 1.5], DOWN, DOWN, 'OPEN') },
+      { t: 0.85, r: k([-0.1, 0.5, 1.5], DOWN, DOWN, 'CLAW') },
     ],
   },
   poor: {
@@ -2876,7 +2849,6 @@ const SIGN_FACES: Record<string, FaceExpression> = {
   gift: 'smile',
   problem: 'concern',
   idea: 'aha',
-  pizza: 'smile',
   orange: 'happy',
   remember: 'aha',
   hope: 'plead',
@@ -3468,8 +3440,6 @@ const DICTIONARY: Record<string, string[]> = {
   church: ['church'],
   together: ['together'],
   'lets go together': ['go', 'together'],
-  bus: ['bus'],
-  'take the bus': ['bus'],
   train: ['train'],
   bike: ['bike'],
   bicycle: ['bike'],
@@ -3497,7 +3467,6 @@ const DICTIONARY: Record<string, string[]> = {
   'i have an idea': ['me', 'have', 'idea'],
 
   // Eighth batch: food and meals
-  pizza: ['pizza'],
   banana: ['banana'],
   orange: ['orange'],
   juice: ['juice'],
@@ -3508,7 +3477,6 @@ const DICTIONARY: Record<string, string[]> = {
   dinner: ['eat', 'night'],
   supper: ['eat', 'night'],
   kitchen: ['kitchen'],
-  'i want pizza': ['me', 'want', 'pizza'],
   'i want juice': ['me', 'want', 'juice'],
   'whats for dinner': ['eat', 'night', 'what'],
   'lets eat lunch': ['eat', 'afternoon'],
@@ -3641,8 +3609,6 @@ const DICTIONARY: Record<string, string[]> = {
   'do your homework': ['home', 'work'],
   college: ['college'],
   university: ['college'],
-  park: ['park'],
-  'go to the park': ['go', 'park'],
   world: ['world'],
   earth: ['world'],
   sport: ['sport'],
