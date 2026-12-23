@@ -3,6 +3,7 @@ import { ExternalLink, Gauge, Play, Repeat, Search, Video, X } from 'lucide-reac
 import { AVATAR_SIGNS, DICTIONARY, playAvatarSign, showAvatar, signDuration } from '../utils/avatarSigns.ts';
 import { planSignBack, sentenceWords } from '../utils/signBack.ts';
 import { PHRASE_VIDEOS } from './PhraseVideoLessons.tsx';
+import { SignLibrary, describeSign, loadSignLibrary, signbankUrl } from '../utils/signLibrary.ts';
 
 interface Entry {
   key: string;
@@ -11,7 +12,13 @@ interface Entry {
   text: string;
   /** Other words that use the same sign */
   also: string[];
-  kind: 'sign' | 'phrase' | 'letter';
+  /** 'video' words have a description and a real signer's video, but the avatar can only spell them */
+  kind: 'sign' | 'phrase' | 'letter' | 'video';
+  /** ASL Signbank entry with a video of the sign */
+  ref?: number;
+  code?: string;
+  /** Words with a related meaning, for search */
+  related?: string[];
 }
 
 const tidy = (s: string) =>
@@ -37,7 +44,7 @@ const nice = (label: string) => {
 };
 
 /** One entry per sign, one per ready-made phrase, and the alphabet. */
-function buildEntries(): Entry[] {
+function buildEntries(library: SignLibrary | null): Entry[] {
   const words: Record<string, string[]> = {};
   const phrases = new Map<string, string[]>();
   for (const [text, ids] of Object.entries(DICTIONARY)) {
@@ -55,6 +62,7 @@ function buildEntries(): Entry[] {
       text: texts.includes(own) ? own : texts[0],
       also: texts.filter((t) => t !== own),
       kind: 'sign',
+      ref: library?.known[id],
     });
   }
   for (const [key, texts] of phrases) {
@@ -62,6 +70,20 @@ function buildEntries(): Entry[] {
   }
   for (const c of 'ABCDEFGHIJKLMNOPQRSTUVWXYZ') {
     out.push({ key: `abc-${c}`, title: `Letter ${c}`, text: c, also: [], kind: 'letter' });
+  }
+  // Skip words the avatar has learned since the library was made
+  for (const s of library?.signs ?? []) {
+    if (DICTIONARY[tidy(s.word)]) continue;
+    out.push({
+      key: `lib-${s.word}`,
+      title: s.word.charAt(0).toUpperCase() + s.word.slice(1),
+      text: s.word,
+      also: [],
+      kind: 'video',
+      ref: s.ref,
+      code: s.code,
+      related: s.related,
+    });
   }
   return out.sort((a, b) => a.title.localeCompare(b.title));
 }
@@ -74,6 +96,7 @@ function rank(e: Entry, q: string): number | null {
   if (e.also.includes(q)) return 1 + base;
   if (title.startsWith(q)) return 2 + base;
   if (e.also.some((a) => a.startsWith(q))) return 3 + base;
+  if (e.related?.includes(q)) return 3.6;
   if (q.length > 1 && [title, ...e.also].some((a) => a.includes(` ${q}`))) return 4 + base;
   return null;
 }
@@ -83,12 +106,23 @@ const COMMON = [
   'what', 'where', 'who', 'good', 'friend', 'family', 'eat', 'drink', 'water', 'bathroom', 'more', 'stop',
 ];
 const BROWSE = ['Common', 'Phrases', 'Letters', ...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'];
-const MAX_RESULTS = 80;
+const MAX_RESULTS = 250;
 
-/** Search every sign the avatar knows and watch him sign it. */
+const youtubeSearch = (word: string) =>
+  `https://www.youtube.com/results?search_query=${encodeURIComponent(`ASL sign for ${word} Bill Vicars`)}`;
+
+/** Search for a sign: the avatar shows the ones he knows, and the rest open a real signer's video. */
 export const SignDictionary: React.FC = () => {
-  const entries = useMemo(buildEntries, []);
-  const signCount = useMemo(() => entries.filter((e) => e.kind === 'sign').length, [entries]);
+  const [library, setLibrary] = useState<SignLibrary | null>(null);
+  useEffect(() => {
+    let on = true;
+    loadSignLibrary().then((l) => on && setLibrary(l), () => {});
+    return () => {
+      on = false;
+    };
+  }, []);
+  const entries = useMemo(() => buildEntries(library), [library]);
+  const signCount = useMemo(() => entries.filter((e) => e.kind === 'sign' || e.kind === 'video').length, [entries]);
   const [query, setQuery] = useState('');
   const [browse, setBrowse] = useState('Common');
   const [picked, setPicked] = useState<Entry | null>(null);
@@ -110,7 +144,7 @@ export const SignDictionary: React.FC = () => {
     if (browse === 'Common') return COMMON.map((id) => entries.find((e) => e.key === id)).filter((e): e is Entry => !!e);
     if (browse === 'Phrases') return entries.filter((e) => e.kind === 'phrase');
     if (browse === 'Letters') return entries.filter((e) => e.kind === 'letter');
-    return entries.filter((e) => e.kind === 'sign' && e.title.startsWith(browse));
+    return entries.filter((e) => (e.kind === 'sign' || e.kind === 'video') && e.title.startsWith(browse));
   }, [entries, q, browse]);
   const exact = !!q && results.some((e) => (rank(e, q) ?? 9) < 2);
 
@@ -120,7 +154,7 @@ export const SignDictionary: React.FC = () => {
 
   // Sign it when picked or replayed, and again and again while Repeat is on
   useEffect(() => {
-    if (!picked) return;
+    if (!picked || picked.kind === 'video') return;
     const plan = planSignBack(sentenceWords(picked.text));
     if (!plan) return;
     const speed = slow ? 0.5 : 1;
@@ -135,10 +169,16 @@ export const SignDictionary: React.FC = () => {
     setPicked(e);
     setPlays((n) => n + 1);
     setShowVideo(false);
-    showAvatar();
+    if (e.kind !== 'video') showAvatar();
   };
   const spellOut = () =>
     pick({ key: `typed-${q}`, title: nice(query.trim()), text: q, also: [], kind: q.includes(' ') ? 'phrase' : 'sign' });
+  const spellPicked = () => {
+    const plan = picked && planSignBack(sentenceWords(picked.text));
+    if (!plan) return;
+    playAvatarSign(plan.sign, slow ? 0.5 : 1);
+    showAvatar();
+  };
 
   const video = picked && PHRASE_VIDEOS.find((v) => tidy(v.phrase) === tidy(picked.title) || picked.also.includes(tidy(v.phrase)));
   const typed = picked?.key.startsWith('typed-');
@@ -195,7 +235,36 @@ export const SignDictionary: React.FC = () => {
               </p>
             )}
           </div>
+          {picked.kind === 'video' && picked.code && (
+            <dl className="text-[14px] leading-snug text-[#3a4150] space-y-0.5">
+              {describeSign(picked.code).map((x) => (
+                <div key={x.label}>
+                  <dt className="inline font-semibold text-[#0d1321]">{x.label}: </dt>
+                  <dd className="inline">{x.text}</dd>
+                </div>
+              ))}
+            </dl>
+          )}
           <div className="flex flex-wrap gap-2">
+            {picked.kind === 'video' ? (
+              <>
+                <a
+                  href={picked.ref ? signbankUrl(picked.ref) : youtubeSearch(picked.title)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="h-10 px-3 rounded-xl text-[13px] font-bold bg-[#ff5b2e] hover:bg-[#ec4a1d] text-white inline-flex items-center gap-1.5 cursor-pointer"
+                >
+                  <Video className="w-4 h-4" aria-hidden="true" />
+                  {picked.ref ? 'Watch a real signer' : 'Find a video'}
+                  <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
+                </a>
+                <button onClick={spellPicked} className={toggle(false)}>
+                  <Play className="w-4 h-4" aria-hidden="true" />
+                  Fingerspell it
+                </button>
+              </>
+            ) : (
+              <>
             <button
               onClick={() => pick(picked)}
               className="h-10 px-3 rounded-xl text-[13px] font-bold bg-[#ff5b2e] hover:bg-[#ec4a1d] text-white inline-flex items-center gap-1.5 cursor-pointer"
@@ -219,16 +288,18 @@ export const SignDictionary: React.FC = () => {
             ) : (
               !typed && (
                 <a
-                  href={`https://www.youtube.com/results?search_query=${encodeURIComponent(`ASL sign for ${picked.title} Bill Vicars`)}`}
+                  href={picked.ref ? signbankUrl(picked.ref) : youtubeSearch(picked.title)}
                   target="_blank"
                   rel="noopener noreferrer"
                   className={toggle(false)}
-                  title="Search YouTube for a person signing this"
+                  title={picked.ref ? 'Opens a video of a real person signing this' : 'Search YouTube for a person signing this'}
                 >
                   <ExternalLink className="w-4 h-4" aria-hidden="true" />
-                  Find a video
+                  {picked.ref ? 'Real signer' : 'Find a video'}
                 </a>
               )
+            )}
+              </>
             )}
           </div>
           {video && showVideo && (
@@ -292,7 +363,7 @@ export const SignDictionary: React.FC = () => {
       <div ref={listRef} className="max-h-60 sm:max-h-80 overflow-y-auto" role="group" aria-label="Signs">
         <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5 p-0.5">
           {results.slice(0, MAX_RESULTS).map((e) => {
-            const alias = q && !tidy(e.title).includes(q) ? e.also.find((a) => a.includes(q)) : null;
+            const alias = q && !tidy(e.title).includes(q) ? [...e.also, ...(e.related ?? [])].find((a) => a.includes(q)) : null;
             return (
               <button
                 key={e.key}
@@ -305,6 +376,12 @@ export const SignDictionary: React.FC = () => {
                 }`}
               >
                 {e.title}
+                {e.kind === 'video' && (
+                  <>
+                    <Video className="w-3.5 h-3.5 inline ml-1.5 -mt-0.5 opacity-60" aria-hidden="true" />
+                    <span className="sr-only"> (video)</span>
+                  </>
+                )}
                 {alias && <span className="block text-[12px] font-normal opacity-70">for “{readable(alias)}”</span>}
               </button>
             );
@@ -317,6 +394,14 @@ export const SignDictionary: React.FC = () => {
           </p>
         )}
       </div>
+      <p className="text-[12px] text-[#5b6372]">
+        <Video className="w-3.5 h-3.5 inline -mt-0.5 mr-1" aria-hidden="true" />
+        opens a real person's video on another site. Descriptions from{' '}
+        <a href="https://asl-lex.org" target="_blank" rel="noopener noreferrer" className="underline">ASL-LEX 2.0</a>{' '}
+        (<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer" className="underline">CC BY 4.0</a>
+        , reworded); videos on{' '}
+        <a href="https://aslsignbank.com" target="_blank" rel="noopener noreferrer" className="underline">ASL Signbank</a>.
+      </p>
     </div>
   );
 };
