@@ -3,22 +3,22 @@
  * The Gemini key lives with Firebase, not in this code. App Check (reCAPTCHA v3) proves the
  * requests come from this app.
  *
- * AI is OFF until the person turns it on and confirms they're 18 or older (Google's terms), after a
- * notice that their words go to Google. Nothing is sent before that. Off again any time.
+ * AI is on unless the person turns it off in the AI help window (the app is for adults, as Google's
+ * terms require; the owner makes sure of that).
  */
 import { getAI, getGenerativeModel, GoogleAIBackend, type GenerativeModel } from 'firebase/ai';
 import { initializeAppCheck, ReCaptchaV3Provider } from 'firebase/app-check';
 import { useEffect, useState } from 'react';
 import { app } from '../firebase.ts';
 
-// ---- The person's choice: AI off unless they turned it on ----
+// ---- AI on unless the person turned it off ----
 const CONSENT_KEY = 'asl_ai_on';
 const consentListeners = new Set<(on: boolean) => void>();
 export function aiEnabled(): boolean {
   try {
-    return localStorage.getItem(CONSENT_KEY) === 'yes';
+    return localStorage.getItem(CONSENT_KEY) !== 'no';
   } catch {
-    return false;
+    return true;
   }
 }
 export function setAIEnabled(on: boolean): void {
@@ -75,7 +75,7 @@ const model = (name: string, systemInstruction: string) => {
 export const aiStatus = { lastError: '' as string };
 
 const run = async (name: string, system: string, prompt: string, timeoutMs = 12000): Promise<string | null> => {
-  if (!aiEnabled()) return null; // never sent unless the person turned AI on
+  if (!aiEnabled()) return null; // the person turned AI off
   try {
     const call = model(name, system).generateContent(prompt);
     const result = await Promise.race([

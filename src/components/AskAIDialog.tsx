@@ -17,7 +17,6 @@ export const AskAIDialog: React.FC<Props> = ({ open, onClose }) => {
   const [draft, setDraft] = useState('');
   const [busy, setBusy] = useState(false);
   const on = useAIEnabled();
-  const [adult, setAdult] = useState(false);
   const dialogRef = useRef<HTMLDivElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
   const onCloseRef = useRef(onClose);
@@ -93,45 +92,15 @@ export const AskAIDialog: React.FC<Props> = ({ open, onClose }) => {
           </button>
         </div>
 
-        {!on ? (
-          <div className="space-y-3 rounded-2xl border border-[#d9dde3] bg-[#f7f8fa] p-4 text-[14px] leading-relaxed text-[#273042]">
-            <p className="font-bold text-[#0d1321]">Turn on AI help?</p>
-            <p>
-              AI can answer your questions, fix sentences signed with the glove (choosing between letters it can't tell
-              apart), and put spoken English into ASL word order for the avatar.
-            </p>
-            <ul className="list-disc pl-5 space-y-1">
-              <li>
-                What you type or sign for AI features (your questions, signed and spoken sentences, and leaderboard names) is <strong>sent to Google</strong> (Gemini) to do this.
-              </li>
-              <li>Google may use them to improve its products, and people at Google may read them.</li>
-              <li>Don't include personal or private information.</li>
-              <li>AI help is for people <strong>18 or older</strong>.</li>
-              <li>It's off unless you turn it on, and you can turn it off here at any time.</li>
-            </ul>
-            <label className="flex items-center gap-2 font-semibold cursor-pointer">
-              <input type="checkbox" checked={adult} onChange={(e) => setAdult(e.target.checked)} className="w-4 h-4" />
-              I'm 18 or older and I agree to this
-            </label>
-            <button
-              onClick={() => setAIEnabled(true)}
-              disabled={!adult}
-              className="h-11 px-5 rounded-xl bg-[#ff5b2e] text-white font-bold disabled:opacity-40 cursor-pointer"
-            >
-              Turn on AI help
-            </button>
-          </div>
-        ) : (
-          <div className="flex items-center justify-between gap-2 text-[13px] text-[#5b6372]">
-            <span>AI help is on. Your words are sent to Google.</span>
-            <button
-              onClick={() => setAIEnabled(false)}
-              className="h-9 px-3 rounded-lg font-semibold text-[#c2361a] hover:bg-rose-50 cursor-pointer"
-            >
-              Turn off
-            </button>
-          </div>
-        )}
+        <div className="flex items-center justify-between gap-2 text-[13px] text-[#5b6372]">
+          <span>{on ? 'What you type is sent to Google (Gemini) to answer.' : 'AI help is turned off.'}</span>
+          <button
+            onClick={() => setAIEnabled(!on)}
+            className={`h-9 px-3 rounded-lg font-semibold cursor-pointer ${on ? 'text-[#c2361a] hover:bg-rose-50' : 'text-[#0d1321] hover:bg-[#eef0f3]'}`}
+          >
+            {on ? 'Turn off' : 'Turn on'}
+          </button>
+        </div>
 
         {on && (
         <div ref={listRef} className="flex-1 min-h-40 overflow-y-auto space-y-3" aria-live="polite">
