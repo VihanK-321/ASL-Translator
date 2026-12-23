@@ -28,7 +28,7 @@ const STEPS: { page: TourPage; title: string; text: string }[] = [
   {
     page: 'trainer',
     title: 'Practice',
-    text: 'Learn letters, words and phrases with flashcards, games and a sign dictionary.',
+    text: 'Learn letters, words and phrases with flashcards, games and a sign dictionary. Forget something later? Open this tour again from the top of any page.',
   },
 ];
 
@@ -51,7 +51,13 @@ export function markTourSeen(user: AppUser | null): void {
 }
 
 /** A short walk through the real pages: each step opens the page it talks about. */
-export const WelcomeTour: React.FC<{ onPage: (page: TourPage) => void; onClose: () => void }> = ({
+export const WelcomeTour: React.FC<{
+  /** Opened again later, rather than for a new account */
+  again: boolean;
+  onPage: (page: TourPage) => void;
+  onClose: () => void;
+}> = ({
+  again,
   onPage,
   onClose,
 }) => {
@@ -135,7 +141,7 @@ export const WelcomeTour: React.FC<{ onPage: (page: TourPage) => void; onClose: 
               onClick={() => (last ? onClose() : setStep(step + 1))}
               className="inline-flex items-center gap-2 h-11 px-6 rounded-xl bg-[#0d1321] text-white text-[15px] font-semibold hover:bg-[#273042] cursor-pointer"
             >
-              {last ? 'Start using the app' : 'Next'}
+              {!last ? 'Next' : again ? 'Done' : 'Start using the app'}
               {!last && <ArrowRight className="w-4 h-4" aria-hidden="true" />}
             </button>
           </div>

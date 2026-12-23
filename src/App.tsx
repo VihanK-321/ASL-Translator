@@ -199,7 +199,11 @@ function ASLTranslatorApp() {
     const reduce = document.documentElement.dataset.motion === 'reduce' ||
       window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     window.scrollTo({ top: 0, behavior: reduce ? 'auto' : 'smooth' });
-    requestAnimationFrame(() => document.getElementById('page-title')?.focus({ preventScroll: true }));
+    requestAnimationFrame(() => {
+      // A pop-up opened in the meantime keeps the focus
+      if (document.querySelector('[role="dialog"][aria-modal="true"]')) return;
+      document.getElementById('page-title')?.focus({ preventScroll: true });
+    });
   }, []);
 
   const goTo = (dest: string) => {
@@ -423,9 +427,22 @@ function ASLTranslatorApp() {
     if (page === 'setup') setSetupPart('connect');
     window.scrollTo({ top: 0 });
   };
+  // Opened again later: closing it goes back to the page they were on
+  const tourFromRef = useRef<{ tab: Tab; part: SetupPart } | null>(null);
+  const openTour = () => {
+    tourFromRef.current = { tab: activeTab, part: setupPart };
+    setShowTour(true);
+  };
   const closeTour = () => {
     markTourSeen(user);
     setShowTour(false);
+    const from = tourFromRef.current;
+    tourFromRef.current = null;
+    if (from) {
+      showTourPage(from.tab);
+      setSetupPart(from.part);
+      return;
+    }
     // The glove pop-up takes the keyboard focus itself; otherwise it goes to the page title
     if (showSetup) showTourPage('glove');
     else switchMode('glove');
@@ -758,7 +775,15 @@ function ASLTranslatorApp() {
               >
                 {mode.label}
               </h1>
-              <p className="text-[13px] text-[#5b6372] truncate mt-1">
+              {/* Phones have no room for the line below or another icon */}
+              <button
+                onClick={openTour}
+                aria-haspopup="dialog"
+                className="sm:hidden -mb-1.5 min-h-8 text-[13px] font-semibold text-[#3a4150] underline underline-offset-2 whitespace-nowrap cursor-pointer"
+              >
+                How to use
+              </button>
+              <p className="hidden sm:block text-[13px] text-[#5b6372] truncate mt-1">
                 {mode.hint}
                 {user && !user.isLocalMode ? ' · cloud synced' : ' · saved on this computer'}
               </p>
@@ -766,6 +791,17 @@ function ASLTranslatorApp() {
 
             <div className="flex items-center gap-1.5 sm:gap-2">
               <GoToMenu groups={GO_TO} onGo={goTo} />
+              <div className="hidden sm:flex items-center">
+                <button
+                  onClick={openTour}
+                  className="icon-btn"
+                  title="How to use the app: a short tour"
+                  aria-label="How to use the app"
+                  aria-haspopup="dialog"
+                >
+                  <HelpCircle className="w-5 h-5" />
+                </button>
+              </div>
               <div className="flex items-center">
                 <button
                   onClick={toggleSound}
@@ -1012,7 +1048,7 @@ function ASLTranslatorApp() {
               <UserGuide
                 builderOpen={builderOpen}
                 onBuilderOpen={setBuilderOpen}
-                onShowTour={() => setShowTour(true)}
+                onShowTour={openTour}
                 builderGuide={
               <GloveGuide
                 part={guidePart}
@@ -1044,7 +1080,7 @@ function ASLTranslatorApp() {
           switchMode('glove');
         }}
       />
-      {showTour && <WelcomeTour onPage={showTourPage} onClose={closeTour} />}
+      {showTour && <WelcomeTour again={!!tourFromRef.current} onPage={showTourPage} onClose={closeTour} />}
       <AskAIDialog open={showAsk} onClose={() => setShowAsk(false)} />
       <HistoryDialog open={showHistory} onClose={() => setShowHistory(false)} user={user} />
       <AccessibilityPanel open={showA11y} onClose={() => setShowA11y(false)} volume={volume} onVolume={setVolume} />
