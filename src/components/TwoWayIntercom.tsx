@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { soundFx } from '../utils/soundEffects.ts';
 import { PHRASE_VIDEOS } from './PhraseVideoLessons.tsx';
+import { toCaption } from './Conversation.tsx';
 import { AvatarSign, planSigning, playAvatarSign, sentenceMood, setAvatarMood, signDuration } from '../utils/avatarSigns.ts';
 
 // One beat of the avatar's script: a whole sign, a fingerspelled letter, or a pause between words
@@ -24,8 +25,26 @@ type Step =
   | { kind: 'space' };
 
 interface TwoWayIntercomProps {
+  /** Show a letter on the avatar (doesn't touch your own sentence) */
   onFingerspellLetter: (letter: string) => void;
+  /** Unsent words in the box, kept while you switch pages */
+  draft: string;
+  onDraftChange: (text: string) => void;
+  /** The last thing they said, so it's still here after switching back */
+  lastSaid: string;
+  onSaid: (text: string) => void;
 }
+
+const SPEED_KEY = 'asl_talk_speed';
+const SPEEDS = [800, 1200, 1800, 2400];
+const savedSpeed = () => {
+  try {
+    const v = Number(localStorage.getItem(SPEED_KEY));
+    return SPEEDS.includes(v) ? v : 1200;
+  } catch {
+    return 1200;
+  }
+};
 
 // Phrases with a real-signer clip on Learn: when a sent message matches one, the clip plays too,
 // because a whole ASL sign shows movement the fingerspelling avatar can't.
@@ -45,30 +64,25 @@ const QUICK_PHRASES = [
   'GOOD MORNING',
 ];
 
-// Caption text: normal sentence case instead of all capitals
-const toCaption = (t: string) => {
-  const x = t.trim().toLowerCase().replace(/\bi\b/g, 'I');
-  return x ? x[0].toUpperCase() + x.slice(1) : '';
-};
-
-export const TwoWayIntercom: React.FC<TwoWayIntercomProps> = ({ onFingerspellLetter }) => {
-  const [inputText, setInputText] = useState('');
+export const TwoWayIntercom: React.FC<TwoWayIntercomProps> = ({
+  onFingerspellLetter,
+  draft: inputText,
+  onDraftChange: setInputText,
+  lastSaid,
+  onSaid,
+}) => {
   const [isListening, setIsListening] = useState(false);
   const [isPlaying, setIsPlaying] = useState(false);
-  const [playbackSpeedMs, setPlaybackSpeedMs] = useState(1200);
+  const [playbackSpeedMs, setPlaybackSpeedState] = useState(savedSpeed);
+  const setPlaybackSpeedMs = (v: number) => {
+    setPlaybackSpeedState(v);
+    try {
+      localStorage.setItem(SPEED_KEY, String(v));
+    } catch {}
+  };
   const [currentCharIndex, setCurrentCharIndex] = useState(-1);
-  const [activeWord, setActiveWord] = useState('');
+  const [activeWord, setActiveWord] = useState(lastSaid);
   const [clip, setClip] = useState<PhraseClip | null>(null);
-  const [messages, setMessages] = useState<
-    Array<{ id: string; sender: 'partner' | 'glove'; text: string; timestamp: string }>
-  >([
-    {
-      id: 'welcome',
-      sender: 'partner',
-      text: 'HELLO',
-      timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-    },
-  ]);
 
   const recognitionRef = useRef<any>(null);
   const playbackTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -83,6 +97,8 @@ export const TwoWayIntercom: React.FC<TwoWayIntercomProps> = ({ onFingerspellLet
   useEffect(() => {
     return () => {
       setAvatarMood(null);
+      // Words heard so far stay in the box; don't send them after the page is gone
+      if (recognitionRef.current) recognitionRef.current.onend = null;
       recognitionRef.current?.abort?.();
       if (playbackTimerRef.current) clearTimeout(playbackTimerRef.current);
     };
@@ -215,14 +231,7 @@ export const TwoWayIntercom: React.FC<TwoWayIntercomProps> = ({ onFingerspellLet
     const text = (textToPlay || inputText).trim().toUpperCase();
     if (!text) return;
 
-    // Add to message log
-    const newMsg = {
-      id: Date.now().toString(),
-      sender: 'partner' as const,
-      text,
-      timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-    };
-    setMessages((prev) => [...prev, newMsg]);
+    onSaid(text);
     setInputText('');
     setClip(findPhraseClip(text));
 
@@ -241,6 +250,9 @@ export const TwoWayIntercom: React.FC<TwoWayIntercomProps> = ({ onFingerspellLet
     return steps;
   };
 
+  // Switched back here with words already said: fill in their steps without playing them
+  if (activeWord && !stepsRef.current.length) stepsRef.current = buildSteps(activeWord);
+
   // How long each step stays up. Speed buttons scale whole signs too (Normal = 1200 ms per letter).
   const stepMs = (step: Step) =>
     step.kind === 'sign' ? signDuration(step.sign, 1200 / playbackSpeedMs) * 1000 + 150 : playbackSpeedMs;
@@ -257,6 +269,20 @@ export const TwoWayIntercom: React.FC<TwoWayIntercomProps> = ({ onFingerspellLet
       soundFx.playLetterBlip();
     }
   };
+
+  // Back on this page: their last words are ready to replay. After "Start over", nothing is left.
+  useEffect(() => {
+    if (lastSaid === activeWord) return;
+    if (!lastSaid) {
+      stopTimer();
+      stepsRef.current = [];
+      currentIndexRef.current = -1;
+      setIsPlaying(false);
+      setCurrentCharIndex(-1);
+      setActiveWord('');
+      setAvatarMood(null);
+    }
+  }, [lastSaid]);
 
   const stopTimer = () => {
     if (playbackTimerRef.current) {
@@ -487,7 +513,7 @@ export const TwoWayIntercom: React.FC<TwoWayIntercomProps> = ({ onFingerspellLet
               Speed
             </span>
             <div className="flex p-1 rounded-xl bg-[#eef0f3]">
-              {[800, 1200, 1800, 2400].map((speed) => (
+              {SPEEDS.map((speed) => (
                 <button
                   key={speed}
                   onClick={() => setPlaybackSpeedMs(speed)}

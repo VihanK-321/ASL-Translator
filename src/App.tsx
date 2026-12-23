@@ -8,6 +8,7 @@ import { WebSerialConnector } from './components/WebSerialConnector.tsx';
 import { TranslationPanel } from './components/TranslationPanel.tsx';
 import { ArduinoCodeViewer } from './components/ArduinoCodeViewer.tsx';
 import { TwoWayIntercom } from './components/TwoWayIntercom.tsx';
+import { Conversation, toCaption, type ChatMessage } from './components/Conversation.tsx';
 import { ASLTrainer, type PracticePart } from './components/ASLTrainer.tsx';
 import { SensorCalibrationStudio, CALIBRATE_PARTS, type CalibratePart } from './components/SensorCalibrationStudio.tsx';
 import { SignalStage } from './components/SignalStage.tsx';
@@ -115,6 +116,15 @@ function ASLTranslatorApp() {
   const [studyLetter, setStudyLetter] = useState<string>('A');
   const [tokens, setTokens] = useState<TranslationToken[]>([]);
   const [lastEmittedLetter, setLastEmittedLetter] = useState<string | null>(null);
+  // The conversation, shared by Sign to Speech and Speech to Sign. Your sentence in progress is
+  // `tokens`; it joins the finished messages once the other person answers.
+  const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const [talkDraft, setTalkDraft] = useState('');
+  // Goes up when the avatar spells the other person's words, so repeated letters still show
+  const [spelledTick, setSpelledTick] = useState(0);
+  // A viewer device gets the glove's whole sentence each time: the part already in the conversation
+  const remoteTextRef = useRef('');
+  const remoteDoneRef = useRef('');
   const [dismissedNotice, setDismissedNotice] = useState(false);
   const [activeTab, setActiveTab] = useState<Tab>('glove');
   const [setupPart, setSetupPart] = useState<SetupPart>('connect');
@@ -249,8 +259,10 @@ function ASLTranslatorApp() {
       }
       if (typeof payload.text === 'string') {
         const now = new Date();
+        remoteTextRef.current = payload.text;
+        if (!payload.text.startsWith(remoteDoneRef.current)) remoteDoneRef.current = '';
         setTokens(
-          [...payload.text].map((ch, i) => ({
+          [...payload.text.slice(remoteDoneRef.current.length)].map((ch, i) => ({
             id: `remote-${payload.seq}-${i}`,
             letter: ch,
             timestamp: now,
@@ -320,7 +332,8 @@ function ASLTranslatorApp() {
 
   useEffect(() => {
     holdRef.current = { letter: evaluatedLetter, emittedAt: 0 };
-    if (receivedLetter || !evaluatedLetter || isMirrorReceiver) {
+    // The starting numbers aren't a sign anyone made (they read as an A)
+    if (receivedLetter || !evaluatedLetter || isMirrorReceiver || sensorsRef.current === DEFAULT_SENSORS) {
       setHolding(null);
       return;
     }
@@ -459,6 +472,45 @@ function ASLTranslatorApp() {
     [handleLetterReceived]
   );
 
+  // The other person said something: your sentence so far becomes a message, then theirs follows.
+  const handleTheySaid = (text: string) => {
+    const now = new Date();
+    const mine = sentenceText.trim();
+    setMessages((prev) => [
+      ...prev,
+      ...(mine ? [{ id: `me-${now.getTime()}`, from: 'me' as const, text: mine, at: now }] : []),
+      { id: `them-${now.getTime()}`, from: 'them', text, at: now },
+    ]);
+    remoteDoneRef.current = remoteTextRef.current;
+    handleClear();
+  };
+
+  const resetConversation = () => {
+    setMessages([]);
+    setTalkDraft('');
+    remoteDoneRef.current = remoteTextRef.current;
+    handleClear();
+  };
+
+  // Show a letter of the other person's words on the avatar. It isn't yours, so it must not
+  // go into your sentence.
+  const handleShowLetter = useCallback((letter: string) => {
+    setStudyLetter(letter.toUpperCase());
+    setSpelledTick((n) => n + 1);
+  }, []);
+
+  // Signing out ends the conversation, so the next person here doesn't see it
+  const signedIn = !!user;
+  useEffect(() => {
+    if (signedIn) return;
+    setMessages([]);
+    setTalkDraft('');
+    setTokens([]);
+  }, [signedIn]);
+
+  const lastTheySaid = [...messages].reverse().find((m) => m.from === 'them')?.text ?? '';
+  const conversation = <Conversation messages={messages} signing={sentenceText} onReset={resetConversation} />;
+
   // The finger readings under the hand show only on Talk; every other page already has a
   // bend meter (Translate) or the sensor sliders (Learn, Tune) showing the same numbers.
   const renderHand = (showReadings: boolean) => (
@@ -468,7 +520,7 @@ function ASLTranslatorApp() {
       targetLetter={studyLetter}
       onLetterSelect={handleEmitLetter}
       showReadings={showReadings}
-      letterTick={tokens.length}
+      letterTick={tokens.length + spelledTick * 100000}
     />
   );
   const hand = renderHand(false);
@@ -480,7 +532,7 @@ function ASLTranslatorApp() {
       targetLetter={studyLetter}
       onLetterSelect={handleEmitLetter}
       showReadings={false}
-      letterTick={tokens.length}
+      letterTick={tokens.length + spelledTick * 100000}
       large
     />
   );
@@ -717,6 +769,13 @@ function ASLTranslatorApp() {
               tokens={tokens}
               onReplaceChar={handleReplaceChar}
               tools={
+                <>
+                  {lastTheySaid && (
+                    <p className="text-[15px] text-white/80 break-words">
+                      <span className="text-white/60">They said: </span>
+                      <strong className="text-white">{toCaption(lastTheySaid)}</strong>
+                    </p>
+                  )}
                   <TranslationPanel
                     currentLetter={detectedLetter}
                     sensorSnapshot={sensors}
@@ -727,9 +786,11 @@ function ASLTranslatorApp() {
                     onAddLetter={handleManualAddLetter}
                     onCompleteWord={handleCompleteWord}
                   />
+                </>
               }
             />
-            <main className="mode-enter flex-1 max-w-[1240px] w-full mx-auto px-4 sm:px-6 py-4">
+            <main className="mode-enter flex-1 max-w-[1240px] w-full mx-auto px-4 sm:px-6 py-4 space-y-4">
+              {conversation}
               <details className="group">
                 <summary className="cursor-pointer inline-flex items-center gap-2 min-h-10 px-4 rounded-full bg-white border border-[#d9dde3] text-[14px] font-semibold hover:border-[#8a93a3]">
                   <Plug className="w-4 h-4" aria-hidden="true" />
@@ -744,14 +805,22 @@ function ASLTranslatorApp() {
         {/* TALK */}
         {activeTab === 'intercom' && (
           <main className="mode-enter flex-1 max-w-[1240px] w-full mx-auto px-4 sm:px-6 py-6">
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            <div className="grid grid-cols-1 lg:grid-cols-12 lg:grid-rows-[auto_1fr] gap-6">
               {/* The avatar is the main part here too: wider and taller */}
-              <div className="lg:col-span-7 space-y-6 min-w-0">
+              <div className="lg:col-span-7 min-w-0">
                 {bigHand}
               </div>
-              <div className="lg:col-span-5 space-y-6 min-w-0">
-                <TwoWayIntercom onFingerspellLetter={handleEmitLetter} />
+              <div className="lg:col-span-5 lg:row-span-2 min-w-0">
+                <TwoWayIntercom
+                  onFingerspellLetter={handleShowLetter}
+                  draft={talkDraft}
+                  onDraftChange={setTalkDraft}
+                  lastSaid={lastTheySaid}
+                  onSaid={handleTheySaid}
+                />
               </div>
+              {/* Under the avatar on wide screens, last on phones */}
+              <div className="lg:col-span-7 min-w-0">{conversation}</div>
             </div>
           </main>
         )}
