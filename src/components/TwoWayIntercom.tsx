@@ -561,6 +561,7 @@ export const TwoWayIntercom: React.FC<TwoWayIntercomProps> = ({
           />
           Natural ASL order (AI)
           {reordering && <span className="font-normal text-[#5b6372]">· arranging…</span>}
+          {aslOrder && <span className="font-normal text-[#5b6372]">· what they say is sent to Google</span>}
         </label>
         )}
 

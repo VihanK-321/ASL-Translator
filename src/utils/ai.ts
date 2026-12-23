@@ -92,7 +92,7 @@ const run = async (name: string, system: string, prompt: string, timeoutMs = 120
   }
 };
 
-const APP_GUIDE = `The ASL Signal Translator app works with a glove that has five flex sensors and reads
+const APP_GUIDE = `The Easy ASL app works with a glove that has five flex sensors and reads
 American Sign Language fingerspelling. Tabs: Sign to Speech (sign with the glove, words are written and
 said aloud), Speech to Sign (the other person speaks or types; big captions show it and an avatar signs it),
 Setup (Connect the glove by USB in Chrome or Edge; Calibrate with Finger check and record your own signs;

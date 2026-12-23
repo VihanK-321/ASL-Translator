@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Sparkles } from 'lucide-react';
-import { fixSentence, useAIEnabled } from '../utils/ai.ts';
+import { fixSentence, setAIEnabled, useAIEnabled } from '../utils/ai.ts';
 import { lookAlikes } from '../utils/wordSuggest.ts';
 
 // Groups of letters the glove can't tell apart (U/V/R/H and so on), for the AI to choose between
@@ -53,7 +53,17 @@ export const AISentenceHelper: React.FC<Props> = ({ sentence, onUse }) => {
   // Out of date once the sentence moves on
   const current = suggestion && sentence.trim().startsWith(suggestion.for) ? suggestion : null;
 
-  if (!on || (!current && !checking)) return null;
+  if (!on) return null;
+  if (!current && !checking)
+    return (
+      <p className="flex flex-wrap items-center gap-1 text-[12px] text-[#5b6372] px-1">
+        <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
+        AI help is on: your signed sentences are sent to Google to check for wrong letters.
+        <button onClick={() => setAIEnabled(false)} className="font-semibold underline underline-offset-2 cursor-pointer">
+          Turn off
+        </button>
+      </p>
+    );
   return (
     <div className="flex flex-wrap items-center gap-2 px-4 py-3 rounded-2xl bg-[#fff6f2] border border-[#ffd9cc]" aria-live="polite">
       <Sparkles className="w-4 h-4 text-[#ec4a1d] shrink-0" aria-hidden="true" />
