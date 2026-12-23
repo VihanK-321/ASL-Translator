@@ -831,10 +831,10 @@ function ASLTranslatorApp() {
           <main className="mode-enter flex-1 max-w-[1240px] w-full mx-auto px-4 sm:px-6 py-6">
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
               {/* Stays in view while the lesson scrolls; on phones the lesson comes first */}
-              <div className="lg:col-span-5 space-y-6 min-w-0 order-last lg:order-none lg:sticky lg:top-32 lg:self-start">
-                {hand}
+              <div className="lg:col-span-7 space-y-6 min-w-0 order-last lg:order-none lg:sticky lg:top-32 lg:self-start">
+                {bigHand}
               </div>
-              <div className="lg:col-span-7 space-y-6 min-w-0">
+              <div className="lg:col-span-5 space-y-6 min-w-0">
                 <ASLTrainer
                   currentDetectedLetter={detectedLetter}
                   sensors={sensors}
