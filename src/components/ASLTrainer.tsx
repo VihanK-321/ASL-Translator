@@ -2,7 +2,6 @@ import React, { useState, useEffect, useRef, useCallback } from 'react';
 import {
   Trophy,
   Award,
-  Zap,
   Target,
   CheckCircle2,
   XCircle,
@@ -210,7 +209,7 @@ export const ASLTrainer: React.FC<ASLTrainerProps & { openPart?: { part: Practic
   const { user } = useAuth();
   const [playedType, setPlayedType] = useState<'sprint' | 'survival' | 'endless'>('sprint');
   const [scoreState, setScoreState] = useState<'idle' | 'sending' | 'sent' | 'error'>('idle');
-  // A round with letters made by "Do it for me" or tapped under the avatar stays off the leaderboard
+  // A round with letters tapped under the avatar, not signed, stays off the leaderboard
   const [roundHelped, setRoundHelped] = useState(false);
   const seenTapsRef = useRef(tappedLetters);
   useEffect(() => {
@@ -600,15 +599,6 @@ export const ASLTrainer: React.FC<ASLTrainerProps & { openPart?: { part: Practic
     setTimedGameActive(false);
     if (timedTimerRef.current) clearInterval(timedTimerRef.current);
     if (timedFeedbackTimerRef.current) clearTimeout(timedFeedbackTimerRef.current);
-  };
-
-  const autoSimulateTimedLetter = () => {
-    const rule = ASL_RULES.find((r) => r.letter.toLowerCase() === timedTargetLetter.toLowerCase());
-    if (rule) {
-      onSetSensorsToSample(rule.sampleSensors);
-      onEmitLetter(rule.letter);
-      soundFx.playLetterBlip();
-    }
   };
 
   // ----------------------------------------------------
@@ -1100,8 +1090,8 @@ export const ASLTrainer: React.FC<ASLTrainerProps & { openPart?: { part: Practic
                   </div>
                   {finishedRun && finishedRun.score > 0 && roundHelped && (
                     <p className="border-t border-slate-100 pt-3 text-[13px] text-slate-600">
-                      This round had help from the app, so it can't go on the leaderboard. Sign every letter yourself
-                      to add your score.
+                      You tapped letters on the screen this round, so it can't go on the leaderboard. Sign every letter
+                      yourself to add your score.
                     </p>
                   )}
                   {finishedRun && finishedRun.score > 0 && !roundHelped && (
@@ -1336,16 +1326,6 @@ export const ASLTrainer: React.FC<ASLTrainerProps & { openPart?: { part: Practic
                     <span className="text-slate-500 italic">Adjusting posture...</span>
                   )}
                 </div>
-
-                {/* Quick Auto-Simulate Button (for testing without physical hardware) */}
-                <button
-                  onClick={autoSimulateTimedLetter}
-                  className="mt-3 px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold transition-all border border-slate-700 cursor-pointer flex items-center gap-1.5 active:scale-95 shadow-xs"
-                  title="Have the app make this letter for you (keeps this round off the leaderboard)"
-                >
-                  <Zap className="w-3.5 h-3.5 text-signal-400" />
-                  <span>Do it for me</span>
-                </button>
 
                 {/* Collapsible Reference Hint Card */}
                 {showHintInTimed && (
