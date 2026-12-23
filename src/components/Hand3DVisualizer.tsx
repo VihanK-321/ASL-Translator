@@ -22,6 +22,7 @@ import {
   type SignKey,
 } from '../utils/avatarSigns.ts';
 import { settleArm, poseArm, type ArmBuild, type ArmPose } from '../utils/armPose.ts';
+import { motionReduced } from '../utils/a11y.ts';
 import {
   Maximize2,
   Compass,
@@ -605,10 +606,14 @@ function getSensorsPose(sensors: SensorReading): HandPose {
   };
 }
 
-// The camera never moves: it faces the avatar, centred, far enough back for the whole signing space.
+// The camera faces the avatar, centred, far enough back for the whole signing space. While he signs
+// it moves in as close as that sign allows, and it moves back once he has finished.
 // On narrow panels it sits further back, so a hand out to the side (fingerspelling) isn't cut off.
 const CAMERA_Y = 0;
 const cameraDistance = (aspect: number) => Math.max(13.8, 13.8 / aspect);
+const CAMERA_FOV = 38;
+/** Seconds the close-up lasts after the last sign or letter, so it doesn't pump in and out between words. */
+const CLOSE_UP_HOLD = 2.6;
 
 // Michelle's pose: arm angles (degrees, added to her T-pose) and which local axis bends each finger joint
 // Load the avatar model once and keep it for the whole visit
@@ -796,9 +801,18 @@ export const Hand3DVisualizer: React.FC<Hand3DVisualizerProps> = ({
     if (restRef.current.on && performance.now() - restRef.current.since > 400) endRest();
   }, [letterTick]);
 
+  // When he last signed a letter: the close-up follows letters as well as whole signs
+  const letterAtRef = useRef(-Infinity);
+  const seenTickRef = useRef(letterTick);
+  useEffect(() => {
+    if (letterTick > seenTickRef.current) letterAtRef.current = performance.now() / 1000;
+    seenTickRef.current = letterTick;
+  }, [letterTick]);
+
   // Handle letter button clicks from the quick ASL carousel
   const handleQuickLetter = (letter: string) => {
     endRest();
+    letterAtRef.current = performance.now() / 1000;
     setManualLetter(letter);
     setActiveLetterDisplay(letter);
     targetPoseRef.current = getLetterPose(letter);
@@ -818,7 +832,7 @@ export const Hand3DVisualizer: React.FC<Hand3DVisualizerProps> = ({
     const width = container.clientWidth || 400;
     const height = container.clientHeight || 340;
 
-    const camera = new THREE.PerspectiveCamera(38, width / height, 0.1, 1000);
+    const camera = new THREE.PerspectiveCamera(CAMERA_FOV, width / height, 0.1, 1000);
     camera.position.set(0, CAMERA_Y, cameraDistance(width / height));
 
     stagesMounted++;
@@ -1947,6 +1961,76 @@ export const Hand3DVisualizer: React.FC<Hand3DVisualizerProps> = ({
       return f;
     };
     // Where the sign is now: blend weight, and each hand's target
+    // How close the camera can come with his head, his chest and both hands all in the picture
+    const SPELLING: AvatarSign = {
+      id: 'spelling',
+      label: '',
+      keys: [SPELL, ...Object.values(LETTER_AIMS).map((a) => a.pos)].map((pos) => ({
+        t: 0,
+        r: { pos, fingers: [0, 1, 0], palm: [0, 0, 1], shape: 'B' },
+      })),
+    };
+    const closeUp = (signs: Iterable<AvatarSign>): { y: number; z: number } => {
+      const far = { y: CAMERA_Y, z: cameraDistance(camera.aspect) };
+      if (!body.ready) return far;
+      const tan = Math.tan((CAMERA_FOV / 2) * (Math.PI / 180));
+      const pts: THREE.Vector3[] = [];
+      const add = (p: THREE.Vector3, pad: number) => {
+        for (const [dx, dy] of [[-pad, 0], [pad, 0], [0, -pad], [0, pad]]) {
+          pts.push(avatarRoot.localToWorld(p.clone().add(new THREE.Vector3(dx * body.unit, dy * body.unit, 0))));
+        }
+      };
+      const at = (x: number, y: number) =>
+        new THREE.Vector3(body.origin.x + x * body.unit, body.origin.y + y * body.unit, body.origin.z + 0.4 * body.unit);
+      add(at(0, body.chinY + (body.foreheadY - body.chinY) / 0.72), 0.3); // top of the hair
+      add(at(0, -0.6), 0.3); // chest
+      for (const sign of signs) {
+        for (const key of sign.keys) {
+          if (key.r) add(bodyPos(key.r.pos), 0.75);
+          if (key.l) add(bodyPos(key.l.pos), 0.75);
+        }
+      }
+      // Seen from far away, the middle of everything; then as near as every point allows
+      let y = 0;
+      let z = far.z;
+      for (let i = 0; i < 4; i++) {
+        const slopes = pts.map((p) => p.y / (z - p.z));
+        y = ((Math.max(...slopes) + Math.min(...slopes)) / 2) * z;
+        z = Math.max(...pts.map((p) => p.z + Math.max(Math.abs(p.y - y) / tan, Math.abs(p.x) / (tan * camera.aspect))));
+      }
+      return z >= far.z ? far : { y, z };
+    };
+    const shot = { y: CAMERA_Y, z: camera.position.z, aimY: CAMERA_Y, aimZ: camera.position.z, until: -Infinity };
+    // Everything signed since the close-up began. The picture fits all of it, so the camera
+    // holds still through a sentence and only backs off if a wider sign comes along.
+    const signed = new Set<AvatarSign>();
+    let framed = { y: CAMERA_Y, z: camera.position.z, count: 0, aspect: 0 };
+    const moveCamera = (now: number) => {
+      if (now > shot.until && signed.size) {
+        signed.clear();
+        framed.count = 0;
+      }
+      if (play.sign && !play.sign.id.startsWith('letter-')) {
+        signed.add(play.sign);
+        shot.until = now + CLOSE_UP_HOLD;
+      } else if (letterAtRef.current + CLOSE_UP_HOLD > Math.max(now, shot.until)) {
+        signed.add(SPELLING);
+        shot.until = letterAtRef.current + CLOSE_UP_HOLD;
+      }
+      if (body.ready && (framed.count !== signed.size || framed.aspect !== camera.aspect)) {
+        framed = { ...closeUp(signed), count: signed.size, aspect: camera.aspect };
+      }
+      const near = signed.size > 0 && body.ready && !motionReduced();
+      const goal = near ? framed : { y: CAMERA_Y, z: cameraDistance(camera.aspect) };
+      // Two gentle steps, so the camera starts softly as well as stopping softly
+      const f = ease(0.09);
+      shot.aimY += (goal.y - shot.aimY) * f;
+      shot.aimZ += (goal.z - shot.aimZ) * f;
+      shot.y += (shot.aimY - shot.y) * f;
+      shot.z += (shot.aimZ - shot.z) * f;
+      camera.position.set(0, shot.y, shot.z);
+    };
+
     const sampleSign = (now: number): SignFrame | null => {
       const sign = play.sign;
       if (!sign || !modelReady) return null;
@@ -2237,6 +2321,7 @@ export const Hand3DVisualizer: React.FC<Hand3DVisualizerProps> = ({
           );
         }
       }
+      moveCamera(performance.now() / 1000);
       renderer.render(scene, camera);
     };
 
@@ -2248,7 +2333,9 @@ export const Hand3DVisualizer: React.FC<Hand3DVisualizerProps> = ({
         const { width: w, height: h } = entry.contentRect;
         if (w > 0 && h > 0) {
           camera.aspect = w / h;
-          camera.position.z = cameraDistance(camera.aspect);
+          // A new panel size is framed at once, not glided to
+          shot.z = shot.aimZ = cameraDistance(camera.aspect);
+          shot.y = shot.aimY = CAMERA_Y;
           camera.updateProjectionMatrix();
           renderer.setSize(w, h);
         }
