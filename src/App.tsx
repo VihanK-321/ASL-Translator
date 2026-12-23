@@ -17,6 +17,8 @@ import { ScrollMotion } from './components/ScrollMotion.tsx';
 import { AccessibilityPanel } from './components/AccessibilityPanel.tsx';
 import { FeedbackDialog } from './components/FeedbackDialog.tsx';
 import { GoToMenu } from './components/PageNav.tsx';
+import { HistoryDialog } from './components/HistoryDialog.tsx';
+import { addHistory } from './utils/history.ts';
 import { GloveGuide, GUIDE_PARTS, type GuidePart } from './components/GloveGuide.tsx';
 import { UserGuide } from './components/UserGuide.tsx';
 import { LoadTimingPanel } from './components/LoadTimingPanel.tsx';
@@ -53,6 +55,7 @@ import {
   MessageCircle,
   GraduationCap,
   Accessibility,
+  History,
   MessageSquarePlus,
   BookOpen,
   Plug,
@@ -512,7 +515,25 @@ function ASLTranslatorApp() {
     handleClear();
   };
 
+  // Translation history: every turn of the conversation is kept after it's reset
+  const [showHistory, setShowHistory] = useState(false);
+  const savedTurnsRef = useRef(new Set<string>());
+  useEffect(() => {
+    for (const m of messages) {
+      if (savedTurnsRef.current.has(m.id)) continue;
+      savedTurnsRef.current.add(m.id);
+      addHistory(user, m.from === 'me' ? 'signed' : 'heard', m.text, m.at.getTime());
+    }
+  }, [messages, user]);
+  // A sentence you signed and then cleared (no reply yet) is kept too
+  const saveUnsentSentence = () => addHistory(user, 'signed', sentenceText);
+  const clearSentence = () => {
+    saveUnsentSentence();
+    handleClear();
+  };
+
   const resetConversation = () => {
+    saveUnsentSentence();
     setMessages([]);
     setTalkDraft('');
     remoteDoneRef.current = remoteTextRef.current;
@@ -723,6 +744,15 @@ function ASLTranslatorApp() {
                 </button>
               </div>
               <button
+                onClick={() => setShowHistory(true)}
+                className="icon-btn"
+                title="History: what you signed and heard"
+                aria-label="History"
+                aria-haspopup="dialog"
+              >
+                <History className="w-5 h-5" />
+              </button>
+              <button
                 onClick={() => setShowA11y(true)}
                 className="icon-btn"
                 title="Accessibility settings"
@@ -817,7 +847,7 @@ function ASLTranslatorApp() {
                     tokenHistory={tokens}
                     onAddSpace={handleAddSpace}
                     onBackspace={handleBackspace}
-                    onClear={handleClear}
+                    onClear={clearSentence}
                     onAddLetter={handleManualAddLetter}
                     onCompleteWord={handleCompleteWord}
                     autoSpeak={voice.on}
@@ -968,6 +998,7 @@ function ASLTranslatorApp() {
           switchMode('glove');
         }}
       />
+      <HistoryDialog open={showHistory} onClose={() => setShowHistory(false)} user={user} />
       <AccessibilityPanel open={showA11y} onClose={() => setShowA11y(false)} volume={volume} onVolume={setVolume} />
       <FeedbackDialog open={showFeedback} onClose={() => setShowFeedback(false)} page={mode.label} />
 
