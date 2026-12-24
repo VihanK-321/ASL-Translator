@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Check, Copy, Download } from 'lucide-react';
 import standardSketch from '../../arduino/asl_glove_standard/asl_glove_standard.ino?raw';
+import leftSketch from '../../arduino/asl_glove_left/asl_glove_left.ino?raw';
 import testSketch from '../../arduino/asl_glove_sensor_test/asl_glove_sensor_test.ino?raw';
 
 const SKETCHES = [
@@ -11,6 +12,13 @@ const SKETCHES = [
     code: standardSketch,
   },
   {
+    id: 'asl_glove_left',
+    label: 'Left glove',
+    about:
+      'Only for a second glove, worn on your left hand for two-handed signs. Wire it like the first one: thumb to A0, index A1, middle A2, ring A3, little A4. Plug in only the left glove when you upload.',
+    code: leftSketch,
+  },
+  {
     id: 'asl_glove_sensor_test',
     label: 'Sensor test',
     about: 'Sends the five raw readings ten times a second. Use it to check wiring and for Finger check.',
@@ -18,7 +26,7 @@ const SKETCHES = [
   },
 ];
 
-/** The two Arduino sketches, to read, copy or download and upload to the glove. */
+/** The Arduino sketches, to read, copy or download and upload to the glove. */
 export const GloveCode: React.FC = () => {
   const [pick, setPick] = useState(SKETCHES[0].id);
   const [copied, setCopied] = useState(false);

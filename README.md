@@ -31,6 +31,9 @@ Upload **arduino/asl_glove_standard/asl_glove_standard.ino** to the glove (or co
 code panel, or download a calibrated copy from the Calibration tab). It sorts each finger into
 straight / curved / bent and prints one letter per sign, after the sign is held for about half a second.
 
+For a second glove on the left hand (two-handed signs), upload **arduino/asl_glove_left/asl_glove_left.ino** to
+it instead. It is the same sketch, but reports its hand shape sooner and more often.
+
 The glove detects 16 letters: **A B C D E F I K L O S U W X Y Z**. The other 10 have the same finger
 bends as one of those and differ only in things flex sensors can't measure, so they're shown in the
 learning views but not detected:

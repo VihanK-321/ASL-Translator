@@ -489,10 +489,14 @@ export const GloveGuide: React.FC<Props & { part: GuidePart; onPart: (p: GuidePa
         </div>
         <div className="rounded-2xl border border-[#eef0f3] p-4 text-[14px] space-y-1.5">
           <details className="space-y-1.5">
-          <summary className="font-semibold cursor-pointer">Two glove sketches: which one to use</summary>
+          <summary className="font-semibold cursor-pointer">Glove sketches: which one to use</summary>
           <p>
             <strong>asl_glove_standard</strong>: the glove matches the letter itself and sends it once you've held the
             sign. Use this one normally.
+          </p>
+          <p>
+            <strong>asl_glove_left</strong>: only for a second glove on your left hand. It is the same, but reports its
+            hand shape sooner and more often, so it's ready when your right hand signs.
           </p>
           <p>
             <strong>asl_glove_sensor_test</strong>: sends the five raw readings ten times a second, so the bars and 3D
