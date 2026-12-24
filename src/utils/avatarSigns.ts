@@ -3621,6 +3621,10 @@ export const DICTIONARY: Record<string, string[]> = {
 /** Little words ASL leaves out ("nice TO meet you"), skipped when the rest has signs. */
 const DROPPED = new Set(['to', 'are', 'is', 'am', 'the', 'a', 'an', 'be', 'been', 'being', 'do', 'does', 'did', 'was', 'were', 'of', 'as', 'ever', 'lets']);
 
+/** "Too" next to these means ALSO, not TOO MUCH */
+const ALSO_BEFORE = new Set(['i', 'you', 'he', 'she', 'we', 'they', 'me', 'him', 'her', 'us', 'them', 'it']);
+const ALSO_AFTER = new Set(['and', 'but', 'because', 'so', 'if', 'when', 'please', 'thanks', 'thank']);
+
 const normalise = (text: string) =>
   text
     .toLowerCase()
@@ -3652,8 +3656,11 @@ export function planSigning(text: string): SignStep[] {
     let matched = 0;
     for (let n = Math.min(5, words.length - i); n >= 1; n--) {
       const phrase = words.slice(i, i + n).join(' ');
-      // "Too" before another word is TOO MUCH ("too deep"); at the end it is ALSO ("me too")
-      const key = phrase === 'too' && i < words.length - 1 ? 'too much' : phrase;
+      // "Too" before another word is TOO MUCH ("too deep"); at the end, or after a pronoun, it is ALSO ("you too, Mom")
+      const key =
+        phrase === 'too' && i < words.length - 1 && !ALSO_BEFORE.has(words[i - 1]) && !ALSO_AFTER.has(words[i + 1])
+          ? 'too much'
+          : phrase;
       const signs = Object.hasOwn(DICTIONARY, key) ? DICTIONARY[key] : null;
       if (signs) {
         for (const id of signs) steps.push({ kind: 'sign', sign: AVATAR_SIGNS[id], text: AVATAR_SIGNS[id].label });
