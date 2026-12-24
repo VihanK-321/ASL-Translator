@@ -3619,7 +3619,7 @@ export const DICTIONARY: Record<string, string[]> = {
 };
 
 /** Little words ASL leaves out ("nice TO meet you"), skipped when the rest has signs. */
-const DROPPED = new Set(['to', 'are', 'is', 'am', 'the', 'a', 'an', 'be', 'been', 'being', 'do', 'does', 'did', 'was', 'were', 'of', 'as', 'ever']);
+const DROPPED = new Set(['to', 'are', 'is', 'am', 'the', 'a', 'an', 'be', 'been', 'being', 'do', 'does', 'did', 'was', 'were', 'of', 'as', 'ever', 'lets']);
 
 const normalise = (text: string) =>
   text
@@ -3628,6 +3628,8 @@ const normalise = (text: string) =>
     .replace(/\b(i|we|he|she)[’']ll\b/g, '$1 will')
     .replace(/\b(i|we|she)[’']d\b/g, '$1 would')
     .replace(/\bwe[’']re\b/g, 'we are')
+    // "mom's car" → MOM CAR; "that's" and "what's" have their own entries
+    .replace(/\b(?!let[’'])([a-z]+)[’']s\b/g, (_, w: string) => (Object.hasOwn(DICTIONARY, `${w}s`) ? `${w}s` : w))
     .replace(/[’']/g, '')
     .replace(/[^a-z ]/g, ' ')
     .replace(/\s+/g, ' ')
