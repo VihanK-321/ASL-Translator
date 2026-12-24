@@ -3619,11 +3619,15 @@ export const DICTIONARY: Record<string, string[]> = {
 };
 
 /** Little words ASL leaves out ("nice TO meet you"), skipped when the rest has signs. */
-const DROPPED = new Set(['to', 'are', 'is', 'am', 'the', 'a', 'an', 'be', 'been', 'being', 'do', 'does', 'did', 'was', 'were', 'of']);
+const DROPPED = new Set(['to', 'are', 'is', 'am', 'the', 'a', 'an', 'be', 'been', 'being', 'do', 'does', 'did', 'was', 'were', 'of', 'as', 'ever']);
 
 const normalise = (text: string) =>
   text
     .toLowerCase()
+    // Without the apostrophe these read as other words: "I'll" as "ill", "we'll" as "well"
+    .replace(/\b(i|we|he|she)[’']ll\b/g, '$1 will')
+    .replace(/\b(i|we|she)[’']d\b/g, '$1 would')
+    .replace(/\bwe[’']re\b/g, 'we are')
     .replace(/[’']/g, '')
     .replace(/[^a-z ]/g, ' ')
     .replace(/\s+/g, ' ')
