@@ -223,7 +223,7 @@ export const ConnectionTips: React.FC = () => (
     </li>
     <li>
       Two gloves: plug both in, press <strong>Connect glove</strong> and pick one, then{' '}
-      <strong>Connect left glove</strong> and pick the other. Each glove runs the same sketch.
+      <strong>Connect left glove</strong> and pick the other. The left glove has its own, quicker code (Setup → User guide → the glove's code), but the standard sketch works on it too.
     </li>
   </ol>
 );
