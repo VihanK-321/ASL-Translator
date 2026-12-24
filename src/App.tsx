@@ -162,6 +162,8 @@ function ASLTranslatorApp() {
   const [studyLetter, setStudyLetter] = useState<string>('A');
   const [tokens, setTokens] = useState<TranslationToken[]>([]);
   const [lastEmittedLetter, setLastEmittedLetter] = useState<string | null>(null);
+  // The last thing signed on any page, for Practice and the screen reader
+  const [lastSigned, setLastSigned] = useState<TranslationToken | null>(null);
   // The conversation, shared by Sign to Speech and Speech to Sign. Your sentence in progress is
   // `tokens`; it joins the finished messages once the other person answers.
   const [messages, setMessages] = useState<ChatMessage[]>([]);
@@ -306,7 +308,8 @@ function ASLTranslatorApp() {
       text: sentenceText,
       seq: lastBroadcastTimeRef.current,
     });
-  }, [sentenceText, tokens.length, lastEmittedLetter, user, isMirrorReceiver]);
+    // lastSigned: a practice sign isn't in the sentence, but the other device still shows its letter
+  }, [sentenceText, tokens.length, lastEmittedLetter, lastSigned, user, isMirrorReceiver]);
 
   // Mirror receiver mode: listen to glove stream broadcasted from user's primary glove station
   useEffect(() => {
@@ -397,6 +400,19 @@ function ASLTranslatorApp() {
     return `${lastText.length > 0 && !lastText.endsWith(' ') ? ' ' : ''}${sign} `;
   };
 
+  // Signs made on the Practice page are only practice: they stay out of your sentence
+  const practisingRef = useRef(false);
+  practisingRef.current = activeTab === 'trainer';
+  const addSigned = useCallback(
+    (sign: string, twoHanded: boolean, source: TranslationToken['source'], sensorSnapshot: SensorReading) => {
+      const token = { id: `${Date.now()}-${Math.random()}`, letter: sign, timestamp: new Date(), source, sensorSnapshot };
+      setLastSigned(token);
+      if (practisingRef.current) return;
+      setTokens((prev) => [...prev, { ...token, letter: signToken(prev, sign, twoHanded) }]);
+    },
+    []
+  );
+
   const emitDetected = useCallback(
     (rightLetter: string, snapshot: SensorReading) => {
       const { sign: letter, twoHanded } = withLeftHand(rightLetter);
@@ -405,18 +421,9 @@ function ASLTranslatorApp() {
       setLastEmittedLetter(letter);
       lastEmitTimeRef.current = Date.now();
       soundFx.playLetterBlip();
-      setTokens((prev) => [
-        ...prev,
-        {
-          id: `${Date.now()}-${Math.random()}`,
-          letter: signToken(prev, letter, twoHanded),
-          timestamp: new Date(),
-          source: 'stream',
-          sensorSnapshot: { ...snapshot },
-        },
-      ]);
+      addSigned(letter, twoHanded, 'stream', { ...snapshot });
     },
-    [withLeftHand]
+    [withLeftHand, addSigned]
   );
 
   const sensorsRef = useRef(sensors);
@@ -460,18 +467,9 @@ function ASLTranslatorApp() {
       lastEmitTimeRef.current = Date.now();
       soundFx.playLetterBlip();
 
-      setTokens((prev) => [
-        ...prev,
-        {
-          id: `${Date.now()}-${Math.random()}`,
-          letter: signToken(prev, letter, twoHanded),
-          timestamp: new Date(),
-          source,
-          sensorSnapshot: matchedRule ? matchedRule.sampleSensors : DEFAULT_SENSORS,
-        },
-      ]);
+      addSigned(letter, twoHanded, source, matchedRule ? matchedRule.sampleSensors : DEFAULT_SENSORS);
     },
-    [activeRules, withLeftHand]
+    [activeRules, withLeftHand, addSigned]
   );
 
   // The glove connection is shared by the whole app, so it stays open across tabs and setup.
@@ -805,6 +803,11 @@ function ASLTranslatorApp() {
     const ch = tokens[tokens.length - 1]?.letter ?? '';
     setAnnouncement(ch === ' ' ? 'Space' : `Signed ${ch.toUpperCase()}`);
   }, [tokens, a11y.announceLetters]);
+  // Practice signs aren't added to the sentence, so they are announced here
+  useEffect(() => {
+    if (!lastSigned || !practisingRef.current || !a11y.announceLetters) return;
+    setAnnouncement(`Signed ${lastSigned.letter.toUpperCase()}`);
+  }, [lastSigned, a11y.announceLetters]);
 
   return (
     <div className="app-shell min-h-screen flex">
@@ -1075,7 +1078,7 @@ function ASLTranslatorApp() {
                   onSelectStudyLetter={setStudyLetter}
                   tappedLetters={tappedLetters}
                   leftShape={leftShape}
-                  lastSigned={tokens[tokens.length - 1] ?? null}
+                  lastSigned={isMirrorReceiver ? (tokens[tokens.length - 1] ?? null) : lastSigned}
                   openPart={practiceOpen}
                 />
               </div>
