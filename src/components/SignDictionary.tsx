@@ -17,6 +17,8 @@ interface Entry {
   /** ASL Signbank entry with a video of the sign */
   ref?: number;
   code?: string;
+  /** How many hands it takes; 'base' is two hands with the left one holding still */
+  hands: 1 | 2 | 'base';
   /** Words with a related meaning, for search */
   related?: string[];
 }
@@ -43,6 +45,19 @@ const nice = (label: string) => {
   return s.charAt(0).toUpperCase() + s.slice(1);
 };
 
+/** Reads the hands from the avatar's own movements: left keys mean the left hand is used. */
+function handsFor(ids: string[]): Entry['hands'] {
+  const signs = ids.map((id) => AVATAR_SIGNS[id]?.keys.flatMap((k) => (k.l ? [k.l] : [])) ?? []);
+  if (signs.every((left) => !left.length)) return 1;
+  const moves = signs.some((left) => left.some((l) => JSON.stringify(l) !== JSON.stringify(left[0])));
+  return moves || ids.length > 1 ? 2 : 'base';
+}
+// The library's code is shape|hands|…, with hands 1, 2, or anything else for one hand on a still one
+const handsInCode = (code: string): Entry['hands'] => {
+  const h = code.split('|')[1];
+  return h === '1' ? 1 : h === '2' ? 2 : 'base';
+};
+
 /** One entry per sign, one per ready-made phrase, and the alphabet. */
 function buildEntries(library: SignLibrary | null): Entry[] {
   const words: Record<string, string[]> = {};
@@ -62,14 +77,15 @@ function buildEntries(library: SignLibrary | null): Entry[] {
       text: texts.includes(own) ? own : texts[0],
       also: texts.filter((t) => t !== own),
       kind: 'sign',
+      hands: handsFor([id]),
       ref: library?.known[id],
     });
   }
   for (const [key, texts] of phrases) {
-    out.push({ key, title: nice(texts[0]), text: texts[0], also: texts.slice(1), kind: 'phrase' });
+    out.push({ key, title: nice(texts[0]), text: texts[0], also: texts.slice(1), kind: 'phrase', hands: handsFor(key.split('+')) });
   }
   for (const c of 'ABCDEFGHIJKLMNOPQRSTUVWXYZ') {
-    out.push({ key: `abc-${c}`, title: `Letter ${c}`, text: c, also: [], kind: 'letter' });
+    out.push({ key: `abc-${c}`, title: `Letter ${c}`, text: c, also: [], kind: 'letter', hands: 1 });
   }
   // Skip words the avatar has learned since the library was made
   for (const s of library?.signs ?? []) {
@@ -80,6 +96,7 @@ function buildEntries(library: SignLibrary | null): Entry[] {
       text: s.word,
       also: [],
       kind: 'video',
+      hands: handsInCode(s.code),
       ref: s.ref,
       code: s.code,
       related: s.related,
@@ -106,6 +123,12 @@ const COMMON = [
   'what', 'where', 'who', 'good', 'friend', 'family', 'eat', 'drink', 'water', 'bathroom', 'more', 'stop',
 ];
 const BROWSE = ['Common', 'Phrases', 'Letters', ...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'];
+const HANDS = [
+  { id: 'any', label: 'Any' },
+  { id: 'one', label: 'One hand' },
+  { id: 'two', label: 'Two hands' },
+] as const;
+const HANDS_TEXT = { 1: 'One hand', 2: 'Two hands', base: 'Two hands: the right one moves, the left one stays still' };
 const MAX_RESULTS = 250;
 
 const youtubeSearch = (word: string) =>
@@ -125,6 +148,7 @@ export const SignDictionary: React.FC = () => {
   const signCount = useMemo(() => entries.filter((e) => e.kind === 'sign' || e.kind === 'video').length, [entries]);
   const [query, setQuery] = useState('');
   const [browse, setBrowse] = useState('Common');
+  const [hands, setHands] = useState<(typeof HANDS)[number]['id']>('any');
   const [picked, setPicked] = useState<Entry | null>(null);
   const [slow, setSlow] = useState(false);
   const [loop, setLoop] = useState(false);
@@ -133,7 +157,7 @@ export const SignDictionary: React.FC = () => {
   const listRef = useRef<HTMLDivElement>(null);
 
   const q = tidy(query);
-  const results = useMemo(() => {
+  const matches = useMemo(() => {
     if (q) {
       return entries
         .map((e) => ({ e, r: rank(e, q) }))
@@ -146,11 +170,15 @@ export const SignDictionary: React.FC = () => {
     if (browse === 'Letters') return entries.filter((e) => e.kind === 'letter');
     return entries.filter((e) => (e.kind === 'sign' || e.kind === 'video') && e.title.startsWith(browse));
   }, [entries, q, browse]);
-  const exact = !!q && results.some((e) => (rank(e, q) ?? 9) < 2);
+  const results = useMemo(
+    () => (hands === 'any' ? matches : matches.filter((e) => (e.hands === 1) === (hands === 'one'))),
+    [matches, hands],
+  );
+  const exact = !!q && matches.some((e) => (rank(e, q) ?? 9) < 2);
 
   useEffect(() => {
     listRef.current?.scrollTo(0, 0);
-  }, [q, browse]);
+  }, [q, browse, hands]);
 
   // Sign it when picked or replayed, and again and again while Repeat is on
   useEffect(() => {
@@ -172,7 +200,7 @@ export const SignDictionary: React.FC = () => {
     if (e.kind !== 'video') showAvatar();
   };
   const spellOut = () =>
-    pick({ key: `typed-${q}`, title: nice(query.trim()), text: q, also: [], kind: q.includes(' ') ? 'phrase' : 'sign' });
+    pick({ key: `typed-${q}`, title: nice(query.trim()), text: q, also: [], kind: q.includes(' ') ? 'phrase' : 'sign', hands: 1 });
   const spellPicked = () => {
     const plan = picked && planSignBack(sentenceWords(picked.text));
     if (!plan) return;
@@ -204,7 +232,7 @@ export const SignDictionary: React.FC = () => {
           onChange={(e) => setQuery(e.target.value)}
           onKeyDown={(e) => {
             if (e.key === 'Enter' && q) {
-              if (exact) pick(results[0]);
+              if (exact) pick(matches[0]);
               else spellOut();
             }
           }}
@@ -233,6 +261,9 @@ export const SignDictionary: React.FC = () => {
               <p className="text-[13px] text-[#5b6372] truncate" title={picked.also.map(readable).join(', ')}>
                 Same sign for: {picked.also.slice(0, 5).map(readable).join(', ')}
               </p>
+            )}
+            {(picked.kind === 'sign' || picked.kind === 'phrase') && !typed && (
+              <p className="text-[13px] font-semibold text-[#3a4150]">{HANDS_TEXT[picked.hands]}</p>
             )}
           </div>
           {picked.kind === 'video' && picked.code && (
@@ -339,6 +370,14 @@ export const SignDictionary: React.FC = () => {
         </div>
       )}
 
+      <div className="flex flex-wrap items-center gap-1" role="group" aria-label="Show signs that use">
+        {HANDS.map((h) => (
+          <button key={h.id} onClick={() => setHands(h.id)} aria-pressed={hands === h.id} className={toggle(hands === h.id)}>
+            {h.label}
+          </button>
+        ))}
+      </div>
+
       {q && !exact && (
         <button
           onClick={spellOut}
@@ -348,7 +387,7 @@ export const SignDictionary: React.FC = () => {
             <>
               Sign <strong>“{query.trim()}”</strong> word by word, spelling any he has no sign for
             </>
-          ) : results.length ? (
+          ) : matches.length ? (
             <>
               Fingerspell <strong>“{query.trim()}”</strong>
             </>
@@ -387,7 +426,12 @@ export const SignDictionary: React.FC = () => {
             );
           })}
         </div>
-        {!results.length && !q && <p className="text-[14px] text-[#5b6372] py-3">No signs under {browse} yet.</p>}
+        {!results.length && (!q || matches.length > 0) && (
+          <p className="text-[14px] text-[#5b6372] py-3">
+            No {hands === 'any' ? '' : hands === 'one' ? 'one-handed ' : 'two-handed '}signs {q ? 'match that search' : `under ${browse}`}
+            {hands === 'any' ? ' yet' : ''}.
+          </p>
+        )}
         {results.length > MAX_RESULTS && (
           <p className="text-[13px] text-[#5b6372] py-2 px-1">
             Showing {MAX_RESULTS} of {results.length}. Search to narrow it down.
