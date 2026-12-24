@@ -3113,7 +3113,7 @@ export const DICTIONARY: Record<string, string[]> = {
   doctor: ['doctor'],
   'i need a doctor': ['me', 'need', 'doctor'],
   teach: ['teach'],
-  teacher: ['teach'],
+  teacher: ['teach', 'person'],
   cat: ['cat'],
 
   // Places, things and doing
