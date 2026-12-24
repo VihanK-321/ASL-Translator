@@ -1,4 +1,5 @@
 import React from 'react';
+import { HomeScreenSteps } from './HomeScreenSteps.tsx';
 import {
   Hand,
   MessageCircle,
@@ -141,6 +142,10 @@ export const UserGuide: React.FC<{
         plug the glove into your computer or Android phone, and on the iPhone choose{' '}
         <strong>Setup → Connect → Show my glove from another device</strong>. Your letters and sentence appear there.
       </p>
+      <p>
+        <strong>Add it to your home screen</strong> to open Easy ASL full screen, like any other app:
+      </p>
+      <HomeScreenSteps className="space-y-1.5" />
     </Part>
 
     <Part icon={Hand} title="Two gloves: two-handed signs">

@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { useAuth } from '../context/AuthContext.tsx';
 import { Lock, Mail, User, ShieldCheck, ArrowRight, AlertCircle, Play, Hand, Smartphone } from 'lucide-react';
 import { DemoGlove } from './DemoGlove.tsx';
+import { HomeScreenSteps } from './HomeScreenSteps.tsx';
 import { canAddToHomeScreen } from '../utils/homeScreen.ts';
 
 export const LoginScreen: React.FC = () => {
@@ -341,13 +342,7 @@ export const LoginScreen: React.FC = () => {
                 <Smartphone className="w-5 h-5 text-[#ff5b2e]" aria-hidden="true" />
                 Add Easy ASL to your home screen
               </summary>
-              <ol className="list-decimal pl-5 pb-3 space-y-1 text-[14px] text-[#3a4150]">
-                <li>Tap your browser's Share button (a square with an arrow pointing up).</li>
-                <li>
-                  Scroll down and tap <strong>Add to Home Screen</strong>, then <strong>Add</strong>.
-                </li>
-                <li>Open Easy ASL from its new icon and sign in there once.</li>
-              </ol>
+              <HomeScreenSteps className="pb-3 space-y-1 text-[14px] text-[#3a4150]" />
             </details>
           )}
         </div>
