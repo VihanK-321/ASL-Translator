@@ -1,14 +1,14 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, Check, CheckCircle2, Play } from 'lucide-react';
 import { ASLHandShapeGraphic } from './ASLHandShapeGraphic.tsx';
-import { READABLE_TWO_HAND_SIGNS, twoHandWord } from '../utils/twoHandSigns.ts';
+import { PRACTICE_TWO_HAND_SIGNS, READABLE_TWO_HAND_SIGNS, twoHandWord } from '../utils/twoHandSigns.ts';
 import { useGloveStatus } from '../utils/gloveLink.ts';
 import { lookAlikes } from '../utils/wordSuggest.ts';
 import { playPhrase } from '../utils/avatarSigns.ts';
 import { soundFx } from '../utils/soundEffects.ts';
 import type { TranslationToken } from '../types.ts';
 
-const SIGNS = READABLE_TWO_HAND_SIGNS;
+const SIGNS = PRACTICE_TWO_HAND_SIGNS;
 const DONE_KEY = 'asl-two-hand-done';
 
 const loadDone = (): Set<string> => {
@@ -49,7 +49,7 @@ export const TwoHandPractice: React.FC<{
     seenRef.current = lastSigned.id;
     const got = lastSigned.letter.trim().toLowerCase();
     if (!got) return;
-    if (got === sign.word || twoHandWord(got, leftShape) === sign.word) {
+    if (got === sign.word || twoHandWord(got, leftShape, SIGNS) === sign.word) {
       setResult({ ok: true, got });
       soundFx.playSuccessChime();
       setDone((prev) => {
@@ -77,7 +77,7 @@ export const TwoHandPractice: React.FC<{
           ? `Your right hand is right. Hold ${sign.left.toUpperCase()} with your left hand, then sign it again.`
           : `Start with your left hand: hold ${sign.left.toUpperCase()} and keep it there.`
         : result && !rightOk
-          ? `Left hand is right. Your right hand looked like ${result.got.toUpperCase()}; make ${sign.right.toUpperCase()}.`
+          ? `Left hand is right. ${result.got.length > 1 ? 'That was' : 'Your right hand looked like'} ${result.got.toUpperCase()}; make ${sign.right.toUpperCase()}.`
           : rightOk
             ? `Both shapes are right. Keep your left hand there and sign ${sign.right.toUpperCase()} again.`
             : `Left hand is right. Now make ${sign.right.toUpperCase()} with your right hand and hold it.`;
@@ -161,7 +161,9 @@ export const TwoHandPractice: React.FC<{
         ))}
       </div>
       <p className="text-[13px] text-slate-600">
-        The gloves check your hand shapes, not the movement, so watch the avatar for that part.
+        The gloves check your hand shapes, not the movement, so watch the avatar for that part. The
+        first {READABLE_TWO_HAND_SIGNS.length} signs, up to {READABLE_TWO_HAND_SIGNS[READABLE_TWO_HAND_SIGNS.length - 1].word.toUpperCase()},
+        also work in Sign to Speech.
       </p>
     </div>
   );
