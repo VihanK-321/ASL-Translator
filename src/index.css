@@ -59,6 +59,21 @@ body {
   background: #0d1321;
 }
 
+/* iPhones: keep clear of the bar at the bottom of the screen, and of the notch when turned
+   sideways. All of these are 0 on other screens. */
+body {
+  padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
+.mode-rail {
+  border: 0 solid #0d1321;
+  border-width: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
+@media (max-width: 639px) {
+  [role="dialog"][aria-modal="true"]:not([aria-labelledby="tour-title"]) {
+    border-bottom: env(safe-area-inset-bottom) solid #ffffff;
+  }
+}
+
 .top-bar {
   background: #eef0f3;
   border-bottom: 1px solid #d9dde3;

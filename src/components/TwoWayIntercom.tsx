@@ -18,6 +18,8 @@ import { soundFx } from '../utils/soundEffects.ts';
 import { PHRASE_VIDEOS } from './PhraseVideoLessons.tsx';
 import { toCaption } from './Conversation.tsx';
 import { AvatarSign, planSigning, playAvatarSign, sentenceMood, setAvatarMood, signDuration } from '../utils/avatarSigns.ts';
+import { isAppleMobile } from '../utils/gloveLink.ts';
+import { HOME_SCREEN_DICTATION, isHomeScreenApp } from '../utils/homeScreen.ts';
 import { toAslOrder, useAIEnabled } from '../utils/ai.ts';
 
 // One beat of the avatar's script: a whole sign, a fingerspelled letter, or a pause between words
@@ -132,10 +134,13 @@ export const TwoWayIntercom: React.FC<TwoWayIntercomProps> = ({
       recognitionRef.current?.stop();
       return;
     }
+    const homeScreen = isAppleMobile() && isHomeScreenApp();
     const SpeechRecognition = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
     if (!SpeechRecognition) {
       setMicNote({
-        text: "This browser can't turn speech into text. Use Chrome, Edge or Safari, or type instead.",
+        text: homeScreen
+          ? HOME_SCREEN_DICTATION
+          : "This browser can't turn speech into text. Use Chrome, Edge or Safari, or type instead.",
         error: true,
       });
       return;
@@ -153,7 +158,7 @@ export const TwoWayIntercom: React.FC<TwoWayIntercomProps> = ({
     let watchdog: ReturnType<typeof setTimeout> | null = null;
     const fail = (text: string) => {
       failed = true;
-      setMicNote({ text, error: true });
+      setMicNote({ text: homeScreen ? HOME_SCREEN_DICTATION : text, error: true });
       try {
         recognition.abort();
       } catch {}
@@ -201,6 +206,10 @@ export const TwoWayIntercom: React.FC<TwoWayIntercomProps> = ({
     recognition.onerror = (e: any) => {
       if (e.error === 'aborted' || failed) return;
       failed = true;
+      if (homeScreen && e.error !== 'no-speech') {
+        setMicNote({ text: HOME_SCREEN_DICTATION, error: true });
+        return;
+      }
       setMicNote({ text: MIC_ERRORS[e.error] ?? `Dictation stopped (${e.error}). Try again or type instead.`, error: true });
     };
     recognition.onend = () => {
