@@ -145,21 +145,26 @@ export const TwoHandPractice: React.FC<{
         </button>
       </div>
 
-      <div className="flex flex-wrap gap-2" role="group" aria-label="Choose a sign">
-        {SIGNS.map((s, i) => (
-          <button
-            key={s.word}
-            onClick={() => go(i)}
-            aria-pressed={i === index}
-            className={`h-9 px-3 rounded-xl text-[13px] font-semibold capitalize flex items-center gap-1 cursor-pointer ${
-              i === index ? 'bg-[#0d1321] text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
-            }`}
-          >
-            {done.has(s.word) && <Check className="w-3.5 h-3.5" aria-label="Done" />}
-            {s.word}
-          </button>
-        ))}
-      </div>
+      <details>
+        <summary className="py-2 text-[14px] font-semibold text-slate-800 cursor-pointer">
+          Choose a sign ({SIGNS.length})
+        </summary>
+        <div className="flex flex-wrap gap-2 pt-2" role="group" aria-label="Choose a sign">
+          {SIGNS.map((s, i) => (
+            <button
+              key={s.word}
+              onClick={() => go(i)}
+              aria-pressed={i === index}
+              className={`h-9 px-3 rounded-xl text-[13px] font-semibold capitalize flex items-center gap-1 cursor-pointer ${
+                i === index ? 'bg-[#0d1321] text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+              }`}
+            >
+              {done.has(s.word) && <Check className="w-3.5 h-3.5" aria-label="Done" />}
+              {s.word}
+            </button>
+          ))}
+        </div>
+      </details>
       <p className="text-[13px] text-slate-600">
         The gloves check your hand shapes, not the movement, so watch the avatar for that part. The
         first {READABLE_TWO_HAND_SIGNS.length} signs, up to {READABLE_TWO_HAND_SIGNS[READABLE_TWO_HAND_SIGNS.length - 1].word.toUpperCase()},
