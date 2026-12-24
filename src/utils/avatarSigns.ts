@@ -3652,7 +3652,9 @@ export function planSigning(text: string): SignStep[] {
     let matched = 0;
     for (let n = Math.min(5, words.length - i); n >= 1; n--) {
       const phrase = words.slice(i, i + n).join(' ');
-      const signs = Object.hasOwn(DICTIONARY, phrase) ? DICTIONARY[phrase] : null;
+      // "Too" before another word is TOO MUCH ("too deep"); at the end it is ALSO ("me too")
+      const key = phrase === 'too' && i < words.length - 1 ? 'too much' : phrase;
+      const signs = Object.hasOwn(DICTIONARY, key) ? DICTIONARY[key] : null;
       if (signs) {
         for (const id of signs) steps.push({ kind: 'sign', sign: AVATAR_SIGNS[id], text: AVATAR_SIGNS[id].label });
         matched = n;
