@@ -3619,7 +3619,7 @@ export const DICTIONARY: Record<string, string[]> = {
 };
 
 /** Little words ASL leaves out ("nice TO meet you"), skipped when the rest has signs. */
-const DROPPED = new Set(['to', 'are', 'is', 'am', 'the', 'a', 'an', 'be', 'do', 'does', 'was']);
+const DROPPED = new Set(['to', 'are', 'is', 'am', 'the', 'a', 'an', 'be', 'been', 'being', 'do', 'does', 'did', 'was', 'were', 'of']);
 
 const normalise = (text: string) =>
   text
