@@ -1,6 +1,9 @@
 /**
- * The glove's USB connection, shared by the whole app. It lives here rather than inside a
- * panel so it stays open when you switch tabs or close the setup pop-up.
+ * The gloves' USB connections, shared by the whole app. They live here rather than inside a
+ * panel so they stay open when you switch tabs or close the setup pop-up.
+ *
+ * Up to two gloves: the right glove is your main hand (it fingerspells), and an optional left
+ * glove adds two-handed signs. Each has its own Arduino and USB cable.
  */
 import { useEffect, useState } from 'react';
 import { serial as usbSerialPolyfill } from 'web-serial-polyfill';
@@ -9,6 +12,7 @@ import { readingsToSensors } from './pinMap.ts';
 import type { SensorReading } from '../types.ts';
 
 export type LineSource = 'serial' | 'simulator';
+export type GloveSide = 'right' | 'left';
 
 export interface GloveStatus {
   connected: boolean;
@@ -20,8 +24,8 @@ export interface GloveStatus {
 }
 
 interface Handlers {
-  onLetter: (letter: string, source: LineSource) => void;
-  onSensors: (sensors: SensorReading) => void;
+  onLetter: (letter: string, source: LineSource, side: GloveSide) => void;
+  onSensors: (sensors: SensorReading, side: GloveSide) => void;
 }
 
 /**
@@ -45,16 +49,31 @@ export const isAppleMobile = () =>
   (/iPhone|iPad|iPod/i.test(navigator.userAgent) ||
     (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1));
 
-let status: GloveStatus = {
-  connected: false,
-  connecting: false,
-  supported: getSerialApi() !== null,
-  blocked: false,
-};
-const statusListeners = new Set<(s: GloveStatus) => void>();
-const setStatus = (patch: Partial<GloveStatus>) => {
-  status = { ...status, ...patch };
-  statusListeners.forEach((f) => f(status));
+// One connection per glove
+interface Link {
+  status: GloveStatus;
+  listeners: Set<(s: GloveStatus) => void>;
+  port: any;
+  reader: any;
+  keepReading: boolean;
+  readLoopDone: Promise<void> | null;
+  lastSerialLetterAt: number;
+}
+const newLink = (): Link => ({
+  status: { connected: false, connecting: false, supported: getSerialApi() !== null, blocked: false },
+  listeners: new Set(),
+  port: null,
+  reader: null,
+  keepReading: false,
+  readLoopDone: null,
+  lastSerialLetterAt: 0,
+});
+const links: Record<GloveSide, Link> = { right: newLink(), left: newLink() };
+
+const setStatus = (side: GloveSide, patch: Partial<GloveStatus>) => {
+  const l = links[side];
+  l.status = { ...l.status, ...patch };
+  l.listeners.forEach((f) => f(l.status));
 };
 
 let handlers: Handlers | null = null;
@@ -63,27 +82,22 @@ export function setGloveHandlers(h: Handlers | null): void {
   handlers = h;
 }
 
-let port: any = null;
-let reader: any = null;
-let keepReading = false;
-let readLoopDone: Promise<void> | null = null;
-let lastSerialLetterAt = 0;
-
-/** One line from the glove (or the simulator): a letter, a word sign, or five raw readings. */
-export function handleGloveLine(line: string, source: LineSource): void {
+/** One line from a glove (or the simulator): a letter, a word sign, or five raw readings. */
+export function handleGloveLine(line: string, source: LineSource, side: GloveSide = 'right'): void {
   const trimmed = line.trim();
   if (!trimmed || !handlers) return;
+  const l = links[side];
   if (/^[a-zA-Z]$/.test(trimmed)) {
     // Some rules in the sketch overlap (e.g. X and Z are identical, E and S overlap),
     // so one reading can print two letters back-to-back. Lines within 300 ms belong
     // to the same reading: keep the first, ignore the rest.
     const now = Date.now();
-    if (source === 'serial' && now - lastSerialLetterAt < 300) {
-      lastSerialLetterAt = now;
+    if (source === 'serial' && now - l.lastSerialLetterAt < 300) {
+      l.lastSerialLetterAt = now;
       return;
     }
-    if (source === 'serial') lastSerialLetterAt = now;
-    handlers.onLetter(trimmed.toLowerCase(), source);
+    if (source === 'serial') l.lastSerialLetterAt = now;
+    handlers.onLetter(trimmed.toLowerCase(), source, side);
   } else if (trimmed.includes(',')) {
     // Raw sensor values in pin order A0..A4 (an optional "RAW:" prefix is allowed).
     // Pin order is turned into fingers using the wiring from Finger check.
@@ -91,25 +105,26 @@ export function handleGloveLine(line: string, source: LineSource): void {
       .replace(/^RAW[:,]?\s*/i, '')
       .split(',')
       .map((p) => parseInt(p.trim(), 10));
-    if (parts.length === 5 && parts.every((n) => !isNaN(n))) handlers.onSensors(readingsToSensors(parts));
+    if (parts.length === 5 && parts.every((n) => !isNaN(n))) handlers.onSensors(readingsToSensors(parts), side);
   } else if (
     getAllActiveRules().some((r) => r.letter.length > 1 && r.letter.toLowerCase() === trimmed.toLowerCase())
   ) {
     // A word sign printed by the glove ("i love you", "hi" or a recorded custom word)
-    handlers.onLetter(trimmed.toLowerCase(), source);
+    handlers.onLetter(trimmed.toLowerCase(), source, side);
   } else if (trimmed.length > 1 && /^[a-zA-Z]+$/.test(trimmed)) {
-    for (const char of trimmed.split('')) handlers.onLetter(char.toLowerCase(), source);
+    for (const char of trimmed.split('')) handlers.onLetter(char.toLowerCase(), source, side);
   }
 }
 
 // Reads lines until disconnect. Recovers from non-fatal errors (framing/parity/buffer
 // overrun), which replace port.readable with a fresh stream.
-async function readLoop(p: any): Promise<void> {
+async function readLoop(side: GloveSide, p: any): Promise<void> {
+  const l = links[side];
   const decoder = new TextDecoder();
   let buffer = '';
-  while (p.readable && keepReading) {
+  while (p.readable && l.keepReading) {
     const r = p.readable.getReader();
-    reader = r;
+    l.reader = r;
     try {
       while (true) {
         const { value, done } = await r.read();
@@ -117,38 +132,41 @@ async function readLoop(p: any): Promise<void> {
         buffer += decoder.decode(value, { stream: true });
         const lines = buffer.split(/\r?\n/);
         buffer = lines.pop() || '';
-        for (const l of lines) handleGloveLine(l, 'serial');
+        for (const line of lines) handleGloveLine(line, 'serial', side);
       }
     } catch (err: any) {
-      if (keepReading) console.warn('Glove read error:', err?.message);
+      if (l.keepReading) console.warn('Glove read error:', err?.message);
     } finally {
       r.releaseLock();
     }
   }
 }
 
-export async function disconnectGlove(): Promise<void> {
-  keepReading = false;
-  const p = port;
-  port = null;
+export async function disconnectGlove(side: GloveSide = 'right'): Promise<void> {
+  const l = links[side];
+  l.keepReading = false;
+  const p = l.port;
+  l.port = null;
   try {
     // Cancelling the reader ends the read loop; wait for it to release its lock,
     // otherwise port.close() throws and the port stays open (and "busy" on reconnect).
-    await reader?.cancel().catch(() => {});
-    await readLoopDone?.catch(() => {});
+    await l.reader?.cancel().catch(() => {});
+    await l.readLoopDone?.catch(() => {});
     await p?.close();
   } catch (err) {
     console.warn('Disconnect error:', err);
   }
-  reader = null;
-  readLoopDone = null;
-  if (p) setStatus({ connected: false });
+  l.reader = null;
+  l.readLoopDone = null;
+  if (p) setStatus(side, { connected: false });
 }
 
-export async function connectGlove(): Promise<void> {
+export async function connectGlove(side: GloveSide = 'right'): Promise<void> {
+  const l = links[side];
+  const other = links[side === 'right' ? 'left' : 'right'];
   const serialApi = getSerialApi();
   if (!serialApi) {
-    setStatus({
+    setStatus(side, {
       error: isAppleMobile()
         ? "iPhone and iPad browsers can't open USB devices, so the glove can't plug in here. Use Chrome on an Android phone (with a USB OTG adapter) or Chrome/Edge on a computer."
         : 'This browser has no USB access. Use Chrome or Edge on a computer, or Chrome on Android with a USB OTG adapter.',
@@ -157,9 +175,16 @@ export async function connectGlove(): Promise<void> {
   }
   let p: any = null;
   try {
-    setStatus({ error: undefined, blocked: false, connecting: true });
-    if (port) await disconnectGlove();
+    setStatus(side, { error: undefined, blocked: false, connecting: true });
+    if (l.port) await disconnectGlove(side);
     p = await serialApi.api.requestPort();
+    if (other.port && p === other.port) {
+      setStatus(side, {
+        connecting: false,
+        error: `That one is already connected as your ${side === 'right' ? 'left' : 'right'} glove. Pick the other glove in the list.`,
+      });
+      return;
+    }
     try {
       await p.open({ baudRate: 9600 }); // matching Serial.begin(9600)
     } catch (err: any) {
@@ -171,29 +196,29 @@ export async function connectGlove(): Promise<void> {
         throw err;
       }
     }
-    port = p;
-    keepReading = true;
-    setStatus({ connected: true, connecting: false });
-    const done = readLoop(p);
-    readLoopDone = done;
+    l.port = p;
+    l.keepReading = true;
+    setStatus(side, { connected: true, connecting: false });
+    const done = readLoop(side, p);
+    l.readLoopDone = done;
     await done;
     // Loop ended without the user pressing Disconnect: the glove went away.
-    if (port === p) await disconnectGlove();
+    if (l.port === p) await disconnectGlove(side);
   } catch (err: any) {
-    setStatus({ connecting: false });
+    setStatus(side, { connecting: false });
     if (err.name === 'NotFoundError') {
       // The device picker was closed without choosing
       if (serialApi.viaUsb) {
-        setStatus({
+        setStatus(side, {
           error:
             'No device picked. If the glove is not in the list, check the OTG adapter; only boards with native USB serial (not CH340/FTDI clone chips) work on phones.',
         });
       }
       return;
     }
-    if (p && port !== p) await p.close().catch(() => {});
+    if (p && l.port !== p) await p.close().catch(() => {});
     if (err.name === 'NetworkError' || err.name === 'InvalidStateError') {
-      setStatus({
+      setStatus(side, {
         connected: false,
         error:
           'The port is busy. Close the Arduino IDE Serial Monitor (or any other app using it), then try again.',
@@ -202,35 +227,38 @@ export async function connectGlove(): Promise<void> {
     }
     const msg = String(err?.message ?? '').toLowerCase();
     if (err.name === 'SecurityError' || msg.includes('permissions policy') || msg.includes('feature "serial"')) {
-      setStatus({
+      setStatus(side, {
         blocked: true,
         error: 'USB is blocked inside this embedded preview. Open the app in its own browser tab to connect.',
       });
     } else {
-      setStatus({ connected: false, error: err?.message || 'Could not open the glove connection.' });
+      setStatus(side, { connected: false, error: err?.message || 'Could not open the glove connection.' });
     }
   }
 }
 
-// Notice when the glove is unplugged
+// Notice when a glove is unplugged
 if (typeof navigator !== 'undefined') {
   (navigator as any).serial?.addEventListener?.('disconnect', (e: any) => {
-    if (port && e.target === port) disconnectGlove();
+    for (const side of ['right', 'left'] as const) {
+      if (links[side].port && e.target === links[side].port) disconnectGlove(side);
+    }
   });
 }
 
-export function getGloveStatus(): GloveStatus {
-  return status;
+export function getGloveStatus(side: GloveSide = 'right'): GloveStatus {
+  return links[side].status;
 }
 
-export function useGloveStatus(): GloveStatus {
-  const [s, setS] = useState(status);
+export function useGloveStatus(side: GloveSide = 'right'): GloveStatus {
+  const [s, setS] = useState(links[side].status);
   useEffect(() => {
-    statusListeners.add(setS);
-    setS(status);
+    const l = links[side];
+    l.listeners.add(setS);
+    setS(l.status);
     return () => {
-      statusListeners.delete(setS);
+      l.listeners.delete(setS);
     };
-  }, []);
+  }, [side]);
   return s;
 }

@@ -43,6 +43,8 @@ interface Props {
   tokens: TranslationToken[];
   /** Swap one character of the sentence for another, or remove it with ''. */
   onReplaceChar?: (index: number, ch: string) => void;
+  /** The left glove, when connected: its readings and the shape it holds (for two-handed signs) */
+  leftHand?: { sensors: SensorReading | null; shape: string | null } | null;
 }
 
 export const SignalStage: React.FC<Props> = ({
@@ -55,6 +57,7 @@ export const SignalStage: React.FC<Props> = ({
   tokens,
   onReplaceChar,
   tools,
+  leftHand,
 }) => {
   const sentence = tokens.map((t) => t.letter).join('');
   const lastSource = tokens[tokens.length - 1]?.source;
@@ -146,6 +149,36 @@ export const SignalStage: React.FC<Props> = ({
                   );
                 })}
               </div>
+              {leftHand && (
+                <div className="mt-3 flex items-center gap-3 rounded-xl bg-white/5 px-3 py-2" aria-live="polite">
+                  <span className="text-[12px] sm:text-[13px] text-white/70 shrink-0">Left hand</span>
+                  <div className="flex items-end gap-1 h-6" role="img" aria-label="Left hand finger bends">
+                    {FINGERS.map((f) => {
+                      const v = leftHand.sensors?.[f.key];
+                      const z = v === undefined ? null : ZONE[bendLevel(v)];
+                      return (
+                        <span
+                          key={f.key}
+                          title={`Left ${f.name}${z ? ': ' + z.label : ''}`}
+                          className="w-2.5 rounded-full bg-white/10 relative overflow-hidden"
+                          style={{ height: `${12 + f.rise / 4}px` }}
+                        >
+                          {z && v !== undefined && (
+                            <span
+                              className={`bar-glide absolute bottom-0 left-0 right-0 rounded-full ${z.bar}`}
+                              style={{ height: `${bendFraction(v) * 100}%` }}
+                            />
+                          )}
+                        </span>
+                      );
+                    })}
+                  </div>
+                  <span className="text-[13px] sm:text-[14px] font-semibold text-white truncate">
+                    {leftHand.shape ? `Holding ${leftHand.shape.toUpperCase()}` : 'Relaxed'}
+                  </span>
+                  <span className="ml-auto text-[11px] text-white/45 hidden sm:inline">for two-handed signs</span>
+                </div>
+              )}
             </div>
           </div>
 

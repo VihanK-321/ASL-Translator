@@ -112,6 +112,13 @@ export const GloveSetup: React.FC<Props> = ({ sensors, lastLetter, letterCount, 
             <GloveStatusBadge connected={status.connected} />
           </div>
           <ConnectControls big />
+          <div className="rounded-2xl border border-[#e3e6eb] bg-[#f7f8fa] p-3 space-y-2">
+            <p className="text-[14px] text-[#3a4150]">
+              <strong>Have a second glove?</strong> Connect it as your left glove to add two-handed signs, like HELP and
+              SCHOOL. This is optional.
+            </p>
+            <ConnectControls side="left" />
+          </div>
           {status.connected && (
             <p className="text-[14px] font-semibold text-emerald-700 flex items-center gap-1.5">
               <Check className="w-4 h-4" aria-hidden="true" /> The glove is connected.

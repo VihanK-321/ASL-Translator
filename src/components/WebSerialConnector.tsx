@@ -1,12 +1,21 @@
 import React, { useState } from 'react';
-import { Usb, CheckCircle2, AlertCircle, ExternalLink, HelpCircle, Play } from 'lucide-react';
-import { connectGlove, disconnectGlove, handleGloveLine, useGloveStatus } from '../utils/gloveLink.ts';
+import { Usb, CheckCircle2, AlertCircle, ExternalLink, HelpCircle, Play, Hand } from 'lucide-react';
+import { connectGlove, disconnectGlove, handleGloveLine, useGloveStatus, type GloveSide } from '../utils/gloveLink.ts';
+import { READABLE_TWO_HAND_SIGNS } from '../utils/twoHandSigns.ts';
 
-/** Glove connection panel: plug in by USB, or tap letters when there's no glove. */
+const SIDE_NAME: Record<GloveSide, string> = { right: 'Right glove', left: 'Left glove' };
+const SIDE_HINT: Record<GloveSide, string> = {
+  right: 'Your main hand: fingerspells and signs',
+  left: 'Optional: adds two-handed signs',
+};
+
+/** Glove connection panel: plug in one or two gloves by USB, or tap letters when there's no glove. */
 export const WebSerialConnector: React.FC = () => {
-  const status = useGloveStatus();
+  const right = useGloveStatus('right');
+  const left = useGloveStatus('left');
   const [activeMode, setActiveMode] = useState<'webserial' | 'simulator'>('webserial');
   const [showTroubleshoot, setShowTroubleshoot] = useState(false);
+  const both = right.connected && left.connected;
 
   return (
     <div className="panel panel-pad flex flex-col gap-4">
@@ -16,12 +25,12 @@ export const WebSerialConnector: React.FC = () => {
             <Usb />
           </div>
           <div>
-            <h3 className="panel-title">Glove connection</h3>
-            <p className="panel-sub">Plug in by USB, or try it without a glove</p>
+            <h3 className="panel-title">Gloves</h3>
+            <p className="panel-sub">One glove to fingerspell, or two for two-handed signs</p>
           </div>
         </div>
         <div className="flex items-center gap-2">
-          <GloveStatusBadge connected={status.connected} />
+          <GloveStatusBadge connected={right.connected} label={both ? 'Both connected' : undefined} />
           <button
             onClick={() => setShowTroubleshoot(!showTroubleshoot)}
             className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors"
@@ -59,16 +68,21 @@ export const WebSerialConnector: React.FC = () => {
         ))}
       </div>
 
-      {activeMode === 'webserial' && <ConnectControls />}
+      {activeMode === 'webserial' && (
+        <div className="space-y-3">
+          <GloveRow side="right" />
+          <GloveRow side="left" />
+        </div>
+      )}
 
       {activeMode === 'simulator' && (
         <div className="space-y-3">
-          <p className="text-xs text-slate-500">Tap a letter to send it as if the glove signed it:</p>
+          <p className="text-xs text-slate-500">Tap a letter to send it as if the right glove signed it:</p>
           <div className="flex flex-wrap items-center gap-1.5">
             {['a', 'b', 'c', 'd', 'e', 'i', 'l', 'w', 'y'].map((char) => (
               <button
                 key={char}
-                onClick={() => handleGloveLine(char, 'simulator')}
+                onClick={() => handleGloveLine(char, 'simulator', 'right')}
                 className="w-8 h-8 rounded-lg bg-slate-100 hover:bg-signal-100 text-slate-800 hover:text-signal-700 font-bold text-xs border border-slate-200 transition-colors uppercase cursor-pointer"
               >
                 {char}
@@ -76,12 +90,28 @@ export const WebSerialConnector: React.FC = () => {
             ))}
             <button
               onClick={() =>
-                'hello'.split('').forEach((c, i) => setTimeout(() => handleGloveLine(c, 'simulator'), i * 300))
+                'hello'.split('').forEach((c, i) => setTimeout(() => handleGloveLine(c, 'simulator', 'right'), i * 300))
               }
               className="px-2.5 py-1 text-xs font-bold rounded-lg bg-signal-50 text-signal-700 border border-signal-200 hover:bg-signal-100 transition-colors cursor-pointer"
             >
               Stream "HELLO"
             </button>
+          </div>
+          <p className="text-xs text-slate-500">
+            Two-handed: tap a <strong>left hand</strong> shape first, then the right letter (for example left B, then
+            right A for HELP).
+          </p>
+          <div className="flex flex-wrap items-center gap-1.5">
+            {[...new Set(READABLE_TWO_HAND_SIGNS.map((s) => s.left))].map((char) => (
+              <button
+                key={char}
+                onClick={() => handleGloveLine(char, 'simulator', 'left')}
+                className="h-8 px-2 rounded-lg bg-white hover:bg-signal-50 text-slate-800 font-bold text-xs border border-slate-300 transition-colors cursor-pointer"
+                title={`Left hand holds ${char.toUpperCase()}`}
+              >
+                Left {char.toUpperCase()}
+              </button>
+            ))}
           </div>
         </div>
       )}
@@ -91,42 +121,67 @@ export const WebSerialConnector: React.FC = () => {
   );
 };
 
-export const GloveStatusBadge: React.FC<{ connected: boolean }> = ({ connected }) =>
+/** One glove's row: name, what it's for, status and its Connect button */
+const GloveRow: React.FC<{ side: GloveSide }> = ({ side }) => {
+  const status = useGloveStatus(side);
+  return (
+    <div className="rounded-2xl border border-slate-200 p-3 space-y-2">
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex items-center gap-2 min-w-0">
+          <Hand className={`w-4 h-4 shrink-0 text-slate-600 ${side === 'left' ? '-scale-x-100' : ''}`} aria-hidden="true" />
+          <div className="min-w-0">
+            <div className="text-[14px] font-bold text-slate-900">{SIDE_NAME[side]}</div>
+            <div className="text-[12px] text-slate-500">{SIDE_HINT[side]}</div>
+          </div>
+        </div>
+        <GloveStatusBadge connected={status.connected} />
+      </div>
+      <ConnectControls side={side} />
+    </div>
+  );
+};
+
+export const GloveStatusBadge: React.FC<{ connected: boolean; label?: string }> = ({ connected, label }) =>
   connected ? (
-    <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-medium">
+    <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-medium shrink-0">
       <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
-      Connected
+      {label ?? 'Connected'}
     </span>
   ) : (
-    <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-100 text-slate-600 text-xs font-medium">
+    <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-100 text-slate-600 text-xs font-medium shrink-0">
       <span className="w-2 h-2 rounded-full bg-slate-400" />
       Not connected
     </span>
   );
 
-/** Connect / Disconnect button with any error under it. Used by the panel and by setup. */
-export const ConnectControls: React.FC<{ big?: boolean }> = ({ big }) => {
-  const status = useGloveStatus();
+/** Connect / Disconnect button for one glove, with any error under it. Used by the panel and by setup. */
+export const ConnectControls: React.FC<{ big?: boolean; side?: GloveSide }> = ({ big, side: sideProp }) => {
+  const side: GloveSide = sideProp ?? 'right';
+  const status = useGloveStatus(side);
   const standaloneUrl = typeof window !== 'undefined' ? window.location.href : '';
   const size = big ? 'px-5 py-3 text-sm' : 'px-4 py-2 text-xs';
+  const which = side === 'left' ? 'left glove' : 'glove';
   return (
     <div className="space-y-3">
-      {!big && <p className="text-xs text-slate-500 leading-relaxed">Plug the glove into this device, then press Connect.</p>}
       {status.connected ? (
         <button
-          onClick={() => disconnectGlove()}
+          onClick={() => disconnectGlove(side)}
           className={`${size} rounded-xl font-semibold bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100 transition-colors cursor-pointer`}
         >
-          Disconnect glove
+          Disconnect {which}
         </button>
       ) : (
         <button
-          onClick={() => connectGlove()}
+          onClick={() => connectGlove(side)}
           disabled={status.connecting}
-          className={`${size} flex items-center gap-2 rounded-xl font-semibold bg-signal-600 text-white hover:bg-signal-700 disabled:opacity-50 transition-colors cursor-pointer`}
+          className={`${size} flex items-center gap-2 rounded-xl font-semibold transition-colors cursor-pointer disabled:opacity-50 ${
+            side === 'left'
+              ? 'bg-white text-slate-800 border border-slate-300 hover:bg-slate-50'
+              : 'bg-signal-600 text-white hover:bg-signal-700'
+          }`}
         >
           <Usb className="w-4 h-4" />
-          {status.connecting ? 'Connecting…' : 'Connect glove'}
+          {status.connecting ? 'Connecting…' : `Connect ${which}`}
         </button>
       )}
       {status.error && (
@@ -165,6 +220,10 @@ export const ConnectionTips: React.FC = () => (
     </li>
     <li>
       The glove sketch must start with <code className="font-mono bg-white px-1 rounded">Serial.begin(9600);</code>
+    </li>
+    <li>
+      Two gloves: plug both in, press <strong>Connect glove</strong> and pick one, then{' '}
+      <strong>Connect left glove</strong> and pick the other. Each glove runs the same sketch.
     </li>
   </ol>
 );

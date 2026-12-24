@@ -12,6 +12,7 @@ import {
   ChevronRight,
   Wrench,
 } from 'lucide-react';
+import { READABLE_TWO_HAND_SIGNS } from '../utils/twoHandSigns.ts';
 
 /** One part of the guide: tap the heading to read it. Opening one closes the others, so the page stays short. */
 const Part: React.FC<{
@@ -140,6 +141,29 @@ export const UserGuide: React.FC<{
         plug the glove into your computer or Android phone, and on the iPhone choose{' '}
         <strong>Setup → Connect → Show my glove from another device</strong>. Your letters and sentence appear there.
       </p>
+    </Part>
+
+    <Part icon={Hand} title="Two gloves: two-handed signs">
+      <p>
+        With a second glove on your left hand, the app can read signs that use both hands. Connect the right glove
+        first, then <strong>Connect left glove</strong> (in Setup → Connect, or the Gloves panel on Sign to Speech).
+        Your right hand still fingerspells as usual.
+      </p>
+      <p>
+        To make a two-handed sign, hold the left hand's shape, then make the right hand's shape and hold it. The app
+        writes the whole word and the avatar signs it. The gloves feel finger bends, not movement, so these signs are
+        told apart by their hand shapes:
+      </p>
+      <ul className="grid sm:grid-cols-2 gap-x-6 gap-y-1.5">
+        {READABLE_TWO_HAND_SIGNS.map((s) => (
+          <li key={s.word}>
+            <strong className="uppercase">{s.word}</strong>: {s.how}{' '}
+            <span className="text-[13px] text-[#5b6372]">
+              (left {s.left.toUpperCase()}, right {s.right.toUpperCase()})
+            </span>
+          </li>
+        ))}
+      </ul>
     </Part>
 
     <Part icon={Plug} title="Calibrate and your own signs">

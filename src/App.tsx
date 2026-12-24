@@ -28,7 +28,8 @@ import { LoadTimingPanel } from './components/LoadTimingPanel.tsx';
 import { markLoad } from './utils/loadTiming.ts';
 import { GloveSetup, GloveSetupDialog, shouldOfferSetup, markSetupOffered, resetSetupOffer } from './components/GloveSetup.tsx';
 import { WelcomeTour, shouldShowTour, markTourSeen, type TourPage } from './components/WelcomeTour.tsx';
-import { setGloveHandlers, isAppleMobile } from './utils/gloveLink.ts';
+import { setGloveHandlers, isAppleMobile, useGloveStatus, type GloveSide } from './utils/gloveLink.ts';
+import { twoHandWord } from './utils/twoHandSigns.ts';
 import { useA11y } from './utils/a11y.ts';
 import { soundFx } from './utils/soundEffects.ts';
 import { SensorReading, TranslationToken, ASLRule } from './types.ts';
@@ -365,8 +366,39 @@ function ASLTranslatorApp() {
   const REPEAT_MS = a11y.repeatMs;
   const holdRef = useRef<{ letter: string | null; emittedAt: number }>({ letter: null, emittedAt: 0 });
 
+  // Left glove (two-handed signs): the shape it holds now, from its letters or its readings
+  const leftStatus = useGloveStatus('left');
+  const [leftSensors, setLeftSensors] = useState<SensorReading | null>(null);
+  const [leftShape, setLeftShape] = useState<string | null>(null);
+  const leftShapeRef = useRef<{ letter: string | null; at: number }>({ letter: null, at: 0 });
+  const leftClearRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const noteLeftShape = useCallback((letter: string | null) => {
+    leftShapeRef.current = { letter, at: Date.now() };
+    setLeftShape(letter);
+    // Forget the shape once the left glove stops reporting it
+    if (leftClearRef.current) clearTimeout(leftClearRef.current);
+    leftClearRef.current = setTimeout(() => setLeftShape(null), 3500);
+  }, []);
+  /** A right-hand letter, or the two-handed word it makes with what the left hand holds */
+  const withLeftHand = useCallback((rightLetter: string): { sign: string; twoHanded: boolean } => {
+    const left = leftShapeRef.current;
+    // The left glove's last shape counts for a few seconds (its sketch repeats a held letter)
+    const fresh = left.letter && Date.now() - left.at < 3500 ? left.letter : null;
+    const word = twoHandWord(rightLetter, fresh);
+    if (!word) return { sign: rightLetter, twoHanded: false };
+    playPhrase(word); // the avatar signs the whole word
+    return { sign: word, twoHanded: true };
+  }, []);
+  // A two-handed word is a whole word in the sentence, with spaces around it
+  const signToken = (prev: TranslationToken[], sign: string, twoHanded: boolean) => {
+    if (!twoHanded) return tokenText(prev, sign);
+    const lastText = prev.map((t) => t.letter).join('');
+    return `${lastText.length > 0 && !lastText.endsWith(' ') ? ' ' : ''}${sign} `;
+  };
+
   const emitDetected = useCallback(
-    (letter: string, snapshot: SensorReading) => {
+    (rightLetter: string, snapshot: SensorReading) => {
+      const { sign: letter, twoHanded } = withLeftHand(rightLetter);
       holdRef.current = { letter, emittedAt: Date.now() };
       setStudyLetter(letter.toUpperCase()); // keep the 3D hand on the letter just detected
       setLastEmittedLetter(letter);
@@ -376,14 +408,14 @@ function ASLTranslatorApp() {
         ...prev,
         {
           id: `${Date.now()}-${Math.random()}`,
-          letter: tokenText(prev, letter),
+          letter: signToken(prev, letter, twoHanded),
           timestamp: new Date(),
           source: 'stream',
           sensorSnapshot: { ...snapshot },
         },
       ]);
     },
-    []
+    [withLeftHand]
   );
 
   const sensorsRef = useRef(sensors);
@@ -415,7 +447,8 @@ function ASLTranslatorApp() {
 
   // Handle hardware serial or simulated incoming letters
   const handleLetterReceived = useCallback(
-    (letter: string, source: 'serial' | 'simulator') => {
+    (rightLetter: string, source: 'serial' | 'simulator') => {
+      const { sign: letter, twoHanded } = withLeftHand(rightLetter.toLowerCase());
       const matchedRule = activeRules.find((r) => r.letter.toLowerCase() === letter.toLowerCase());
       if (matchedRule) {
         setSensors(matchedRule.sampleSensors);
@@ -430,14 +463,14 @@ function ASLTranslatorApp() {
         ...prev,
         {
           id: `${Date.now()}-${Math.random()}`,
-          letter: tokenText(prev, letter),
+          letter: signToken(prev, letter, twoHanded),
           timestamp: new Date(),
           source,
           sensorSnapshot: matchedRule ? matchedRule.sampleSensors : DEFAULT_SENSORS,
         },
       ]);
     },
-    [activeRules]
+    [activeRules, withLeftHand]
   );
 
   // The glove connection is shared by the whole app, so it stays open across tabs and setup.
@@ -445,11 +478,20 @@ function ASLTranslatorApp() {
   letterHandlerRef.current = handleLetterReceived;
   useEffect(() => {
     setGloveHandlers({
-      onLetter: (l, src) => letterHandlerRef.current(l, src),
-      onSensors: (s) => updateSensors(s),
+      onLetter: (l, src, side: GloveSide) => {
+        // The left glove only holds shapes for two-handed signs; it doesn't type letters itself
+        if (side === 'left') noteLeftShape(l.length === 1 ? l : null);
+        else letterHandlerRef.current(l, src);
+      },
+      onSensors: (s, side: GloveSide) => {
+        if (side === 'left') {
+          setLeftSensors(s);
+          noteLeftShape(evaluateSensors(s, getAllActiveRules()).detectedLetter);
+        } else updateSensors(s);
+      },
     });
     return () => setGloveHandlers(null);
-  }, [updateSensors]);
+  }, [updateSensors, noteLeftShape]);
 
   // Glove setup pop-up, offered right after signing in until setup is finished
   // (marked as offered only once it is closed: sign-in can mount the app twice)
@@ -945,6 +987,7 @@ function ASLTranslatorApp() {
         {activeTab === 'glove' && (
           <>
             <SignalStage
+              leftHand={leftStatus.connected || leftShape ? { sensors: leftSensors, shape: leftShape } : null}
               hand={bigHand}
               sensors={sensors}
               detectedLetter={detectedLetter}
