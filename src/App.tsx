@@ -102,6 +102,7 @@ const GO_TO = [
       { id: 'trainer/timed', label: 'Timed challenge', hint: 'Sign letters against the clock', keywords: 'game speed quiz', icon: GraduationCap },
       { id: 'trainer/words', label: 'Spell words', hint: 'Practise fingerspelling whole words', keywords: 'word spelling', icon: GraduationCap },
       { id: 'trainer/phrases', label: 'Phrase videos', hint: 'Watch real signers and the avatar sign phrases', keywords: 'videos phrases', icon: GraduationCap },
+      { id: 'trainer/twohands', label: 'Two-handed signs', hint: 'Practise signs that need a glove on each hand', keywords: 'both hands left glove second', icon: GraduationCap },
       { id: 'trainer/dictionary', label: 'Sign dictionary', hint: 'Look up how to sign a word', keywords: 'search word lookup', icon: GraduationCap },
       { id: 'trainer/leaderboard', label: 'Leaderboard', hint: 'Top scores from the timed challenge', keywords: 'scores ranking', icon: GraduationCap },
     ],
@@ -1073,6 +1074,8 @@ function ASLTranslatorApp() {
                   onEmitLetter={handleEmitLetter}
                   onSelectStudyLetter={setStudyLetter}
                   tappedLetters={tappedLetters}
+                  leftShape={leftShape}
+                  lastSigned={tokens[tokens.length - 1] ?? null}
                   openPart={practiceOpen}
                 />
               </div>

@@ -27,9 +27,10 @@ import {
   BarChart2,
   Activity,
   Search,
+  Hand,
 } from 'lucide-react';
 import { ASL_RULES, DETECTABLE_LETTERS } from '../utils/aslRules.ts';
-import { SensorReading, TrainingSession } from '../types.ts';
+import { SensorReading, TrainingSession, TranslationToken } from '../types.ts';
 import { soundFx } from '../utils/soundEffects.ts';
 import { ASLHandShapeGraphic } from './ASLHandShapeGraphic.tsx';
 import { getTechniqueTip } from '../utils/aslTechniqueTips.ts';
@@ -40,6 +41,7 @@ import { nameProblem, publicName, submitRun, type ChallengeRun } from '../utils/
 import { NicknameField } from './NicknameField.tsx';
 import { PhraseVideoLessons } from './PhraseVideoLessons.tsx';
 import { SignDictionary } from './SignDictionary.tsx';
+import { TwoHandPractice } from './TwoHandPractice.tsx';
 import {
   LetterStats,
   loadLetterStats,
@@ -57,6 +59,10 @@ interface ASLTrainerProps {
   onSelectStudyLetter?: (letter: string) => void;
   /** Goes up each time a letter is tapped on screen instead of signed */
   tappedLetters?: number;
+  /** The shape the left glove holds now, for two-handed signs */
+  leftShape?: string | null;
+  /** The last letter or word added to the sentence */
+  lastSigned?: TranslationToken | null;
 }
 
 const DEFAULT_SAMPLE_SESSIONS: TrainingSession[] = [
@@ -139,7 +145,7 @@ const WORD_CHALLENGES = [
   { word: 'ROBOT', level: 'Advanced' },
 ];
 
-export type PracticePart = 'cards' | 'timed' | 'words' | 'phrases' | 'dictionary' | 'leaderboard';
+export type PracticePart = 'cards' | 'timed' | 'words' | 'phrases' | 'twohands' | 'dictionary' | 'leaderboard';
 
 export const ASLTrainer: React.FC<ASLTrainerProps & { openPart?: { part: PracticePart; at: number } | null }> = ({
   currentDetectedLetter,
@@ -148,10 +154,12 @@ export const ASLTrainer: React.FC<ASLTrainerProps & { openPart?: { part: Practic
   onEmitLetter,
   onSelectStudyLetter,
   tappedLetters = 0,
+  leftShape = null,
+  lastSigned = null,
   openPart,
 }) => {
   const [trainerMode, setTrainerMode] = useState<
-    'cards' | 'timed' | 'words' | 'phrases' | 'dictionary' | 'analytics' | 'leaderboard'
+    'cards' | 'timed' | 'words' | 'phrases' | 'twohands' | 'dictionary' | 'analytics' | 'leaderboard'
   >(openPart?.part ?? 'timed');
   // Opened from the Go to menu
   useEffect(() => {
@@ -729,6 +737,17 @@ export const ASLTrainer: React.FC<ASLTrainerProps & { openPart?: { part: Practic
           >
             <Play className="w-3.5 h-3.5" />
             <span>Phrase Videos</span>
+          </button>
+          <button
+            onClick={() => setTrainerMode('twohands')}
+            className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-colors flex items-center gap-1.5 whitespace-nowrap cursor-pointer ${
+              trainerMode === 'twohands'
+                ? 'bg-white text-slate-900 shadow-xs'
+                : 'text-slate-600 hover:text-slate-900'
+            }`}
+          >
+            <Hand className="w-3.5 h-3.5" />
+            <span>Two-handed Signs</span>
           </button>
           <button
             onClick={() => setTrainerMode('dictionary')}
@@ -1360,6 +1379,7 @@ export const ASLTrainer: React.FC<ASLTrainerProps & { openPart?: { part: Practic
       {/* MODE 4: GUIDED WORD SPELLING */}
       {/* ========================================================= */}
       {trainerMode === 'phrases' && <PhraseVideoLessons />}
+      {trainerMode === 'twohands' && <TwoHandPractice leftShape={leftShape} lastSigned={lastSigned} />}
       {trainerMode === 'dictionary' && <SignDictionary />}
 
       {trainerMode === 'words' && (
