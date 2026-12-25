@@ -395,8 +395,8 @@ function ASLTranslatorApp() {
     const left = leftShapeRef.current;
     // The left glove's last shape counts for a while (user setting; its sketch repeats a held letter)
     const fresh = left.letter && Date.now() - left.at < getLeftHoldMs() ? left.letter : null;
-    // The user's own two-handed signs come first, then the built-in ones
-    const word = myTwoHandWord(rightLetter, fresh) ?? twoHandWord(rightLetter, fresh);
+    // The user's own two-handed signs come first, then the built-in ones (Practice asks for the built-in ones)
+    const word = (practisingRef.current ? null : myTwoHandWord(rightLetter, fresh)) ?? twoHandWord(rightLetter, fresh);
     if (!word) return { sign: rightLetter, twoHanded: false };
     playPhrase(word); // the avatar signs the whole word
     return { sign: word, twoHanded: true };
