@@ -441,22 +441,25 @@ function ASLTranslatorApp() {
   // Letter being held but not yet counted, shown as a filling ring on the stage.
   const [holding, setHolding] = useState<{ letter: string; key: string } | null>(null);
   // The shape a moving sign ended in is part of that sign, not a letter
-  const endOfMoveRef = useRef(false);
+  const endOfMoveRef = useRef<string | null>(null);
+  const lastMoveAtRef = useRef(0);
+  const latestReadingRef = useRef<SensorReading>(DEFAULT_SENSORS);
 
   // The starting numbers aren't a sign anyone made (they read as an A). Leaving them counts as a
   // change, so a first real A is still held and written even though the letter itself didn't change.
   const atStartPose = sensors === DEFAULT_SENSORS;
   useEffect(() => {
     holdRef.current = { letter: evaluatedLetter, emittedAt: 0 };
-    endOfMoveRef.current = false;
     if (receivedLetter || !evaluatedLetter || isMirrorReceiver || atStartPose) {
       setHolding(null);
       return;
     }
     setHolding({ letter: evaluatedLetter, key: `${evaluatedLetter}-${Date.now()}` });
+    const heldFrom = Date.now();
     const t = setTimeout(() => {
       setHolding(null);
-      if (endOfMoveRef.current) return;
+      // Part of a moving sign: the shape it ended in, or one it passed through while the page was busy
+      if (endOfMoveRef.current === evaluatedLetter || lastMoveAtRef.current >= heldFrom) return;
       emitDetected(evaluatedLetter, sensorsRef.current);
     }, HOLD_MS);
     return () => clearTimeout(t);
@@ -474,7 +477,9 @@ function ASLTranslatorApp() {
       onMovement((frames, stillSince) => {
         const word = practisingRef.current ? null : matchMovement(frames, getMovingSigns())?.word;
         if (!word) return;
-        endOfMoveRef.current = true;
+        lastMoveAtRef.current = Date.now();
+        // Read from the glove, not the screen, which can be a moment behind
+        endOfMoveRef.current = evaluateSensors(latestReadingRef.current, getAllActiveRules()).detectedLetter;
         holdRef.current = { letter: null, emittedAt: 0 }; // nor does that shape repeat
         setHolding(null);
         // The shape it started from, and letters it passed through, aren't part of the sentence
@@ -531,6 +536,11 @@ function ASLTranslatorApp() {
           noteLeftShape(evaluateSensors(cal, getAllActiveRules()).detectedLetter);
         } else {
           updateSensors(s);
+          latestReadingRef.current = s;
+          // Once the hand really leaves the shape a moving sign ended in, that shape is a letter again.
+          // The screen can still be catching up, so go by the glove.
+          if (endOfMoveRef.current && evaluateSensors(s, getAllActiveRules()).detectedLetter !== endOfMoveRef.current)
+            endOfMoveRef.current = null;
           addReading(s, 'right', motion);
         }
       },

@@ -176,6 +176,8 @@ export async function connectGlove(side: GloveSide = 'right'): Promise<void> {
     });
     return;
   }
+  // Room for a few seconds of readings, in case the page is busy (the default holds half a second)
+  const options = serialApi.viaUsb ? { baudRate: 9600 } : { baudRate: 9600, bufferSize: 4096 }; // matching Serial.begin(9600)
   let p: any = null;
   try {
     setStatus(side, { error: undefined, blocked: false, connecting: true });
@@ -189,12 +191,12 @@ export async function connectGlove(side: GloveSide = 'right'): Promise<void> {
       return;
     }
     try {
-      await p.open({ baudRate: 9600 }); // matching Serial.begin(9600)
+      await p.open(options);
     } catch (err: any) {
       // Port left open by an earlier session of this page: close and retry once.
       if (err.name === 'InvalidStateError') {
         await p.close().catch(() => {});
-        await p.open({ baudRate: 9600 });
+        await p.open(options);
       } else {
         throw err;
       }

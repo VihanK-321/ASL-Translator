@@ -324,6 +324,45 @@ export function useMovingSigns(): MovingSign[] {
 
 // --- The live gloves ---
 
+/**
+ * When each reading was made, from when it arrived. A glove sends at a steady pace, but when the
+ * page is busy (the avatar loading, say) readings wait and then arrive all at once. Spacing them
+ * at the glove's own pace keeps a movement's shape and speed.
+ */
+export function createClock() {
+  let last: { arrived: number; made: number } | null = null;
+  let pace = 50;
+  // Arrivals since the page was last busy, and whether it is still catching up
+  let calm: number[] = [];
+  let steady = 2;
+  return (arrived: number): number => {
+    const since = last ? arrived - last.arrived : 0;
+    // Nothing for this long: unplugged, not busy
+    if (!last || since > 2500) {
+      last = { arrived, made: arrived };
+      calm = [arrived];
+      steady = 2;
+      return arrived;
+    }
+    // Learn the pace over many readings, as they can come in pairs, but not from a wait or the
+    // rush after it
+    if (since > 150) steady = 0;
+    else if (steady < 2) steady = since >= 0.6 * pace ? steady + 1 : 0;
+    if (steady < 2) calm = [];
+    else {
+      calm.push(arrived);
+      if (calm.length > 80) calm.shift();
+      if (calm.length >= 12) pace = Math.min(150, Math.max(30, (arrived - calm[0]) / (calm.length - 1)));
+    }
+    const due = last.made + pace;
+    // Drift slowly towards the real time; never ahead of it, and never backwards
+    const made = Math.max(last.made + 1, Math.min(arrived, due + Math.max(-4, Math.min(4, 0.05 * (arrived - due)))));
+    last = { arrived, made };
+    return made;
+  };
+}
+const rightClock = createClock();
+
 const movementListeners = new Set<MovementHandler>();
 const track = createTracker((frames, stillSince) => movementListeners.forEach((f) => f(frames, stillSince)));
 let leftNow: { t: number; values: number[] } | null = null;
@@ -340,7 +379,7 @@ export function addReading(s: SensorReading, side: 'right' | 'left', motion: num
   }
   rightAt = t;
   if (motion) motionAt = t;
-  track({ t, right: values, left: leftIsSending() ? leftNow!.values : null });
+  track({ t: rightClock(t), right: values, left: leftIsSending() ? leftNow!.values : null });
 }
 export const rightIsSending = () => Date.now() - rightAt < 1000;
 /** Whether the right glove's readings include a motion sensor */
