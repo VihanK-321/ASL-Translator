@@ -28,6 +28,8 @@ export const TWO_HAND_SIGNS: TwoHandSign[] = [
   { word: 'want', right: 'c', left: 'c', how: 'Both hands curved like claws, palms up' },
   { word: 'family', right: 'f', left: 'f', how: 'Both hands in F, circling to meet' },
   { word: 'now', right: 'y', left: 'y', how: 'Both hands in Y, palms up' },
+  // Asked for in conversations; a flat left hand turns a right-hand Y into this word
+  { word: 'impossible', right: 'y', left: 'b', how: 'Right Y tapping the flat left palm' },
 ];
 
 /**
@@ -69,7 +71,6 @@ const PRACTICE_ONLY_SIGNS: TwoHandSign[] = [
   { word: 'banana', right: 'o', left: 'd', how: 'Right hand peeling the left index finger like a banana' },
   { word: 'tomato', right: 'd', left: 'o', how: 'Right index finger going from your lips down past the left flat O' },
   { word: 'iron', right: 's', left: 'b', how: 'Right fist sliding back and forth over the flat left palm' },
-  { word: 'impossible', right: 'y', left: 'b', how: 'Right Y tapping the flat left palm' },
   { word: 'dangerous', right: 'a', left: 's', how: 'Right fist, thumb up, brushing up past the left fist' },
   { word: 'turtle', right: 'a', left: 'c', how: 'Left hand covering the right fist, with the right thumb wiggling out' },
   { word: 'island', right: 'i', left: 's', how: 'Right little finger circling on the back of the left fist' },
