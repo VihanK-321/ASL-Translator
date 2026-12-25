@@ -181,12 +181,12 @@ export const UserGuide: React.FC<{
           <>
             Go to <strong>Setup → Calibrate → Moving signs</strong> and pick a word.
           </>,
-          <>Press Record and make the sign five times, keeping your fingers still after each one.</>,
+          <>Press Record and make the sign five times, keeping your hand still after each one.</>,
           <>On Sign to Speech, make the sign and pause. The app writes the word and the avatar signs it.</>,
         ]}
       />
       <p className="text-[14px] text-[#5b6372]">
-        The glove feels finger bends, not the whole hand moving, so signs like J and Z can't be learned this way. If you
+        Signs that move your whole hand, like J and Z, need a motion sensor on the glove: see Wiring in For builders. If you
         spell letters that move your fingers the same way as one of your signs, the app may write the word instead.
       </p>
     </Part>

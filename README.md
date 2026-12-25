@@ -51,9 +51,9 @@ learning views but not detected:
 
 Upload **arduino/asl_glove_moving/asl_glove_moving.ino** to read signs whose fingers move (MILK, NO). It sends the five
 finger readings 20 times a second; the app reads letters from them and matches movements against ones you record in
-Setup → Calibrate → Moving signs. Whole-hand movement (J, Z) can't be felt by flex sensors.
-
-Adding a motion sensor (for example an MPU-6050) would let the glove tell hand direction and motion apart.
+Setup → Calibrate → Moving signs. Whole-hand movement (J, Z) can't be felt by flex sensors, so it needs an optional
+MPU-6050 motion sensor (GY-521 board): VCC to 5V, GND to GND, SDA to pin 2, SCL to pin 3. Don't use A4 and A5; A4 is the
+little finger. The same sketch finds the sensor by itself and adds six numbers to each line (`ax,ay,az,gx,gy,gz`).
 
 If letters don't appear, change `STRAIGHT_MAX` and `BENT_MIN` at the top of the sketch to suit your glove's readings.
 

@@ -25,7 +25,8 @@ export interface GloveStatus {
 
 interface Handlers {
   onLetter: (letter: string, source: LineSource, side: GloveSide) => void;
-  onSensors: (sensors: SensorReading, side: GloveSide) => void;
+  /** motion: six more numbers from a glove with a motion sensor (pull x,y,z and turning x,y,z) */
+  onSensors: (sensors: SensorReading, side: GloveSide, motion: number[] | null) => void;
 }
 
 /**
@@ -105,7 +106,9 @@ export function handleGloveLine(line: string, source: LineSource, side: GloveSid
       .replace(/^RAW[:,]?\s*/i, '')
       .split(',')
       .map((p) => parseInt(p.trim(), 10));
-    if (parts.length === 5 && parts.every((n) => !isNaN(n))) handlers.onSensors(readingsToSensors(parts, getPinMap(side)), side);
+    // Six more numbers follow when the glove has a motion sensor
+    if ((parts.length === 5 || parts.length === 11) && parts.every((n) => !isNaN(n)))
+      handlers.onSensors(readingsToSensors(parts.slice(0, 5), getPinMap(side)), side, parts.length === 11 ? parts.slice(5) : null);
   } else if (
     getAllActiveRules().some((r) => r.letter.length > 1 && r.letter.toLowerCase() === trimmed.toLowerCase())
   ) {

@@ -10,11 +10,14 @@ import {
   keepSimilar,
   leftIsSending,
   matchMovement,
+  motionIn,
+  motionIsSending,
   onMovement,
   rightIsSending,
   saveMovingSign,
   toTake,
   useMovingSigns,
+  type MovingSign,
   type Take,
 } from '../utils/movingSigns.ts';
 
@@ -27,13 +30,21 @@ const IDEAS: { word: string; how: string }[] = [
   { word: 'bird', how: 'Index finger and thumb open and close like a beak' },
 ];
 
+// These move the whole hand, so they need a motion sensor on the glove
+const MOTION_IDEAS: typeof IDEAS = [
+  { word: 'j', how: 'Little finger up, drawing a J in the air' },
+  { word: 'z', how: 'Index finger drawing a Z in the air' },
+  { word: 'yes', how: 'Fist nodding up and down twice' },
+  { word: 'sorry', how: 'Fist with the thumb on the side, circling on your chest' },
+];
+
 type Step = { at: 'idle' } | { at: 'ready'; take: number; count: number } | { at: 'go'; take: number };
 
 /** Record signs whose fingers move, and try them out. */
 export const MovingSigns: React.FC = () => {
   const glove = useGloveStatus();
   const signs = useMovingSigns();
-  const [sending, setSending] = useState({ right: false, left: false });
+  const [sending, setSending] = useState({ right: false, left: false, motion: false });
   const [word, setWord] = useState('');
   const [bothHands, setBothHands] = useState(false);
   const [step, setStep] = useState<Step>({ at: 'idle' });
@@ -42,8 +53,8 @@ export const MovingSigns: React.FC = () => {
 
   useEffect(() => {
     const check = () => {
-      const now = { right: rightIsSending(), left: leftIsSending() };
-      setSending((old) => (old.right === now.right && old.left === now.left ? old : now));
+      const now = { right: rightIsSending(), left: leftIsSending(), motion: motionIsSending() };
+      setSending((old) => (old.right === now.right && old.left === now.left && old.motion === now.motion ? old : now));
     };
     check();
     const t = setInterval(check, 500);
@@ -53,7 +64,7 @@ export const MovingSigns: React.FC = () => {
   const hands = bothHands && sending.left ? 'both' : 'right';
   const name = word.trim().replace(/\s+/g, ' ').toLowerCase();
   const takesRef = useRef<Take[]>([]);
-  const job = useRef<{ word: string; hands: 'right' | 'both' }>({ word: '', hands: 'right' });
+  const job = useRef<Omit<MovingSign, 'takes'>>({ word: '', hands: 'right', motion: { right: false, left: false } });
   const stepRef = useRef<Step>(step);
   stepRef.current = step;
   const goAt = useRef(0);
@@ -63,7 +74,7 @@ export const MovingSigns: React.FC = () => {
     setNote(text ? { text, bad: true } : null);
   };
   const start = () => {
-    job.current = { word: name, hands };
+    job.current = { word: name, hands, motion: { right: false, left: false } };
     takesRef.current = [];
     setHeard(null);
     setNote(null);
@@ -87,7 +98,9 @@ export const MovingSigns: React.FC = () => {
       const t = setTimeout(
         () =>
           stop(
-            'No finger movement was seen, so recording stopped. Move your fingers when it says "Sign now", then keep them still. If this sign only moves your hand, the glove can\'t feel it.'
+            motionIsSending()
+              ? 'No movement was seen, so recording stopped. Make the sign when it says "Sign now", then keep your hand still.'
+              : 'No finger movement was seen, so recording stopped. Move your fingers when it says "Sign now", then keep them still. If this sign only moves your hand, the glove needs a motion sensor to feel it.'
           ),
         8000
       );
@@ -105,8 +118,10 @@ export const MovingSigns: React.FC = () => {
         }
         // Moving back to the starting shape during the countdown isn't a take
         if (now.at !== 'go' || frames[0].t < goAt.current - 250) return;
-        const take = toTake(frames, job.current.hands);
-        if (!take) return stop('The left glove stopped sending, so recording stopped. Check it and try again.');
+        // The first take decides whether the sign uses motion; the rest must have it too
+        if (takesRef.current.length === 0) job.current.motion = motionIn(frames, job.current.hands);
+        const take = toTake(frames, job.current.hands, job.current.motion);
+        if (!take) return stop('Some readings stopped arriving, so recording stopped. Check the wires on your gloves and try again.');
         takesRef.current.push(take);
         if (now.take < TAKES) {
           setStep({ at: 'ready', take: now.take + 1, count: 3 });
@@ -130,7 +145,8 @@ export const MovingSigns: React.FC = () => {
     []
   );
 
-  const idea = IDEAS.find((i) => i.word === name);
+  const ideas = sending.motion ? [...IDEAS, ...MOTION_IDEAS] : IDEAS;
+  const idea = ideas.find((i) => i.word === name);
   const recording = step.at !== 'idle';
 
   return (
@@ -140,8 +156,17 @@ export const MovingSigns: React.FC = () => {
           Moving signs
         </h3>
         <p className="text-[14px] text-[#3a4150] mt-1">
-          Teach the app signs where your <strong>fingers</strong> move, like MILK or NO. The glove can't feel your whole
-          hand moving, so signs like J won't work yet.
+          {sending.motion ? (
+            <>
+              Teach the app signs that move. <strong>Your motion sensor is working</strong>, so your fingers and your
+              whole hand both count. Hold your hand the same way each time.
+            </>
+          ) : (
+            <>
+              Teach the app signs where your <strong>fingers</strong> move, like MILK or NO. Signs that move your whole
+              hand, like J, need a motion sensor on the glove (Setup → User guide → For builders → Wiring).
+            </>
+          )}
         </p>
       </div>
 
@@ -167,7 +192,7 @@ export const MovingSigns: React.FC = () => {
           </p>
           <p className="text-[28px] font-bold">{step.at === 'ready' ? `Starting shape… ${step.count}` : 'Sign now'}</p>
           <p className="text-[14px]">
-            {step.at === 'ready' ? 'Get your hand ready and hold it still.' : 'Then keep your fingers still.'}
+            {step.at === 'ready' ? 'Get your hand ready and hold it still.' : sending.motion ? 'Then keep your hand still.' : 'Then keep your fingers still.'}
           </p>
           <button onClick={() => stop()} className="panel-btn mx-auto">
             <X className="w-4 h-4" aria-hidden="true" />
@@ -183,7 +208,7 @@ export const MovingSigns: React.FC = () => {
           }}
         >
           <div className="flex flex-wrap gap-2" role="group" aria-label="Signs to try">
-            {IDEAS.map((i) => (
+            {ideas.map((i) => (
               <button
                 key={i.word}
                 type="button"
@@ -251,6 +276,9 @@ export const MovingSigns: React.FC = () => {
                 <span className="text-[15px] min-w-0 break-words">
                   <strong className="uppercase">{s.word}</strong>
                   {s.hands === 'both' && <span className="text-[13px] text-[#5b6372]"> · both hands</span>}
+                  {(s.motion.right || s.motion.left) && (
+                    <span className="text-[13px] text-[#5b6372]"> · uses the motion sensor</span>
+                  )}
                 </span>
                 <button
                   onClick={() => deleteMovingSign(s.word)}

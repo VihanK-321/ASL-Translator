@@ -23,7 +23,7 @@ const SKETCHES = [
     id: 'asl_glove_moving',
     label: 'Moving signs',
     about:
-      'Sends your finger readings 20 times a second, so the app can follow signs whose fingers move. Letters still work. Use it on the left glove too for moving signs that need both hands.',
+      'Sends your finger readings 20 times a second, so the app can follow signs whose fingers move. Letters still work. If you add a motion sensor, it is found by itself and hand movement counts too. Use it on the left glove too for moving signs that need both hands.',
     code: movingSketch,
   },
   {

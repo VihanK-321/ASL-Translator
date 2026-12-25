@@ -438,6 +438,58 @@ export const GloveGuide: React.FC<Props & { part: GuidePart; onPart: (p: GuidePa
           </p>
         </Section>
         )}
+        {part === 'wiring' && (
+        <Section icon={Cable} title="Motion sensor (optional)" sub="Lets the glove feel your whole hand move, for signs like J and Z">
+          <p className="text-[14px]">
+            Use an <strong>MPU-6050</strong> on a GY-521 board, one for each glove. Unplug the glove from USB, then
+            connect four wires to the Arduino Uno:
+          </p>
+          <table className="w-full max-w-[420px] text-[14px] text-left">
+            <thead>
+              <tr className="border-b border-[#e3e6eb]">
+                <th scope="col" className="py-1.5">Sensor</th>
+                <th scope="col" className="py-1.5">Arduino Uno</th>
+              </tr>
+            </thead>
+            <tbody>
+              {[
+                ['VCC', '5V'],
+                ['GND', 'GND'],
+                ['SDA', 'Digital pin 2'],
+                ['SCL', 'Digital pin 3'],
+              ].map(([from, to]) => (
+                <tr key={from} className="border-b border-[#eef0f3]">
+                  <th scope="row" className="py-1.5 font-mono">{from}</th>
+                  <td className="py-1.5">{to}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <ul className="space-y-2 text-[14px]">
+            <li className="flex gap-2">
+              <Wrench className="w-4 h-4 mt-0.5 text-[#c2361a] shrink-0" aria-hidden="true" />
+              <span>
+                <strong>Not A4 and A5</strong>, which most guides show: A4 is your little finger. Leave XDA, XCL, AD0 and
+                INT empty.
+              </span>
+            </li>
+            <li className="flex gap-2">
+              <CheckCircle2 className="w-4 h-4 mt-0.5 text-[#1fb57a] shrink-0" aria-hidden="true" />
+              <span>
+                Fix it flat on the back of the hand so it can't wobble. If you move or turn it later, record your moving
+                signs again.
+              </span>
+            </li>
+            <li className="flex gap-2">
+              <CheckCircle2 className="w-4 h-4 mt-0.5 text-[#1fb57a] shrink-0" aria-hidden="true" />
+              <span>
+                Upload the <strong>Moving signs</strong> code and connect the glove. Setup → Calibrate → Moving signs then
+                says your motion sensor is working.
+              </span>
+            </li>
+          </ul>
+        </Section>
+        )}
 
       {/* Connecting */}
       {part === 'connect' && (
@@ -500,7 +552,7 @@ export const GloveGuide: React.FC<Props & { part: GuidePart; onPart: (p: GuidePa
           </p>
           <p>
             <strong>asl_glove_moving</strong>: sends the five readings 20 times a second and the app does the matching.
-            Use it to record and read moving signs; it works on either glove.
+            Use it to record and read moving signs; it works on either glove, with or without a motion sensor.
           </p>
           <p>
             <strong>asl_glove_sensor_test</strong>: sends the five raw readings ten times a second, so the bars and 3D

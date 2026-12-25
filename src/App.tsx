@@ -465,22 +465,25 @@ function ASLTranslatorApp() {
     if (Date.now() - h.emittedAt >= REPEAT_MS) emitDetected(evaluatedLetter, sensors);
   }, [sensors, evaluatedLetter, receivedLetter, emitDetected, REPEAT_MS]);
 
-  // Moving signs: the fingers moved and came to rest, and it matches one the user recorded
+  // Moving signs: the hand moved and came to rest, and it matches one the user recorded
   useEffect(
     () =>
-      onMovement((frames) => {
+      onMovement((frames, stillSince) => {
         const word = practisingRef.current ? null : matchMovement(frames, getMovingSigns())?.word;
         if (!word) return;
         endOfMoveRef.current = true;
+        holdRef.current = { letter: null, emittedAt: 0 }; // nor does that shape repeat
         setHolding(null);
-        // Letters the hand passed through on the way aren't part of the sentence
-        setTokens((prev) => prev.filter((t) => t.source !== 'stream' || t.timestamp.getTime() < frames[0].t));
+        // The shape it started from, and letters it passed through, aren't part of the sentence
+        setTokens((prev) => prev.filter((t) => t.source !== 'stream' || t.timestamp.getTime() < stillSince));
         setStudyLetter(word.toUpperCase());
         setLastEmittedLetter(word);
         lastEmitTimeRef.current = Date.now();
         soundFx.playLetterBlip();
-        playPhrase(word);
-        addSigned(word, true, 'stream', { ...sensorsRef.current });
+        // A letter (J, Z) joins the word being spelled; a word is signed whole
+        const wholeWord = word.length > 1;
+        if (wholeWord) playPhrase(word);
+        addSigned(word, wholeWord, 'stream', { ...sensorsRef.current });
       }),
     [addSigned]
   );
@@ -514,17 +517,17 @@ function ASLTranslatorApp() {
         if (side === 'left') noteLeftShape(l.length === 1 ? l : null);
         else letterHandlerRef.current(l, src);
       },
-      onSensors: (s, side: GloveSide) => {
+      onSensors: (s, side: GloveSide, motion) => {
         if (side === 'left') {
           // Scale the left glove's readings with its own calibration before reading its shape
           const cal = calibrateLeft(s);
           setLeftRaw(s);
           setLeftSensors(cal);
-          addReading(cal, 'left');
+          addReading(cal, 'left', motion);
           noteLeftShape(evaluateSensors(cal, getAllActiveRules()).detectedLetter);
         } else {
           updateSensors(s);
-          addReading(s, 'right');
+          addReading(s, 'right', motion);
         }
       },
     });
