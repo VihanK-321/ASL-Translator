@@ -24,6 +24,8 @@ export const FITTED_SHAPES: Record<string, FittedShape> = {
   D: { thumb: [13, 52, 33, 65, 34], middle: [72, 85, 55], ring: [75, 88, 60] },
   E: { thumb: [2, 82, 26, 50, 57] },
   F: { thumb: [36, 63, 43, 43, 31], index: [59, 76, 50] },
+  // Level with the palm, so two flat hands can meet palm to palm (BOOK)
+  FLAT: { thumb: [34, 6, 31, 4, 5] },
   FLAT_O: { thumb: [43, 74, 8, 2, 6], index: [63, 27, 11], middle: [63, 27, 11], ring: [63, 27, 11], pinky: [63, 27, 11] },
   FOUR: { thumb: [-2, 85, 21, 47, 35] },
   G: { thumb: [19, 16, 6, 5, 0] },
