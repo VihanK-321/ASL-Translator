@@ -435,10 +435,12 @@ function ASLTranslatorApp() {
   // Letter being held but not yet counted, shown as a filling ring on the stage.
   const [holding, setHolding] = useState<{ letter: string; key: string } | null>(null);
 
+  // The starting numbers aren't a sign anyone made (they read as an A). Leaving them counts as a
+  // change, so a first real A is still held and written even though the letter itself didn't change.
+  const atStartPose = sensors === DEFAULT_SENSORS;
   useEffect(() => {
     holdRef.current = { letter: evaluatedLetter, emittedAt: 0 };
-    // The starting numbers aren't a sign anyone made (they read as an A)
-    if (receivedLetter || !evaluatedLetter || isMirrorReceiver || sensorsRef.current === DEFAULT_SENSORS) {
+    if (receivedLetter || !evaluatedLetter || isMirrorReceiver || atStartPose) {
       setHolding(null);
       return;
     }
@@ -448,7 +450,7 @@ function ASLTranslatorApp() {
       emitDetected(evaluatedLetter, sensorsRef.current);
     }, HOLD_MS);
     return () => clearTimeout(t);
-  }, [evaluatedLetter, receivedLetter, emitDetected, HOLD_MS, isMirrorReceiver]);
+  }, [evaluatedLetter, receivedLetter, emitDetected, HOLD_MS, isMirrorReceiver, atStartPose]);
 
   useEffect(() => {
     const h = holdRef.current;
