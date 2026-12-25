@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Check, Copy, Download } from 'lucide-react';
 import standardSketch from '../../arduino/asl_glove_standard/asl_glove_standard.ino?raw';
 import leftSketch from '../../arduino/asl_glove_left/asl_glove_left.ino?raw';
+import movingSketch from '../../arduino/asl_glove_moving/asl_glove_moving.ino?raw';
 import testSketch from '../../arduino/asl_glove_sensor_test/asl_glove_sensor_test.ino?raw';
 
 const SKETCHES = [
@@ -17,6 +18,13 @@ const SKETCHES = [
     about:
       'Only for a second glove, worn on your left hand for two-handed signs. Wire it like the first one: thumb to A0, index A1, middle A2, ring A3, little A4. Plug in only the left glove when you upload.',
     code: leftSketch,
+  },
+  {
+    id: 'asl_glove_moving',
+    label: 'Moving signs',
+    about:
+      'Sends your finger readings 20 times a second, so the app can follow signs whose fingers move. Letters still work. Use it on the left glove too for moving signs that need both hands.',
+    code: movingSketch,
   },
   {
     id: 'asl_glove_sensor_test',

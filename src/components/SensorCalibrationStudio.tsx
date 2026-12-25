@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { FingerCheck } from './FingerCheck.tsx';
+import { MovingSigns } from './MovingSigns.tsx';
 import { usePinMap, type FingerKey } from '../utils/pinMap.ts';
 import {
   Sliders,
@@ -53,6 +54,7 @@ export const CALIBRATE_PARTS = [
   { id: 'fingers', label: 'Check fingers' },
   { id: 'range', label: 'Flat hand and fist' },
   { id: 'record', label: 'Record a sign' },
+  { id: 'moving', label: 'Moving signs' },
   { id: 'signs', label: 'My signs' },
 ] as const;
 export type CalibratePart = (typeof CALIBRATE_PARTS)[number]['id'];
@@ -484,6 +486,8 @@ export const SensorCalibrationStudio: React.FC<SensorCalibrationStudioProps> = (
       <div hidden={part !== 'fingers'}>
         <FingerCheck currentSensors={currentSensors} />
       </div>
+
+      {part === 'moving' && <MovingSigns />}
 
       {/* ========================================================================= */}
       {/* SECTION 1: RECORD CUSTOM GESTURE (FEATURE PROMINENTLY POSITIONED) */}

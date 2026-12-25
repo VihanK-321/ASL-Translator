@@ -171,6 +171,26 @@ export const UserGuide: React.FC<{
       </ul>
     </Part>
 
+    <Part icon={Hand} title="Moving signs">
+      <p>
+        The app can learn signs where your fingers move, like MILK or NO. Upload the <strong>Moving signs</strong> glove
+        code first (in For builders, below).
+      </p>
+      <Steps
+        items={[
+          <>
+            Go to <strong>Setup → Calibrate → Moving signs</strong> and pick a word.
+          </>,
+          <>Press Record and make the sign five times, keeping your fingers still after each one.</>,
+          <>On Sign to Speech, make the sign and pause. The app writes the word and the avatar signs it.</>,
+        ]}
+      />
+      <p className="text-[14px] text-[#5b6372]">
+        The glove feels finger bends, not the whole hand moving, so signs like J and Z can't be learned this way. If you
+        spell letters that move your fingers the same way as one of your signs, the app may write the word instead.
+      </p>
+    </Part>
+
     <Part icon={Plug} title="Calibrate and your own signs">
       <p>
         If letters come out wrong, use <strong>Setup → Calibrate</strong>. <strong>Finger check</strong> fixes sensors

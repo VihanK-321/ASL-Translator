@@ -31,6 +31,7 @@ import { WelcomeTour, shouldShowTour, markTourSeen, type TourPage } from './comp
 import { setGloveHandlers, isAppleMobile, useGloveStatus, type GloveSide } from './utils/gloveLink.ts';
 import { twoHandWord } from './utils/twoHandSigns.ts';
 import { calibrateLeft, getLeftHoldMs } from './utils/leftGlove.ts';
+import { addReading, getMovingSigns, matchMovement, onMovement } from './utils/movingSigns.ts';
 import { LeftGloveCalibration } from './components/LeftGloveCalibration.tsx';
 import { useA11y } from './utils/a11y.ts';
 import { soundFx } from './utils/soundEffects.ts';
@@ -79,6 +80,7 @@ const CALIBRATE_HINTS: Record<string, { hint: string; keywords: string }> = {
   fingers: { hint: 'Fix sensors that are on the wrong finger', keywords: 'finger check wiring wrong' },
   range: { hint: 'Teach the glove your flat hand and fist', keywords: 'calibrate calibration' },
   record: { hint: 'Save your own sign, like a name sign', keywords: 'custom new gesture' },
+  moving: { hint: 'Teach the app signs where your fingers move', keywords: 'motion movement frames record gesture milk' },
   signs: { hint: 'See and delete the signs you recorded', keywords: 'custom gestures list' },
 };
 const GO_TO = [
@@ -403,9 +405,10 @@ function ASLTranslatorApp() {
     return `${lastText.length > 0 && !lastText.endsWith(' ') ? ' ' : ''}${sign} `;
   };
 
-  // Signs made on the Practice page are only practice: they stay out of your sentence
+  // Signs made on the Practice page, or while recording moving signs, stay out of your sentence
   const practisingRef = useRef(false);
-  practisingRef.current = activeTab === 'trainer';
+  const recordingMoves = activeTab === 'setup' && setupPart === 'calibrate' && calibratePart === 'moving';
+  practisingRef.current = activeTab === 'trainer' || recordingMoves;
   const addSigned = useCallback(
     (sign: string, twoHanded: boolean, source: TranslationToken['source'], sensorSnapshot: SensorReading) => {
       const token = { id: `${Date.now()}-${Math.random()}`, letter: sign, timestamp: new Date(), source, sensorSnapshot };
@@ -434,12 +437,15 @@ function ASLTranslatorApp() {
 
   // Letter being held but not yet counted, shown as a filling ring on the stage.
   const [holding, setHolding] = useState<{ letter: string; key: string } | null>(null);
+  // The shape a moving sign ended in is part of that sign, not a letter
+  const endOfMoveRef = useRef(false);
 
   // The starting numbers aren't a sign anyone made (they read as an A). Leaving them counts as a
   // change, so a first real A is still held and written even though the letter itself didn't change.
   const atStartPose = sensors === DEFAULT_SENSORS;
   useEffect(() => {
     holdRef.current = { letter: evaluatedLetter, emittedAt: 0 };
+    endOfMoveRef.current = false;
     if (receivedLetter || !evaluatedLetter || isMirrorReceiver || atStartPose) {
       setHolding(null);
       return;
@@ -447,6 +453,7 @@ function ASLTranslatorApp() {
     setHolding({ letter: evaluatedLetter, key: `${evaluatedLetter}-${Date.now()}` });
     const t = setTimeout(() => {
       setHolding(null);
+      if (endOfMoveRef.current) return;
       emitDetected(evaluatedLetter, sensorsRef.current);
     }, HOLD_MS);
     return () => clearTimeout(t);
@@ -457,6 +464,26 @@ function ASLTranslatorApp() {
     if (isMirrorReceiver || receivedLetter || !evaluatedLetter || h.letter !== evaluatedLetter || !h.emittedAt) return;
     if (Date.now() - h.emittedAt >= REPEAT_MS) emitDetected(evaluatedLetter, sensors);
   }, [sensors, evaluatedLetter, receivedLetter, emitDetected, REPEAT_MS]);
+
+  // Moving signs: the fingers moved and came to rest, and it matches one the user recorded
+  useEffect(
+    () =>
+      onMovement((frames) => {
+        const word = practisingRef.current ? null : matchMovement(frames, getMovingSigns())?.word;
+        if (!word) return;
+        endOfMoveRef.current = true;
+        setHolding(null);
+        // Letters the hand passed through on the way aren't part of the sentence
+        setTokens((prev) => prev.filter((t) => t.source !== 'stream' || t.timestamp.getTime() < frames[0].t));
+        setStudyLetter(word.toUpperCase());
+        setLastEmittedLetter(word);
+        lastEmitTimeRef.current = Date.now();
+        soundFx.playLetterBlip();
+        playPhrase(word);
+        addSigned(word, true, 'stream', { ...sensorsRef.current });
+      }),
+    [addSigned]
+  );
 
   // Handle hardware serial or simulated incoming letters
   const handleLetterReceived = useCallback(
@@ -493,8 +520,12 @@ function ASLTranslatorApp() {
           const cal = calibrateLeft(s);
           setLeftRaw(s);
           setLeftSensors(cal);
+          addReading(cal, 'left');
           noteLeftShape(evaluateSensors(cal, getAllActiveRules()).detectedLetter);
-        } else updateSensors(s);
+        } else {
+          updateSensors(s);
+          addReading(s, 'right');
+        }
       },
     });
     return () => setGloveHandlers(null);

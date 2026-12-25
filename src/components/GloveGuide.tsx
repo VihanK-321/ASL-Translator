@@ -499,6 +499,10 @@ export const GloveGuide: React.FC<Props & { part: GuidePart; onPart: (p: GuidePa
             hand shape sooner and more often, so it's ready when your right hand signs.
           </p>
           <p>
+            <strong>asl_glove_moving</strong>: sends the five readings 20 times a second and the app does the matching.
+            Use it to record and read moving signs; it works on either glove.
+          </p>
+          <p>
             <strong>asl_glove_sensor_test</strong>: sends the five raw readings ten times a second, so the bars and 3D
             hand move live and the app does the matching. Use it to check wiring.
           </p>
