@@ -2677,23 +2677,26 @@ export const AVATAR_SIGNS: Record<string, AvatarSign> = {
     keys: [], // built from SEE, YOU and LATER below
   },
   // Letters that move, traced where she fingerspells
+  // J: the little finger draws the hook, dipping down and then scooping in toward her
   'letter-j': {
     id: 'letter-j',
     label: 'J',
     keys: [
       { t: 0, r: k(SPELL, UP, FWD, 'I') },
-      { t: 0.35, r: k([1.45, 0.42, 1.35], UP, [0.5, 0, 1], 'I') },
-      { t: 0.75, r: k([1.15, 0.42, 1.35], UP, BACK, 'I') },
+      { t: 0.35, r: k([1.45, 0.5, 1.4], [0.05, 0.45, 0.9], [0.3, -0.85, 0.45], 'I') },
+      { t: 0.6, r: k([1.3, 0.42, 1.4], [-0.5, 0.35, 0.8], [-0.75, -0.55, -0.25], 'I') },
+      { t: 0.9, r: k([1.15, 0.5, 1.35], [-0.35, 0.95, 0.1], BACK, 'I') },
     ],
   },
+  // Z: the pointer aims forward, so its tip draws the three strokes
   'letter-z': {
     id: 'letter-z',
     label: 'Z',
     keys: [
-      { t: 0, r: k([1.15, 0.8, 1.35], UP, FWD, 'POINT') },
-      { t: 0.35, r: k([1.65, 0.8, 1.35], UP, FWD, 'POINT') },
-      { t: 0.75, r: k([1.15, 0.45, 1.35], UP, FWD, 'POINT') },
-      { t: 1.1, r: k([1.65, 0.45, 1.35], UP, FWD, 'POINT') },
+      { t: 0, r: k([1.1, 0.75, 1.4], [0, 0.55, 0.83], [0, -0.83, 0.55], 'POINT') },
+      { t: 0.4, r: k([1.65, 0.75, 1.4], [0, 0.55, 0.83], [0, -0.83, 0.55], 'POINT') },
+      { t: 0.85, r: k([1.1, 0.35, 1.4], [0, 0.55, 0.83], [0, -0.83, 0.55], 'POINT') },
+      { t: 1.25, r: k([1.65, 0.35, 1.4], [0, 0.55, 0.83], [0, -0.83, 0.55], 'POINT') },
     ],
   },
 };
