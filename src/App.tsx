@@ -30,6 +30,8 @@ import { GloveSetup, GloveSetupDialog, shouldOfferSetup, markSetupOffered, reset
 import { WelcomeTour, shouldShowTour, markTourSeen, type TourPage } from './components/WelcomeTour.tsx';
 import { setGloveHandlers, isAppleMobile, useGloveStatus, type GloveSide } from './utils/gloveLink.ts';
 import { twoHandWord } from './utils/twoHandSigns.ts';
+import { myTwoHandWord } from './utils/myTwoHandSigns.ts';
+import { TwoHandRecorder, MyTwoHandSignsList } from './components/MyTwoHandSigns.tsx';
 import { calibrateLeft, getLeftHoldMs } from './utils/leftGlove.ts';
 import { addReading, getMovingSigns, matchMovement, onMovement } from './utils/movingSigns.ts';
 import { LeftGloveCalibration, LeftFingerCheck } from './components/LeftGloveCalibration.tsx';
@@ -393,7 +395,8 @@ function ASLTranslatorApp() {
     const left = leftShapeRef.current;
     // The left glove's last shape counts for a while (user setting; its sketch repeats a held letter)
     const fresh = left.letter && Date.now() - left.at < getLeftHoldMs() ? left.letter : null;
-    const word = twoHandWord(rightLetter, fresh);
+    // The user's own two-handed signs come first, then the built-in ones
+    const word = myTwoHandWord(rightLetter, fresh) ?? twoHandWord(rightLetter, fresh);
     if (!word) return { sign: rightLetter, twoHanded: false };
     playPhrase(word); // the avatar signs the whole word
     return { sign: word, twoHanded: true };
@@ -496,7 +499,8 @@ function ASLTranslatorApp() {
       if (matchedRule) {
         setSensors(matchedRule.sampleSensors);
       }
-      setReceivedLetter(letter.toLowerCase());
+      // The right hand's shape, even when it made a two-handed word with the left hand
+      setReceivedLetter(rightLetter.toLowerCase());
       setStudyLetter(letter.toUpperCase());
       setLastEmittedLetter(letter.toLowerCase());
       lastEmitTimeRef.current = Date.now();
@@ -514,7 +518,7 @@ function ASLTranslatorApp() {
     setGloveHandlers({
       onLetter: (l, src, side: GloveSide) => {
         // The left glove only holds shapes for two-handed signs; it doesn't type letters itself
-        if (side === 'left') noteLeftShape(l.length === 1 ? l : null);
+        if (side === 'left') noteLeftShape(l.trim() ? l.trim() : null);
         else letterHandlerRef.current(l, src);
       },
       onSensors: (s, side: GloveSide, motion) => {
@@ -1178,6 +1182,10 @@ function ASLTranslatorApp() {
             )}
             {setupPart === 'calibrate' && calibratePart === 'range' && <LeftGloveCalibration rawSensors={leftRaw} />}
             {setupPart === 'calibrate' && calibratePart === 'fingers' && <LeftFingerCheck rawSensors={leftRaw} />}
+            {setupPart === 'calibrate' && calibratePart === 'record' && (
+              <TwoHandRecorder rightShape={detectedLetter} leftShape={leftShape} />
+            )}
+            {setupPart === 'calibrate' && calibratePart === 'signs' && <MyTwoHandSignsList />}
             {setupPart === 'guide' && (
               <UserGuide
                 builderOpen={builderOpen}
