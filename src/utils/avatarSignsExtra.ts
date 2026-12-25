@@ -17036,7 +17036,6 @@ export const EXTRA_DICTIONARY: Record<string, string[]> = {
   'do you need a ride': ['you', 'need', 'ride'],
   'can you drive me': ['please', 'car', 'me'],
   'i missed the bus': ['me', 'missedit', 'busride'],
-  'missed the bus': ['missedit', 'busride'],
   'traffic is congested': ['traffic', 'bad'],
   'congested traffic': ['traffic', 'bad'],
   'shot a video': ['make', 'movie'],
