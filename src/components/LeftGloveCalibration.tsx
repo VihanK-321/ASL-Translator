@@ -10,6 +10,21 @@ import {
   HOLD_MAX_MS,
 } from '../utils/leftGlove.ts';
 import { FINGER_NAMES, FINGER_ORDER } from '../utils/pinMap.ts';
+import { FingerCheck } from './FingerCheck.tsx';
+
+/** The finger check for the left glove: only possible while it sends raw readings */
+export const LeftFingerCheck: React.FC<{ rawSensors: SensorReading | null }> = ({ rawSensors }) => {
+  const status = useGloveStatus('left');
+  if (!status.connected) return null;
+  if (!rawSensors)
+    return (
+      <p className="rounded-2xl border border-slate-200 bg-white p-4 text-[13px] text-slate-600">
+        <strong>Left glove finger check:</strong> the left glove is sending letters, not readings. To check its wiring
+        here, load the glove code that sends raw readings onto it.
+      </p>
+    );
+  return <FingerCheck side="left" currentSensors={rawSensors} />;
+};
 
 /** Slider for how long the left hand's shape keeps counting toward a two-handed sign */
 export const LeftHoldSetting: React.FC<{ compact?: boolean }> = ({ compact }) => {

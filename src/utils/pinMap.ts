@@ -16,7 +16,8 @@ export const FINGER_NAMES: Record<FingerKey, string> = {
 };
 export const DEFAULT_PIN_MAP: FingerKey[] = ['a', 'c', 'd', 'b', 'e'];
 
-const KEY = 'asl-pin-map';
+export type GloveHand = 'right' | 'left';
+const KEYS: Record<GloveHand, string> = { right: 'asl-pin-map', left: 'asl-pin-map-left' };
 const EVENT = 'asl-pin-map-change';
 
 function isValid(m: unknown): m is FingerKey[] {
@@ -27,9 +28,9 @@ function isValid(m: unknown): m is FingerKey[] {
   );
 }
 
-export function getPinMap(): FingerKey[] {
+export function getPinMap(side: GloveHand = 'right'): FingerKey[] {
   try {
-    const m = JSON.parse(localStorage.getItem(KEY) || 'null');
+    const m = JSON.parse(localStorage.getItem(KEYS[side]) || 'null');
     if (isValid(m)) return m;
   } catch {
     /* fall through */
@@ -37,14 +38,14 @@ export function getPinMap(): FingerKey[] {
   return [...DEFAULT_PIN_MAP];
 }
 
-export function setPinMap(map: FingerKey[]) {
+export function setPinMap(map: FingerKey[], side: GloveHand = 'right') {
   if (!isValid(map)) return;
-  localStorage.setItem(KEY, JSON.stringify(map));
+  localStorage.setItem(KEYS[side], JSON.stringify(map));
   window.dispatchEvent(new Event(EVENT));
 }
 
-export function resetPinMap() {
-  localStorage.removeItem(KEY);
+export function resetPinMap(side: GloveHand = 'right') {
+  localStorage.removeItem(KEYS[side]);
   window.dispatchEvent(new Event(EVENT));
 }
 
@@ -66,16 +67,16 @@ export function readingsToSensors(parts: number[], map = getPinMap()): SensorRea
   return out;
 }
 
-export function usePinMap(): FingerKey[] {
-  const [map, setMap] = useState(getPinMap);
+export function usePinMap(side: GloveHand = 'right'): FingerKey[] {
+  const [map, setMap] = useState(() => getPinMap(side));
   useEffect(() => {
-    const update = () => setMap(getPinMap());
+    const update = () => setMap(getPinMap(side));
     window.addEventListener(EVENT, update);
     window.addEventListener('storage', update);
     return () => {
       window.removeEventListener(EVENT, update);
       window.removeEventListener('storage', update);
     };
-  }, []);
+  }, [side]);
   return map;
 }

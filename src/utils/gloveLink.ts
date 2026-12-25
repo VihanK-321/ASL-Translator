@@ -8,7 +8,7 @@
 import { useEffect, useState } from 'react';
 import { serial as usbSerialPolyfill } from 'web-serial-polyfill';
 import { getAllActiveRules } from './aslRules.ts';
-import { readingsToSensors } from './pinMap.ts';
+import { readingsToSensors, getPinMap } from './pinMap.ts';
 import type { SensorReading } from '../types.ts';
 
 export type LineSource = 'serial' | 'simulator';
@@ -105,7 +105,7 @@ export function handleGloveLine(line: string, source: LineSource, side: GloveSid
       .replace(/^RAW[:,]?\s*/i, '')
       .split(',')
       .map((p) => parseInt(p.trim(), 10));
-    if (parts.length === 5 && parts.every((n) => !isNaN(n))) handlers.onSensors(readingsToSensors(parts), side);
+    if (parts.length === 5 && parts.every((n) => !isNaN(n))) handlers.onSensors(readingsToSensors(parts, getPinMap(side)), side);
   } else if (
     getAllActiveRules().some((r) => r.letter.length > 1 && r.letter.toLowerCase() === trimmed.toLowerCase())
   ) {

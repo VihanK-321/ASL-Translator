@@ -32,7 +32,7 @@ import { setGloveHandlers, isAppleMobile, useGloveStatus, type GloveSide } from 
 import { twoHandWord } from './utils/twoHandSigns.ts';
 import { calibrateLeft, getLeftHoldMs } from './utils/leftGlove.ts';
 import { addReading, getMovingSigns, matchMovement, onMovement } from './utils/movingSigns.ts';
-import { LeftGloveCalibration } from './components/LeftGloveCalibration.tsx';
+import { LeftGloveCalibration, LeftFingerCheck } from './components/LeftGloveCalibration.tsx';
 import { useA11y } from './utils/a11y.ts';
 import { soundFx } from './utils/soundEffects.ts';
 import { SensorReading, TranslationToken, ASLRule } from './types.ts';
@@ -1174,6 +1174,7 @@ function ASLTranslatorApp() {
               />
             )}
             {setupPart === 'calibrate' && calibratePart === 'range' && <LeftGloveCalibration rawSensors={leftRaw} />}
+            {setupPart === 'calibrate' && calibratePart === 'fingers' && <LeftFingerCheck rawSensors={leftRaw} />}
             {setupPart === 'guide' && (
               <UserGuide
                 builderOpen={builderOpen}

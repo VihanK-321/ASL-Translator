@@ -6,7 +6,7 @@ import {
   FINGER_NAMES,
   FINGER_ORDER,
   FingerKey,
-  isStandardPinMap,
+  type GloveHand,
   resetPinMap,
   setPinMap,
   usePinMap,
@@ -19,8 +19,14 @@ const MIN_MOVE = 25;
 
 type Step = 'idle' | 'flat' | number | 'done';
 
-export const FingerCheck: React.FC<{ currentSensors: SensorReading }> = ({ currentSensors }) => {
-  const map = usePinMap();
+export const FingerCheck: React.FC<{ currentSensors: SensorReading; side?: GloveHand }> = ({
+  currentSensors,
+  side: sideProp,
+}) => {
+  const side: GloveHand = sideProp ?? 'right';
+  const left = side === 'left';
+  const map = usePinMap(side);
+  const standard = map.every((k, i) => k === DEFAULT_PIN_MAP[i]);
   const [step, setStep] = useState<Step>('idle');
   const [baseline, setBaseline] = useState<SensorReading | null>(null);
   // For each finger asked to bend, the reading (as the app currently names it) that moved.
@@ -84,12 +90,13 @@ export const FingerCheck: React.FC<{ currentSensors: SensorReading }> = ({ curre
             <Fingerprint className="w-5 h-5" aria-hidden="true" />
           </div>
           <div>
-            <h3 className="text-base font-bold text-[#0d1321]" data-jump-label="Finger check">
-              Finger check
+            <h3 className="text-base font-bold text-[#0d1321]" data-jump-label={left ? 'Left glove finger check' : 'Finger check'}>
+              {left ? 'Left glove finger check' : 'Finger check'}
             </h3>
             <p className="text-[13px] text-[#5b6372] max-w-xl">
-              Not sure which sensor went to which pin? Bend one finger at a time and the app finds out. If they're
-              mixed up, it reads them the right way round from then on, with no rewiring.
+              {left ? 'Same check for your left glove, with the left glove on. ' : ''}Not sure which sensor went to
+              which pin? Bend one finger at a time and the app finds out. If they're mixed up, it reads them the right
+              way round from then on, with no rewiring.
             </p>
           </div>
         </div>
@@ -124,11 +131,11 @@ export const FingerCheck: React.FC<{ currentSensors: SensorReading }> = ({ curre
           </div>
         ))}
       </div>
-      {!isStandardPinMap(map) && step === 'idle' && (
+      {!standard && step === 'idle' && (
         <div className="flex flex-wrap items-center gap-2 text-[13px] text-[#5b6372]">
           Using your checked wiring instead of the standard A0 thumb … A4 little.
           <button
-            onClick={resetPinMap}
+            onClick={() => resetPinMap(side)}
             className="inline-flex items-center gap-1 font-semibold text-signal-700 hover:underline cursor-pointer"
           >
             <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" /> Back to standard wiring
@@ -139,7 +146,8 @@ export const FingerCheck: React.FC<{ currentSensors: SensorReading }> = ({ curre
       {step === 'flat' && (
         <div className="rounded-xl bg-slate-50 border border-slate-200 p-4 space-y-3" aria-live="polite">
           <p className="text-[15px] text-[#0d1321]">
-            <strong>Step 1 of 6:</strong> put on the glove and hold your hand flat, all fingers straight.
+            <strong>Step 1 of 6:</strong> put on the {left ? 'left glove' : 'glove'} and hold your hand flat, all
+            fingers straight.
           </p>
           <button
             onClick={captureFlat}
@@ -223,7 +231,7 @@ export const FingerCheck: React.FC<{ currentSensors: SensorReading }> = ({ curre
               ) : (
                 <button
                   onClick={() => {
-                    setPinMap(result.next);
+                    setPinMap(result.next, side);
                     setSaved(true);
                   }}
                   className="px-4 py-2 rounded-xl text-sm font-bold bg-signal-600 hover:bg-signal-500 text-white cursor-pointer"
@@ -232,8 +240,9 @@ export const FingerCheck: React.FC<{ currentSensors: SensorReading }> = ({ curre
                 </button>
               )}
               <p className="text-[12px] text-[#5b6372]">
-                This fixes live finger readings straight away. If your glove runs the letter sketch, export it again
-                from this page and upload it: the new sketch reads each finger from its real pin.
+                {left
+                  ? 'This fixes the left glove\'s live readings straight away. Its letter code reads fixed pins, so it needs these readings sent raw to benefit.'
+                  : 'This fixes live finger readings straight away. If your glove runs the letter sketch, export it again from this page and upload it: the new sketch reads each finger from its real pin.'}
               </p>
             </>
           )}
