@@ -11,6 +11,7 @@ import {
   setPinMap,
   usePinMap,
 } from '../utils/pinMap.ts';
+import { remapLeftCalibration } from '../utils/leftGlove.ts';
 
 // Finger check: bend one finger at a time and see which wire moves. If the sensors
 // went to other pins than A0 thumb … A4 little, the app reads them the right way
@@ -135,7 +136,11 @@ export const FingerCheck: React.FC<{ currentSensors: SensorReading; side?: Glove
         <div className="flex flex-wrap items-center gap-2 text-[13px] text-[#5b6372]">
           Using your checked wiring instead of the standard A0 thumb … A4 little.
           <button
-            onClick={() => resetPinMap(side)}
+            onClick={() => {
+              // The left glove's calibration follows its wiring
+              if (left) remapLeftCalibration(map, DEFAULT_PIN_MAP);
+              resetPinMap(side);
+            }}
             className="inline-flex items-center gap-1 font-semibold text-signal-700 hover:underline cursor-pointer"
           >
             <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" /> Back to standard wiring
@@ -231,6 +236,7 @@ export const FingerCheck: React.FC<{ currentSensors: SensorReading; side?: Glove
               ) : (
                 <button
                   onClick={() => {
+                    if (left) remapLeftCalibration(map, result.next);
                     setPinMap(result.next, side);
                     setSaved(true);
                   }}

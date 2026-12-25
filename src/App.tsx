@@ -77,8 +77,8 @@ type SetupPart = 'connect' | 'calibrate' | 'guide';
 // Everywhere the "Go to" menu leads: "page", or "page/topic", or "setup/part/topic"
 // Every page, topic and quick action, in plain words, for the Go to menu
 const CALIBRATE_HINTS: Record<string, { hint: string; keywords: string }> = {
-  fingers: { hint: 'Fix sensors that are on the wrong finger', keywords: 'finger check wiring wrong' },
-  range: { hint: 'Teach the glove your flat hand and fist', keywords: 'calibrate calibration' },
+  fingers: { hint: 'Fix sensors that are on the wrong finger', keywords: 'finger check wiring wrong pins left glove second right' },
+  range: { hint: 'Teach the glove your flat hand and fist', keywords: 'calibrate calibration left glove second right timing' },
   record: { hint: 'Save your own sign, like a name sign', keywords: 'custom new gesture' },
   moving: { hint: 'Teach the app signs where your fingers move', keywords: 'motion movement frames record gesture milk' },
   signs: { hint: 'See and delete the signs you recorded', keywords: 'custom gestures list' },

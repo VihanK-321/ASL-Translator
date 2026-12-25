@@ -38,6 +38,22 @@ export function setLeftCalibration(c: LeftCalibration | null) {
   notify();
 }
 
+/**
+ * The wiring map changed: each pin's saved flat/fist reading now belongs to another finger.
+ * oldMap[i] / newMap[i] name the finger read from pin A{i} before and after.
+ */
+export function remapLeftCalibration(oldMap: (keyof SensorReading)[], newMap: (keyof SensorReading)[]) {
+  const cal = getLeftCalibration();
+  if (!cal || oldMap.every((k, i) => k === newMap[i])) return;
+  const open = { ...cal.open };
+  const closed = { ...cal.closed };
+  oldMap.forEach((oldK, i) => {
+    open[newMap[i]] = cal.open[oldK];
+    closed[newMap[i]] = cal.closed[oldK];
+  });
+  setLeftCalibration({ open, closed });
+}
+
 /** Left glove readings scaled onto the rules' range using its own calibration (unchanged if none). */
 export function calibrateLeft(s: SensorReading, cal = getLeftCalibration()): SensorReading {
   if (!cal) return s;
