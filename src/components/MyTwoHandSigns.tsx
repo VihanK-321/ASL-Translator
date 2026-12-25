@@ -152,7 +152,7 @@ export const TwoHandRecorder: React.FC<{ rightShape: string | null; leftShape: s
       )}
       {saved && (
         <p role="status" className="flex items-center gap-2 text-[14px] font-semibold text-emerald-800">
-          <Check className="w-4 h-4" aria-hidden="true" /> Saved "{saved}". Sign it on Sign to Speech: hold the left
+          <Check className="w-4 h-4 shrink-0" aria-hidden="true" /> Saved "{saved}". Sign it on Sign to Speech: hold the left
           shape, then make the right one (within {(holdMs / 1000).toFixed(1)} s, the left-hand time).
         </p>
       )}
