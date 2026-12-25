@@ -15404,7 +15404,7 @@ export const EXTRA_DICTIONARY: Record<string, string[]> = {
   'where does it hurt': ['where', 'hurt'],
   'time for bed': ['time', 'sleep'],
   'make your bed': ['make', 'bed'],
-  'clean your room': ['clean', 'your', 'room'],
+  'clean your room': ['clean', 'you', 'room'],
   'im running late': ['me', 'late'],
   'wait for me': ['wait', 'me'],
   'its your turn': ['you', 'turn'],
