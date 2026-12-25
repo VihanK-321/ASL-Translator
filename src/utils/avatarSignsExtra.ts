@@ -9844,6 +9844,7 @@ export const EXTRA_DICTIONARY: Record<string, string[]> = {
   'what kind': ['category', 'what'],
   'what kind of': ['category', 'what'],
   'kind of': ['littlebit'],
+  'kind of you': ['kindheart', 'you'],
   'these kinds of': ['category'],
   'i lost my keys': ['my', 'key', 'lost'],
 
