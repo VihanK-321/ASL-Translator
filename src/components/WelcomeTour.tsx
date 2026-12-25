@@ -43,6 +43,12 @@ const STEPS: { page: TourPage; at?: string[]; title: string; text: string }[] = 
     text: 'Connect your glove here and check that it reads each finger. This page has the user guide too.',
   },
   {
+    page: 'setup',
+    at: ['[data-tour="connect"]', '[data-tour="device"]'],
+    title: 'Have a second glove?',
+    text: 'It\u2019s optional. Connect it here as your left glove, and the app can also read two-handed signs, like HELP.',
+  },
+  {
     page: 'trainer',
     at: ['[data-tour="lessons"]'],
     title: 'Practice signing',
