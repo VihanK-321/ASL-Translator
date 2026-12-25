@@ -17,7 +17,7 @@ import { numberSign } from '../utils/numberSigns.ts';
 import { soundFx } from '../utils/soundEffects.ts';
 import { PHRASE_VIDEOS } from './PhraseVideoLessons.tsx';
 import { toCaption } from './Conversation.tsx';
-import { AVATAR_SIGNS, AvatarSign, planSigning, playAvatarSign, sentenceMood, setAvatarMood, signDuration, SIGN_EASE_IN, SIGN_EASE_OUT } from '../utils/avatarSigns.ts';
+import { AVATAR_SIGNS, AvatarSign, planSigning, playAvatarSign, sentenceMood, sentenceStep, setAvatarMood, signDuration, SIGN_EASE_IN, SIGN_EASE_OUT } from '../utils/avatarSigns.ts';
 import { isAppleMobile } from '../utils/gloveLink.ts';
 import { HOME_SCREEN_DICTATION, isHomeScreenApp } from '../utils/homeScreen.ts';
 import { toAslOrder, useAIEnabled } from '../utils/ai.ts';
@@ -379,7 +379,9 @@ export const TwoWayIntercom: React.FC<TwoWayIntercomProps> = ({
       return;
     }
     showStep(idx);
-    playbackTimerRef.current = setTimeout(() => runFrom(idx + 1), stepMs(idx));
+    const ms = stepMs(idx);
+    sentenceStep(ms / 1000);
+    playbackTimerRef.current = setTimeout(() => runFrom(idx + 1), ms);
   };
 
   const startFingerspellSequence = (text: string) => {

@@ -17,6 +17,7 @@ import {
   LETTER_AIMS,
   onAvatarMood,
   onAvatarSign,
+  onSentenceStep,
   playAvatarSign,
   SPELL,
   type SignKey,
@@ -2239,17 +2240,26 @@ export const Hand3DVisualizer: React.FC<Hand3DVisualizerProps> = ({
     // holds still through a sentence and only backs off if a wider sign comes along.
     const signed = new Set<AvatarSign>();
     let framed = { y: CAMERA_Y, z: camera.position.z, count: 0, aspect: 0 };
+    let stepEnds = -Infinity;
+    let letterFramed = -Infinity;
+    const unsubscribeSteps = onSentenceStep((seconds) => {
+      stepEnds = performance.now() / 1000 + seconds;
+    });
     const moveCamera = (now: number) => {
-      if (now > shot.until && signed.size) {
+      // Mid-sentence, stay close until the next step has had time to begin
+      if (now > shot.until && now > stepEnds + 0.5 && signed.size) {
         signed.clear();
         framed.count = 0;
       }
       if (play.sign && !play.sign.id.startsWith('letter-')) {
         signed.add(play.sign);
         shot.until = now + CLOSE_UP_HOLD;
-      } else if (letterAtRef.current + CLOSE_UP_HOLD > Math.max(now, shot.until)) {
+      }
+      // A new letter counts even while the sign before it is still easing away
+      if (letterAtRef.current > letterFramed && letterAtRef.current + CLOSE_UP_HOLD > now) {
+        letterFramed = letterAtRef.current;
         signed.add(SPELLING);
-        shot.until = letterAtRef.current + CLOSE_UP_HOLD;
+        shot.until = Math.max(shot.until, letterFramed + CLOSE_UP_HOLD);
       }
       if (body.ready && (framed.count !== signed.size || framed.aspect !== camera.aspect)) {
         framed = { ...closeUp(signed), count: signed.size, aspect: camera.aspect };
@@ -2618,6 +2628,7 @@ export const Hand3DVisualizer: React.FC<Hand3DVisualizerProps> = ({
       disposed = true;
       unsubscribeSigns();
       unsubscribeMood();
+      unsubscribeSteps();
       cancelAnimationFrame(animationFrameId);
       resizeObserver.disconnect();
 

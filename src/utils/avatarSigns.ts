@@ -3747,6 +3747,18 @@ export function onAvatarMood(f: MoodListener): () => void {
   return () => moodListeners.delete(f);
 }
 
+// A sentence being signed or spelled out: the camera stays close through its pauses, however slow
+type StepListener = (seconds: number) => void;
+const stepListeners = new Set<StepListener>();
+/** Another step of a sentence has begun and will last this long. */
+export function sentenceStep(seconds: number): void {
+  stepListeners.forEach((f) => f(seconds));
+}
+export function onSentenceStep(f: StepListener): () => void {
+  stepListeners.add(f);
+  return () => stepListeners.delete(f);
+}
+
 /** The face a whole sentence needs: wh-questions lower the brows, other questions raise them. */
 export function sentenceMood(text: string): FaceExpression | null {
   const words = normalise(text).split(' ');
