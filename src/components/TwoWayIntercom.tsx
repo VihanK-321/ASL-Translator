@@ -17,7 +17,7 @@ import { numberSign } from '../utils/numberSigns.ts';
 import { soundFx } from '../utils/soundEffects.ts';
 import { PHRASE_VIDEOS } from './PhraseVideoLessons.tsx';
 import { toCaption } from './Conversation.tsx';
-import { AvatarSign, planSigning, playAvatarSign, sentenceMood, setAvatarMood, signDuration } from '../utils/avatarSigns.ts';
+import { AVATAR_SIGNS, AvatarSign, planSigning, playAvatarSign, sentenceMood, setAvatarMood, signDuration, SIGN_EASE_OUT } from '../utils/avatarSigns.ts';
 import { isAppleMobile } from '../utils/gloveLink.ts';
 import { HOME_SCREEN_DICTATION, isHomeScreenApp } from '../utils/homeScreen.ts';
 import { toAslOrder, useAIEnabled } from '../utils/ai.ts';
@@ -308,8 +308,12 @@ export const TwoWayIntercom: React.FC<TwoWayIntercomProps> = ({
   if (activeWord && !stepsRef.current.length) stepsRef.current = buildSteps(activeWord);
 
   // How long each step stays up. Speed buttons scale whole signs too (Normal = 1200 ms per letter).
-  const stepMs = (step: Step) =>
-    step.kind === 'sign' ? signDuration(step.sign, 1200 / playbackSpeedMs) * 1000 + 150 : playbackSpeedMs;
+  const stepMs = (step: Step) => {
+    if (step.kind === 'sign') return signDuration(step.sign, 1200 / playbackSpeedMs) * 1000 + 150;
+    // J and Z are drawn in the air: wait until the drawing is done before the next letter
+    const drawn = step.kind === 'letter' ? AVATAR_SIGNS[`letter-${step.char.toLowerCase()}`] : undefined;
+    return drawn ? Math.max(playbackSpeedMs, (signDuration(drawn) - SIGN_EASE_OUT) * 1000) : playbackSpeedMs;
+  };
 
   const showStep = (idx: number) => {
     const step = stepsRef.current[idx];
