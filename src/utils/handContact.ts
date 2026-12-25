@@ -115,11 +115,18 @@ for (let x = -1; x <= 1; x++)
 const add = (a: Vec, b: Vec, k = 1): Vec => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k];
 const far2 = (a: Vec, b: Vec) => (a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2 + (a[2] - b[2]) ** 2;
 
+/** How much worse a direction is than its length says */
+const awkward = (mirrored: HandsMoment['mirrored'], d: Vec) =>
+  !mirrored || d === APART ? 1 : mirrored === 'crossed' && !d[0] && !d[1] ? 8 : 100;
+
 export interface HandsMoment {
   R: Capsule[];
   L: Capsule[];
-  /** The hands are mirror images: they should part evenly, so their fingers stay level */
-  mirrored: boolean;
+  /**
+   * Set when the hands are mirror images. Side by side they part straight sideways; crossed (as in
+   * LOVE) one goes in front of the other. Either way neither ends up higher, so the fingers stay level.
+   */
+  mirrored: 'beside' | 'crossed' | null;
 }
 
 /**
@@ -147,7 +154,7 @@ export function* separateHands(moments: HandsMoment[]): Generator<void, Vec[]> {
         deep = -pairGap(pairs, d[0] * t, d[1] * t, d[2] * t, t);
       }
       if (deep <= SOFT && !(mirrored && d === APART)) shortest = Math.min(shortest, t);
-      out.push({ at: [d[0] * t, d[1] * t, d[2] * t], cost: t * t * (mirrored && d !== APART ? 8 : 1) + (deep > SOFT ? 5 : 0) });
+      out.push({ at: [d[0] * t, d[1] * t, d[2] * t], cost: t * t * awkward(mirrored, d) + (deep > SOFT ? 5 : 0) });
     }
     ways.push(out);
   }

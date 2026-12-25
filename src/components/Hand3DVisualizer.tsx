@@ -2056,13 +2056,14 @@ export const Hand3DVisualizer: React.FC<Hand3DVisualizerProps> = ({
       let shift: Vec[] = at.map(() => [0, 0, 0]);
       // Same shape, level with each other, and facing as in a mirror
       const flip = (v: THREE.Vector3) => new THREE.Vector3(-v.x, v.y, v.z);
-      const mirrored = at.map(
-        ({ R, L }) =>
+      const mirrored = at.map(({ R, L }) => {
+        const same =
           R!.shape === L!.shape &&
           Math.hypot(R!.pos.y - L!.pos.y, R!.pos.z - L!.pos.z) < 0.12 * u &&
           fingersOf('Right', R!.q).dot(flip(fingersOf('Left', L!.q))) > 0.9 &&
-          palmOf('Right', R!.q).dot(flip(palmOf('Left', L!.q))) > 0.85
-      );
+          palmOf('Right', R!.q).dot(flip(palmOf('Left', L!.q))) > 0.85;
+        return !same ? null : R!.pos.x < L!.pos.x - 0.05 * u ? ('beside' as const) : ('crossed' as const);
+      });
       const moments = () =>
         at.map((m, i) => ({
           R: skinAt('Right', m.R!, new THREE.Vector3(...shift[i]).multiplyScalar(share * u)),
