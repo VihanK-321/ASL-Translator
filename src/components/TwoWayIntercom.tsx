@@ -17,7 +17,7 @@ import { numberSign } from '../utils/numberSigns.ts';
 import { soundFx } from '../utils/soundEffects.ts';
 import { PHRASE_VIDEOS } from './PhraseVideoLessons.tsx';
 import { toCaption } from './Conversation.tsx';
-import { AVATAR_SIGNS, AvatarSign, planSigning, playAvatarSign, sentenceMood, setAvatarMood, signDuration, SIGN_EASE_OUT } from '../utils/avatarSigns.ts';
+import { AVATAR_SIGNS, AvatarSign, planSigning, playAvatarSign, sentenceMood, setAvatarMood, signDuration, SIGN_EASE_IN, SIGN_EASE_OUT } from '../utils/avatarSigns.ts';
 import { isAppleMobile } from '../utils/gloveLink.ts';
 import { HOME_SCREEN_DICTATION, isHomeScreenApp } from '../utils/homeScreen.ts';
 import { toAslOrder, useAIEnabled } from '../utils/ai.ts';
@@ -308,8 +308,27 @@ export const TwoWayIntercom: React.FC<TwoWayIntercomProps> = ({
   if (activeWord && !stepsRef.current.length) stepsRef.current = buildSteps(activeWord);
 
   // How long each step stays up. Speed buttons scale whole signs too (Normal = 1200 ms per letter).
-  const stepMs = (step: Step) => {
-    if (step.kind === 'sign') return signDuration(step.sign, 1200 / playbackSpeedMs) * 1000 + 150;
+  // Signs flow into each other: the hands stay up between words and travel straight to the next one.
+  const pace = playbackSpeedMs / 1200;
+  const flowInto = (idx: number) => {
+    const steps = stepsRef.current;
+    return {
+      lead: steps[idx - 2]?.kind === 'sign' ? Math.min(0.8, Math.max(0.4, 0.5 * pace)) : SIGN_EASE_IN,
+      more: idx < steps.length - 1,
+    };
+  };
+  const stepMs = (idx: number) => {
+    const step = stepsRef.current[idx];
+    if (step.kind === 'sign') {
+      const { lead, more } = flowInto(idx);
+      const whole = signDuration(step.sign, 1 / pace) - SIGN_EASE_IN + lead;
+      return (more ? whole - SIGN_EASE_OUT : whole + 0.15) * 1000;
+    }
+    // Next to a whole sign the gap is a short beat, not the pause between two spelled words
+    if (step.kind === 'space') {
+      if (stepsRef.current[idx - 1]?.kind === 'sign') return Math.min(500, 180 * pace);
+      if (stepsRef.current[idx + 1]?.kind === 'sign') return Math.min(playbackSpeedMs, 350 * pace);
+    }
     // J and Z are drawn in the air: wait until the drawing is done before the next letter
     const drawn = step.kind === 'letter' ? AVATAR_SIGNS[`letter-${step.char.toLowerCase()}`] : undefined;
     return drawn ? Math.max(playbackSpeedMs, (signDuration(drawn) - SIGN_EASE_OUT) * 1000) : playbackSpeedMs;
@@ -323,7 +342,7 @@ export const TwoWayIntercom: React.FC<TwoWayIntercomProps> = ({
       onFingerspellLetter(step.char);
       soundFx.playLetterBlip();
     } else if (step.kind === 'sign') {
-      playAvatarSign(step.sign, 1200 / playbackSpeedMs);
+      playAvatarSign(step.sign, 1 / pace, flowInto(idx));
       soundFx.playLetterBlip();
     }
   };
@@ -360,7 +379,7 @@ export const TwoWayIntercom: React.FC<TwoWayIntercomProps> = ({
       return;
     }
     showStep(idx);
-    playbackTimerRef.current = setTimeout(() => runFrom(idx + 1), stepMs(stepsRef.current[idx]));
+    playbackTimerRef.current = setTimeout(() => runFrom(idx + 1), stepMs(idx));
   };
 
   const startFingerspellSequence = (text: string) => {

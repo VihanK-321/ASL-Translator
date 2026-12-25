@@ -1882,12 +1882,30 @@ export const Hand3DVisualizer: React.FC<Hand3DVisualizerProps> = ({
     const fingersOf = (side: Side, q: THREE.Quaternion) => frames[side].Y.clone().applyQuaternion(q);
     const palmOf = (side: Side, q: THREE.Quaternion) => frames[side].Z.clone().applyQuaternion(q).negate();
 
+    const ARM_BONES = ['Arm', 'ForeArm', 'Hand'];
+    const MORE_HOLD = 0.8; // seconds; then they lower anyway (playback was paused)
     // The sign being played, if any
-    const play = { sign: null as AvatarSign | null, start: 0, speed: 1 };
-    const unsubscribeSigns = onAvatarSign((sign, speed) => {
+    const play = {
+      sign: null as AvatarSign | null,
+      start: 0,
+      speed: 1,
+      lead: SIGN_EASE_IN,
+      hold: 0, // how long the hands wait at the end for whatever follows
+      // Both arms as they were when the sign began: it moves on from there, not from rest
+      from: {} as Record<string, THREE.Quaternion>,
+    };
+    const unsubscribeSigns = onAvatarSign((sign, speed, flow) => {
       play.sign = sign;
       play.start = performance.now();
       play.speed = speed;
+      play.lead = flow.lead ?? SIGN_EASE_IN;
+      play.hold = flow.more ? MORE_HOLD : 0;
+      play.from = {};
+      for (const side of ['Right', 'Left'])
+        for (const n of ARM_BONES) {
+          const b = mBones[side + n];
+          if (b) play.from[side + n] = b.quaternion.clone();
+        }
       setSigningLabel(sign.id.startsWith('letter-') ? null : sign.label);
       if (!sign.id.startsWith('letter-')) {
         restRef.current = { on: true, since: performance.now() };
@@ -1944,6 +1962,25 @@ export const Hand3DVisualizer: React.FC<Hand3DVisualizerProps> = ({
       settled.set(sign, known);
       return out;
     };
+    // Progress along one step of a sign. Where the hand carries on the same way through a key it keeps
+    // its speed instead of stopping there; it still comes to rest where it turns back or holds.
+    const glide = (u: number, m0: number, m1: number) => {
+      const u2 = u * u;
+      const u3 = u2 * u;
+      return (u3 - 2 * u2 + u) * m0 + (3 * u2 - 2 * u3) + (u3 - u2) * m1;
+    };
+    // The speed to pass key b at, given the steps either side of it (never so fast it overshoots)
+    const passing = (before: number, tBefore: number, after: number, tAfter: number) =>
+      before * after <= 0 ? 0 : 2 / (tBefore / before + tAfter / after);
+    const slope = (speed: number, dt: number, move: number) =>
+      Math.abs(move) < 1e-6 ? 0 : Math.min(3, Math.max(0, (speed * dt) / move));
+    const turnOf = (a: THREE.Quaternion, b: THREE.Quaternion) => {
+      const d = b.clone().multiply(a.clone().invert());
+      if (d.w < 0) d.set(-d.x, -d.y, -d.z, -d.w);
+      const v = new THREE.Vector3(d.x, d.y, d.z);
+      const l = v.length();
+      return l < 1e-6 ? v.set(0, 0, 0) : v.multiplyScalar((2 * Math.atan2(l, d.w)) / l);
+    };
     const placedHand = (sign: AvatarSign, which: 'r' | 'l', t: number, side: Side): HandSample | null => {
       const ks = sign.keys.filter((key) => key[which]);
       const rig = armRig(side);
@@ -1956,17 +1993,34 @@ export const Hand3DVisualizer: React.FC<Hand3DVisualizerProps> = ({
       while (i < last - 1 && t >= ks[i + 1].t) i++;
       const A = hs[i];
       const B = hs[i + 1];
-      const e = smooth((t - ks[i].t) / Math.max(1e-3, ks[i + 1].t - ks[i].t));
-      const pos = A.pos.clone().lerp(B.pos, e);
+      const gapT = (j: number) => Math.max(1e-3, ks[j + 1].t - ks[j].t);
+      const dt = gapT(i);
+      const u = Math.min(1, Math.max(0, (t - ks[i].t) / dt));
+      const before = i > 0 ? hs[i - 1] : null;
+      const after = i + 2 <= last ? hs[i + 2] : null;
+      const along = (k: 'x' | 'y' | 'z') => {
+        const move = B.pos[k] - A.pos[k];
+        const v0 = before ? passing(A.pos[k] - before.pos[k], gapT(i - 1), move, dt) : 0;
+        const v1 = after ? passing(move, dt, after.pos[k] - B.pos[k], gapT(i + 1)) : 0;
+        return A.pos[k] + move * glide(u, slope(v0, dt, move), slope(v1, dt, move));
+      };
+      const pos = new THREE.Vector3(along('x'), along('y'), along('z'));
+      // Turning, the same way: it carries on through a key if the next turn is about the same axis
+      const turn = turnOf(A.q, B.q);
+      const size = turn.length();
+      const turning = (other: THREE.Vector3) => (size < 1e-6 ? 0 : other.dot(turn) / size);
+      const w0 = before ? passing(turning(turnOf(before.q, A.q)), gapT(i - 1), size, dt) : 0;
+      const w1 = after ? passing(size, dt, turning(turnOf(B.q, after.q)), gapT(i + 1)) : 0;
+      const e = glide(u, slope(w0, dt, size), slope(w1, dt, size));
       // Longer moves swing slightly forward, the way an arm travels, rather than in a ruler line
       const far = A.pos.distanceTo(B.pos);
-      if (far > 0.8 * body.unit) pos.z += 0.16 * far * Math.sin(Math.PI * e);
+      if (far > 0.8 * body.unit) pos.z += 0.16 * far * Math.sin(Math.PI * smooth(u)) ** 2;
       return {
         pos,
         q: A.q.clone().slerp(B.q, e),
         swivel: A.swivel + (B.swivel - A.swivel) * e,
         curl: A.curl + (B.curl - A.curl) * e,
-        shape: e < 0.5 ? A.shape : B.shape,
+        shape: u < 0.5 ? A.shape : B.shape,
       };
     };
     // A hand shape with its straight fingers bent further at the knuckles
@@ -2124,6 +2178,7 @@ export const Hand3DVisualizer: React.FC<Hand3DVisualizerProps> = ({
     };
     interface SignFrame {
       w: number;
+      entering: boolean; // still moving into the sign from the pose before it
       holding: boolean;
       R: HandSample | null;
       L: HandSample | null;
@@ -2219,17 +2274,21 @@ export const Hand3DVisualizer: React.FC<Hand3DVisualizerProps> = ({
       if (!body.ready || !frames.Right.ready) return null;
       const el = (now - play.start) / 1000;
       const last = sign.keys[sign.keys.length - 1]?.t ?? 0;
-      const playEnd = SIGN_EASE_IN + last / play.speed;
+      const signed = play.lead + last / play.speed;
+      // A letter has come up: the wait is over, and the hands move on to it
+      if (play.hold && el > signed && !restRef.current.on) play.hold = Math.min(play.hold, el - signed);
+      const playEnd = signed + play.hold;
       if (el >= playEnd + SIGN_EASE_OUT) {
         play.sign = null;
         setSigningLabel(null);
         return null;
       }
-      const t = Math.min(last, Math.max(0, (el - SIGN_EASE_IN) * play.speed));
+      const t = Math.min(last, Math.max(0, (el - play.lead) * play.speed));
       if (frames.Left.ready) contactPlan(sign, 6);
-      const w = el < SIGN_EASE_IN ? smooth(el / SIGN_EASE_IN) : el > playEnd ? 1 - smooth((el - playEnd) / SIGN_EASE_OUT) : 1;
+      const w = el < play.lead ? smooth(el / play.lead) : el > playEnd ? 1 - smooth((el - playEnd) / SIGN_EASE_OUT) : 1;
       return {
         w,
+        entering: el < play.lead,
         holding: el <= playEnd,
         R: sampleHand(sign, 'r', t, 'Right'),
         L: frames.Left.ready ? sampleHand(sign, 'l', t, 'Left') : null,
@@ -2255,7 +2314,6 @@ export const Hand3DVisualizer: React.FC<Hand3DVisualizerProps> = ({
       }
       return base;
     };
-    const ARM_BONES = ['Arm', 'ForeArm', 'Hand'];
     const LEFT_FINGER_BONES = [
       ...FINGER_NAMES.flatMap((n) => [1, 2, 3].map((j) => `LeftHand${n}${j}`)),
       'LeftHandThumb1',
@@ -2320,6 +2378,16 @@ export const Hand3DVisualizer: React.FC<Hand3DVisualizerProps> = ({
       });
     };
 
+    // Fingers follow their next shape through a second, trailing pose, so they start moving gently
+    // instead of at full speed
+    const easePose = (cur: HandPose, aim: HandPose, tgt: HandPose, f: number) => {
+      lerpPose(aim, tgt, ease(f));
+      lerpPose(cur, aim, ease(f));
+    };
+    const copyPose = (p: HandPose): HandPose => JSON.parse(JSON.stringify(p));
+    const leftAim = copyPose(leftPose);
+    const rightAim = copyPose(currentPoseRef.current);
+
     // Blend the sign's arm poses over the letter pose already set this frame
     const applySign = (sf: SignFrame) => {
       avatarRoot.updateMatrixWorld(true);
@@ -2329,8 +2397,17 @@ export const Hand3DVisualizer: React.FC<Hand3DVisualizerProps> = ({
       ];
       for (const [side, smp] of sides) {
         const rig = armRig(side);
-        if (!smp || !rig) continue;
-        const saved = ARM_BONES.map((n) => mBones[side + n]?.quaternion.clone());
+        if (!rig) continue;
+        const from = ARM_BONES.map((n) => (sf.entering ? play.from[side + n] : undefined));
+        if (!smp) {
+          // An arm this sign doesn't use settles from the last one instead of dropping
+          ARM_BONES.forEach((n, i) => {
+            const b = mBones[side + n];
+            if (b && from[i]) b.quaternion.copy(from[i]!.clone().slerp(b.quaternion, sf.w));
+          });
+          continue;
+        }
+        const saved = ARM_BONES.map((n, i) => from[i]?.clone() ?? mBones[side + n]?.quaternion.clone());
         applyArm(side, rig, poseArm(rig.build, side, smp.pos, fingersOf(side, smp.q), palmOf(side, smp.q), smp.swivel));
         ARM_BONES.forEach((n, i) => {
           const b = mBones[side + n];
@@ -2338,15 +2415,25 @@ export const Hand3DVisualizer: React.FC<Hand3DVisualizerProps> = ({
           if (b && s0) b.quaternion.copy(s0.slerp(b.quaternion, sf.w));
         });
       }
-      // Left hand shape, eased in from (and back to) her relaxed hand
-      if (sf.L && frames.Left.ready) {
-        lerpPose(leftPose, curledPose(sf.L), ease(0.2));
-        poseFingers('Left', leftPose);
-        for (const n of LEFT_FINGER_BONES) {
-          const b = mBones[n];
-          const r = mRest[n];
-          if (b && r) b.quaternion.copy(r.clone().slerp(b.quaternion, sf.w));
-        }
+    };
+    // The left hand's shape eases in from his relaxed hand, stays through signs that follow on, and
+    // eases back afterwards
+    let leftShapeW = 0;
+    const applyLeftShape = (sf: SignFrame | null) => {
+      if (!frames.Left.ready) return;
+      const used = !!sf?.L && sf.holding;
+      if (sf?.L) easePose(leftPose, leftAim, curledPose(sf.L), 0.34);
+      leftShapeW += ((used ? 1 : 0) - leftShapeW) * ease(0.16);
+      if (leftShapeW < 0.002 && !used) {
+        if (leftShapeW) for (const n of LEFT_FINGER_BONES) if (mBones[n] && mRest[n]) mBones[n].quaternion.copy(mRest[n]);
+        leftShapeW = 0;
+        return;
+      }
+      poseFingers('Left', leftPose);
+      for (const n of LEFT_FINGER_BONES) {
+        const b = mBones[n];
+        const r = mRest[n];
+        if (b && r) b.quaternion.copy(r.clone().slerp(b.quaternion, leftShapeW));
       }
     };
 
@@ -2403,15 +2490,17 @@ export const Hand3DVisualizer: React.FC<Hand3DVisualizerProps> = ({
 
       // A whole sign in progress takes over the arms and sets the hand shape
       const signFrame = sampleSign(performance.now());
+      // Read from the ref: this loop is set up once, so the state itself would never change here
+      const atRest = restRef.current.on;
       const shapeTarget =
         signFrame && signFrame.holding && signFrame.R
           ? curledPose(signFrame.R)
-          : resting
+          : atRest
             ? shapePose('REST')
             : targetPoseRef.current;
 
       // Smooth joint interpolation (0.15 = quick, natural fingerspelling transition)
-      lerpPose(currentPoseRef.current, shapeTarget, ease(signFrame ? 0.22 : 0.16));
+      easePose(currentPoseRef.current, rightAim, shapeTarget, signFrame ? 0.36 : 0.28);
       const pose = currentPoseRef.current;
 
       // Gentle idle life: a slow head tilt and breathing
@@ -2487,9 +2576,10 @@ export const Hand3DVisualizer: React.FC<Hand3DVisualizerProps> = ({
       placeUpperArm();
       if (modelReady) {
         poseMichelle(pose);
-        applyRest(resting, tNow);
-        applyLetterAim(signFrame || resting ? undefined : LETTER_AIMS[shownLetterRef.current ?? ''], tNow);
+        applyRest(atRest, tNow);
+        applyLetterAim(signFrame || atRest ? undefined : LETTER_AIMS[shownLetterRef.current ?? ''], tNow);
         if (signFrame) applySign(signFrame);
+        applyLeftShape(signFrame);
         updateFace(faceTarget(signFrame), tNow);
         if (mBones.Head) {
           // Idle drift, plus the face's head moves: tilt, a nod for yes, a shake for no

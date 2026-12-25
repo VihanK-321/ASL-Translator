@@ -3714,20 +3714,26 @@ export function playPhrase(text: string, speed = 1, reveal = false): boolean {
 }
 
 /** Time the avatar needs for a sign, in seconds, including easing in and out. */
-export const SIGN_EASE_IN = 0.35;
-export const SIGN_EASE_OUT = 0.4;
+export const SIGN_EASE_IN = 0.45;
+export const SIGN_EASE_OUT = 0.5;
 export function signDuration(sign: AvatarSign, speed = 1): number {
   const last = sign.keys[sign.keys.length - 1]?.t ?? 0;
   return SIGN_EASE_IN + last / speed + SIGN_EASE_OUT;
 }
 
 // A tiny message line from the app to the avatar on screen
-type Listener = (sign: AvatarSign, speed: number) => void;
+export interface SignFlow {
+  /** Seconds to move into the sign from wherever the hands are */
+  lead?: number;
+  /** Another sign or letter follows: keep the hands up for it instead of lowering them */
+  more?: boolean;
+}
+type Listener = (sign: AvatarSign, speed: number, flow: SignFlow) => void;
 const listeners = new Set<Listener>();
 
 /** Ask the avatar to sign this. `speed` 1 is normal; 0.5 is half speed. */
-export function playAvatarSign(sign: AvatarSign, speed = 1): void {
-  listeners.forEach((f) => f(sign, speed));
+export function playAvatarSign(sign: AvatarSign, speed = 1, flow: SignFlow = {}): void {
+  listeners.forEach((f) => f(sign, speed, flow));
 }
 
 // A sentence's mood (a question) shows on her face across all its signs and spelled words
