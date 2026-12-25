@@ -22,6 +22,18 @@ import {
   type SignKey,
 } from '../utils/avatarSigns.ts';
 import { settleArm, poseArm, type ArmBuild, type ArmPose } from '../utils/armPose.ts';
+import { FITTED_SHAPES } from '../utils/avatarHandShapes.ts';
+import {
+  closeGap,
+  separateHands,
+  smoothPath,
+  FINGER_RADII,
+  FOREARM_RADIUS,
+  PALM_RADIUS,
+  TIP_LENGTHS,
+  type Capsule,
+  type Vec,
+} from '../utils/handContact.ts';
 import { motionReduced } from '../utils/a11y.ts';
 import {
   Maximize2,
@@ -75,8 +87,26 @@ interface HandPose {
 // Helper: map degrees to radians
 const deg = (degrees: number) => (degrees * Math.PI) / 180;
 
-// High-fidelity ASL Letter Joint Poses with physically accurate thumb kinematics
+// A hand shape, with its thumb and closed fingers fitted to the avatar's own hand
 function getLetterPose(letter: string): HandPose {
+  const pose = drawnLetterPose(letter);
+  const fit = FITTED_SHAPES[letter.toUpperCase()];
+  if (!fit) return pose;
+  const [cmcSpread, cmcOpposition, cmcForward, mcp, ip] = fit.thumb.map(deg);
+  const bend = (f: FingerPose, to?: number[]): FingerPose =>
+    to ? { ...f, mcp: deg(to[0]), pip: deg(to[1]), dip: deg(to[2]) } : f;
+  return {
+    ...pose,
+    thumb: { cmcSpread, cmcOpposition, cmcForward, mcp, ip },
+    index: bend(pose.index, fit.index),
+    middle: bend(pose.middle, fit.middle),
+    ring: bend(pose.ring, fit.ring),
+    pinky: bend(pose.pinky, fit.pinky),
+  };
+}
+
+// The joint angles of each letter and hand shape as first drawn
+function drawnLetterPose(letter: string): HandPose {
   const l = letter.toUpperCase();
 
   // Baseline open relaxed hand
@@ -1914,7 +1944,7 @@ export const Hand3DVisualizer: React.FC<Hand3DVisualizerProps> = ({
       settled.set(sign, known);
       return out;
     };
-    const sampleHand = (sign: AvatarSign, which: 'r' | 'l', t: number, side: Side): HandSample | null => {
+    const placedHand = (sign: AvatarSign, which: 'r' | 'l', t: number, side: Side): HandSample | null => {
       const ks = sign.keys.filter((key) => key[which]);
       const rig = armRig(side);
       if (!ks.length || !rig) return null;
@@ -1945,6 +1975,151 @@ export const Hand3DVisualizer: React.FC<Hand3DVisualizerProps> = ({
       if (h.curl < 0.03) return p;
       const bend = (f: FingerPose): FingerPose => (f.mcp < 0.6 ? { ...f, mcp: f.mcp + h.curl } : f);
       return { ...p, index: bend(p.index), middle: bend(p.middle), ring: bend(p.ring), pinky: bend(p.pinky) };
+    };
+    // The skin around one hand shape, as capsules in the hand's own space (palm centre, unscaled)
+    interface HandSkin {
+      parts: { a: THREE.Vector3; b: THREE.Vector3; r: number }[];
+    }
+    const skins = new Map<string, HandSkin>();
+    const handSkin = (side: Side, h: HandSample): HandSkin => {
+      const id = `${side} ${h.shape} ${h.curl < 0.03 ? 0 : h.curl.toFixed(1)}`;
+      const known = skins.get(id);
+      if (known) return known;
+      const hand = mBones[`${side}Hand`]!;
+      const bones = Object.keys(FINGER_RADII).flatMap((f) => [1, 2, 3].map((i) => mBones[`${side}Hand${f}${i}`]!));
+      const now = bones.map((b) => b.quaternion.clone());
+      poseFingers(side, curledPose(h));
+      hand.updateMatrixWorld(true);
+      const u = body.unit;
+      const turn = avatarQuat(hand).invert();
+      const wrist = toAvatarSpace(hand);
+      const mid = frames[side].Y.clone().multiplyScalar(0.45); // wrist to palm centre, as in armRig
+      const local = (v: THREE.Vector3) => v.sub(wrist).applyQuaternion(turn).divideScalar(u).sub(mid);
+      const root = mid.clone().negate();
+      const parts: HandSkin['parts'] = [];
+      for (const f of Object.keys(FINGER_RADII)) {
+        const [j1, j2, j3] = [1, 2, 3].map((i) => local(toAvatarSpace(mBones[`${side}Hand${f}${i}`]!)));
+        const last = mBones[`${side}Hand${f}3`]!;
+        // The fingertip carries on the way the last joint points
+        const dir = last.position.clone().applyQuaternion(mRest[`${side}Hand${f}3`].clone().invert()).normalize();
+        dir.applyQuaternion(avatarQuat(last)).applyQuaternion(turn);
+        const [r1, r2, r3] = FINGER_RADII[f];
+        parts.push({ a: j1, b: j2, r: r1 }, { a: j2, b: j3, r: r2 });
+        parts.push({ a: j3, b: j3.clone().addScaledVector(dir, TIP_LENGTHS[f] - r3), r: r3 });
+        if (f !== 'Thumb') parts.push({ a: root.clone().lerp(j1, 0.25), b: j1, r: PALM_RADIUS });
+      }
+      bones.forEach((b, i) => b.quaternion.copy(now[i]));
+      hand.updateMatrixWorld(true);
+      const skin = { parts };
+      skins.set(id, skin);
+      return skin;
+    };
+    // Where a placed hand's skin is, in half shoulder widths, after his arm has reached for it
+    const skinAt = (side: Side, h: HandSample, shift: THREE.Vector3): Capsule[] => {
+      const b = armRig(side)!.build;
+      const p = poseArm(b, side, h.pos.clone().add(shift), fingersOf(side, h.q), palmOf(side, h.q), h.swivel);
+      const q = handQuatFor(side, p.fingers, p.palmN);
+      const u = body.unit;
+      const at = p.wrist.clone().addScaledVector(p.fingers, b.palm).divideScalar(u);
+      const caps = handSkin(side, h).parts.map(({ a, b: e, r }): Capsule => {
+        const A = a.clone().applyQuaternion(q).add(at);
+        const B = e.clone().applyQuaternion(q).add(at);
+        return [A.x, A.y, A.z, B.x, B.y, B.z, r];
+      });
+      const E = p.elbow.clone().lerp(p.wrist, 0.35).divideScalar(u);
+      const W = p.wrist.clone().divideScalar(u);
+      caps.push([E.x, E.y, E.z, W.x, W.y, W.z, FOREARM_RADIUS]);
+      return caps;
+    };
+    // How far each hand is moved through a sign so the two meet at the skin (see utils/handContact.ts)
+    const CONTACT_STEP = 0.08;
+    interface HandShifts {
+      r: Vec[];
+      l: Vec[];
+    }
+    function* planShifts(sign: AvatarSign): Generator<void, HandShifts | null> {
+      const end = sign.keys[sign.keys.length - 1]?.t ?? 0;
+      const n = Math.ceil(end / CONTACT_STEP) + 1;
+      if (!placedHand(sign, 'r', 0, 'Right')) return null;
+      yield;
+      if (!placedHand(sign, 'l', 0, 'Left')) return null;
+      const at = [...Array(n).keys()].map((i) => {
+        const t = Math.min(end, i * CONTACT_STEP);
+        return { R: placedHand(sign, 'r', t, 'Right'), L: placedHand(sign, 'l', t, 'Left') };
+      });
+      yield;
+      // A hand that holds still stays put; the moving one makes room. Otherwise both give way.
+      const travel = (k: 'R' | 'L') => at.reduce((d, m, i) => d + (i ? m[k]!.pos.distanceTo(at[i - 1][k]!.pos) : 0), 0);
+      const [tr, tl] = [travel('R'), travel('L')];
+      const share = tr + tl < 0.05 * body.unit ? 0.5 : tl < 0.15 * tr ? 1 : tr < 0.15 * tl ? 0 : 0.5;
+      const u = body.unit;
+      let shift: Vec[] = at.map(() => [0, 0, 0]);
+      // Same shape, level with each other, and facing as in a mirror
+      const flip = (v: THREE.Vector3) => new THREE.Vector3(-v.x, v.y, v.z);
+      const mirrored = at.map(
+        ({ R, L }) =>
+          R!.shape === L!.shape &&
+          Math.hypot(R!.pos.y - L!.pos.y, R!.pos.z - L!.pos.z) < 0.12 * u &&
+          fingersOf('Right', R!.q).dot(flip(fingersOf('Left', L!.q))) > 0.9 &&
+          palmOf('Right', R!.q).dot(flip(palmOf('Left', L!.q))) > 0.85
+      );
+      const moments = () =>
+        at.map((m, i) => ({
+          R: skinAt('Right', m.R!, new THREE.Vector3(...shift[i]).multiplyScalar(share * u)),
+          L: skinAt('Left', m.L!, new THREE.Vector3(...shift[i]).multiplyScalar((share - 1) * u)),
+          mirrored: mirrored[i],
+        }));
+      const plus = (more: Vec[]) => {
+        shift = shift.map((v, i) => [v[0] + more[i][0], v[1] + more[i][1], v[2] + more[i][2]]);
+      };
+      const closer = closeGap(moments());
+      if (closer) plus(closer);
+      // Smoothing, and his arms' own limits, can leave a little overlap, so look again
+      for (let pass = 0; pass < 3; pass++) {
+        const more = yield* separateHands(moments());
+        if (!more.some((v) => v[0] || v[1] || v[2])) break;
+        plus(more);
+        if (pass < 2) shift = smoothPath(shift);
+      }
+      return {
+        r: shift.map((v) => [v[0] * share * u, v[1] * share * u, v[2] * share * u]),
+        l: shift.map((v) => [v[0] * (share - 1) * u, v[1] * (share - 1) * u, v[2] * (share - 1) * u]),
+      };
+    }
+    // Working it out takes longer than one frame can spare, so it is done a few milliseconds at a
+    // time while his arms rise into the sign, and eased in once ready
+    interface ContactPlan {
+      work: Generator<void, HandShifts | null>;
+      shifts: HandShifts | null;
+      readyAt: number; // 0 until worked out
+    }
+    const contacts = new WeakMap<AvatarSign, ContactPlan>();
+    const contactPlan = (sign: AvatarSign, spareMs: number): ContactPlan => {
+      let plan = contacts.get(sign);
+      if (!plan) contacts.set(sign, (plan = { work: planShifts(sign), shifts: null, readyAt: 0 }));
+      const stop = performance.now() + spareMs;
+      while (!plan.readyAt && performance.now() < stop) {
+        const step = plan.work.next();
+        if (step.done) {
+          plan.shifts = step.value ?? null;
+          plan.readyAt = performance.now();
+        }
+      }
+      return plan;
+    };
+    const sampleHand = (sign: AvatarSign, which: 'r' | 'l', t: number, side: Side): HandSample | null => {
+      const h = placedHand(sign, which, t, side);
+      const plan = contacts.get(sign);
+      const shifts = plan?.shifts?.[which];
+      if (!h || !shifts) return h;
+      const x = Math.min(shifts.length - 1, Math.max(0, t / CONTACT_STEP));
+      const i = Math.min(shifts.length - 1, Math.floor(x));
+      const A = shifts[i];
+      const B = shifts[Math.min(shifts.length - 1, i + 1)];
+      const e = x - i;
+      const k = smooth((performance.now() - plan!.readyAt) / 200);
+      const by = new THREE.Vector3(A[0] + (B[0] - A[0]) * e, A[1] + (B[1] - A[1]) * e, A[2] + (B[2] - A[2]) * e);
+      return { ...h, pos: h.pos.clone().addScaledVector(by, k) };
     };
     interface SignFrame {
       w: number;
@@ -2050,6 +2225,7 @@ export const Hand3DVisualizer: React.FC<Hand3DVisualizerProps> = ({
         return null;
       }
       const t = Math.min(last, Math.max(0, (el - SIGN_EASE_IN) * play.speed));
+      if (frames.Left.ready) contactPlan(sign, 6);
       const w = el < SIGN_EASE_IN ? smooth(el / SIGN_EASE_IN) : el > playEnd ? 1 - smooth((el - playEnd) / SIGN_EASE_OUT) : 1;
       return {
         w,
