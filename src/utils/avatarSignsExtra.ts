@@ -17635,7 +17635,6 @@ export const EXTRA_DICTIONARY: Record<string, string[]> = {
   saute: ['fry'],
   sauteed: ['fry'],
   meatloaf: ['meat', 'bread'],
-  sashimi: ['not', 'cook', 'fish'],
   kimchi: ['korealand', 'cabbage'],
   quesadilla: ['cheese', 'tortilla'],
   quesadillas: ['cheese', 'tortilla'],
