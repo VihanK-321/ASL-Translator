@@ -12,7 +12,7 @@ import {
   showAvatar,
   signsForPhrase,
 } from './avatarSigns.ts';
-import { digitHand, numberSign } from './numberSigns.ts';
+import { digitHand, joinNumbers, numberSign } from './numberSigns.ts';
 
 /**
  * Signs a sentence back on the avatar and says when each part of it is being signed,
@@ -68,7 +68,8 @@ export function hasSign(word: string): boolean {
 }
 
 /** The signs for one word or phrase, numbers included. Any word with digits in it is not a dictionary word. */
-function wordSigns(text: string): AvatarSign[] | null {
+function wordSigns(phrase: string): AvatarSign[] | null {
+  const text = joinNumbers(phrase);
   const known = /\d/.test(text) ? null : signsForPhrase(text);
   if (known) return known;
   const number = numberSign(text);
@@ -92,6 +93,7 @@ export function planSignBack(words: SentenceWord[]): { sign: AvatarSign; cues: C
       const part = words.slice(i, i + n);
       const phrase = part.map((w) => w.text).join(' ');
       if (/\d/.test(phrase)) continue;
+      if (n === 2 && numberSign(joinNumbers(phrase))) break; // "twenty one" is one number
       const whole = signsForPhrase(phrase);
       const alone = part.reduce((sum, w) => sum + planSigning(w.text).length, 0);
       if (whole && whole.length < alone) break;

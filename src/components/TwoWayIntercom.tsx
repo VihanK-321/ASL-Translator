@@ -13,7 +13,7 @@ import {
   Hand,
   Clock,
 } from 'lucide-react';
-import { numberSign } from '../utils/numberSigns.ts';
+import { joinNumbers, numberSign } from '../utils/numberSigns.ts';
 import { soundFx } from '../utils/soundEffects.ts';
 import { PHRASE_VIDEOS } from './PhraseVideoLessons.tsx';
 import { toCaption } from './Conversation.tsx';
@@ -291,7 +291,7 @@ export const TwoWayIntercom: React.FC<TwoWayIntercomProps> = ({
       else for (const ch of word) steps.push({ kind: 'letter', char: ch });
     };
     // Numbers have signs of their own; the words between them are looked up as usual
-    for (const chunk of text.split(/(\S*\d\S*)/)) {
+    for (const chunk of joinNumbers(text).split(/(\S*\d\S*)/)) {
       if (/\d/.test(chunk)) {
         const whole = numberSign(chunk);
         // "3:30" or "B2": each run of digits is a number, the letters are spelled

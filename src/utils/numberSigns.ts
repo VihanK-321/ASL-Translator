@@ -180,6 +180,21 @@ function ordinalKeys(n: number, ending: string): Part {
   return join([below1000(n, false), ...letters]);
 }
 
+const TENS = 'twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety';
+const ONES = 'one|two|three|four|five|six|seven|eight|nine';
+const ONES_TH = 'first|second|third|fourth|fifth|sixth|seventh|eighth|ninth';
+// "twenty second" with a space may be a length of time, so only "twenty-second" is 22nd
+const COMPOUND = new RegExp(`\\b(${TENS})(?:-(${ONES}|${ONES_TH})|\\s+(?!second\\b)(${ONES}|${ONES_TH}))\\b`, 'gi');
+
+/** Two-part numbers in digits: "twenty-one" is "21" and "twenty-first" is "21st". */
+export function joinNumbers(text: string): string {
+  return text.replace(COMPOUND, (_, tens: string, a?: string, b?: string) => {
+    const ones = (a ?? b ?? '').toLowerCase();
+    const n = WORDS[tens.toLowerCase()] + (WORDS[ones] ?? ORDINALS[ones]);
+    return ones in WORDS ? String(n) : `${n}${['st', 'nd', 'rd'][(n % 10) - 1] ?? 'th'}`;
+  });
+}
+
 const cache = new Map<string, AvatarSign>();
 /** The sign for a number or an ordinal, written in digits or as a word. */
 export function numberSign(word: string): AvatarSign | null {
