@@ -22175,7 +22175,6 @@ export const EXTRA_DICTIONARY: Record<string, string[]> = {
   'shedding its skin': ['shedskinsnake'],
   'shedding skin': ['shedskinsnake'],
   'cat nap': ['sleep'],
-  'cat naps': ['sleep'],
   catnap: ['sleep'],
   catnaps: ['sleep'],
   falafel: ['falafelball'],
