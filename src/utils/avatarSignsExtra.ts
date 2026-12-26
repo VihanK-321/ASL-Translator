@@ -18988,6 +18988,7 @@ export const EXTRA_DICTIONARY: Record<string, string[]> = {
   'recycling bin': ['recycle', 'box'],
   'recycling bins': ['recycle', 'box'],
   'dollar bill': ['onedollar'],
+  'a dollar bill': ['onedollar'],
   'dollar bills': ['onedollar'],
   paperback: ['book'],
   paperbacks: ['book'],
