@@ -16571,6 +16571,13 @@ export const EXTRA_DICTIONARY: Record<string, string[]> = {
   'congratulations on your': ['congratulations'],
 
   // Batch 32
+  'not flawed': ['perfect'],
+  'fell overboard': ['fall', 'water'],
+  'fall overboard': ['fall', 'water'],
+  'falls overboard': ['fall', 'water'],
+  'falling overboard': ['fall', 'water'],
+  'traffic congestion': ['traffic'],
+  'premature': ['early'],
   artery: ['artery'],
   centimeter: ['centimeter'],
   flyswatter: ['flyswatter'],
@@ -16599,7 +16606,7 @@ export const EXTRA_DICTIONARY: Record<string, string[]> = {
   centimetres: ['centimeter'],
   congested: ['congestednose'],
   'nasal congestion': ['congestednose'],
-  'chest congestion': ['congestednose'],
+  'chest congestion': ['chestbody', 'congestednose'],
   cursor: ['cursormouse'],
   dialect: ['dialectspeak'],
   dialects: ['dialectspeak'],
