@@ -154,9 +154,43 @@ export function asNumber(word: string): string | null {
   return Object.prototype.hasOwnProperty.call(WORDS, w) ? String(WORDS[w]) : null;
 }
 
+const ORDINALS: Record<string, number> = {};
+'first second third fourth fifth sixth seventh eighth ninth tenth eleventh twelfth thirteenth fourteenth fifteenth sixteenth seventeenth eighteenth nineteenth twentieth'
+  .split(' ')
+  .forEach((w, i) => (ORDINALS[w] = i + 1));
+'thirtieth fortieth fiftieth sixtieth seventieth eightieth ninetieth'.split(' ').forEach((w, i) => (ORDINALS[w] = (i + 3) * 10));
+
+/** "8th" or "eighth" as its number and ending; null when the word isn't an ordinal. */
+function asOrdinal(word: string): { n: number; ending: string } | null {
+  const w = word.toLowerCase().replace(/[.,!?;:]+$/, '');
+  const m = /^(\d{1,3})(st|nd|rd|th)$/.exec(w);
+  if (m && Number(m[1]) > 0) return { n: Number(m[1]), ending: m[2].toUpperCase() };
+  return Object.prototype.hasOwnProperty.call(ORDINALS, w) ? { n: ORDINALS[w], ending: ['ST', 'ND', 'RD'][ORDINALS[w] - 1] ?? 'TH' } : null;
+}
+
+/** 1st to 9th twist from palm out to palm in; from 10th up the ending is spelled after the number. */
+function ordinalKeys(n: number, ending: string): Part {
+  if (n < 10) {
+    const at = (palm: V3): HandKey => ({ pos: [0.45, 0.4, 1.7], fingers: [-0.1, 0.9, 0.2], palm, shape: SHAPES[n] });
+    return [{ t: 0, r: at(OUTWARD) }, { t: 0.3, r: at(INWARD) }, { t: 0.65, r: at(INWARD) }];
+  }
+  const letters = [...ending].map((ch, i) =>
+    still(ch === 'H' ? { ...hand('H', [0.1, 0, -1], 0.1 + i * 0.1), fingers: [-1, 0, 0.15] } : hand(ch, OUTWARD, 0.1 + i * 0.1)),
+  );
+  return join([below1000(n, false), ...letters]);
+}
+
 const cache = new Map<string, AvatarSign>();
-/** The sign for a number, written in digits or as a word. */
+/** The sign for a number or an ordinal, written in digits or as a word. */
 export function numberSign(word: string): AvatarSign | null {
+  const ordinal = asOrdinal(word);
+  if (ordinal) {
+    const { n, ending } = ordinal;
+    const id = `ordinal-${n}${ending}`;
+    let sign = cache.get(id);
+    if (!sign) cache.set(id, (sign = { id, label: `${n}${ending}`, keys: ordinalKeys(n, ending) }));
+    return sign;
+  }
   const n = asNumber(word);
   if (n === null) return null;
   const year = isYear(word);
