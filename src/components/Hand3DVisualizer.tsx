@@ -1656,6 +1656,7 @@ export const Hand3DVisualizer: React.FC<Hand3DVisualizerProps> = ({
       setBone('RightForeArm', c.fore[0] * D, c.fore[1] * D, c.fore[2] * D);
       setBone('LeftArm', c.lArm[0] * D, c.lArm[1] * D, c.lArm[2] * D);
       setBone('LeftForeArm', c.lFore[0] * D, c.lFore[1] * D, c.lFore[2] * D);
+      setBone('LeftHand', 0, 0, 0); // or his wrist would keep the bend of the last two-handed sign
       if (!frames.Right.ready) measureHand('Right');
       const hand = mBones.RightHand;
       const fore = mBones.RightForeArm;
