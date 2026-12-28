@@ -25966,6 +25966,8 @@ export const EXTRA_DICTIONARY: Record<string, string[]> = {
   handspring: ['handspringflip'],
   'cold feet': ['cold', 'footbody'],
   'court trial': ['judge'],
+  'free trial': ['free', 'try'],
+  'free trials': ['free', 'try'],
   cord: ['cablecord'],
   cords: ['cablecord'],
   'not heavy rain': ['not', 'downpourrain'],
