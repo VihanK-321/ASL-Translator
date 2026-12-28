@@ -7,7 +7,9 @@ Reads your Arduino flex-sensor glove over USB and translates ASL fingerspelling 
 1. Double-click **Start ASL Translator.bat**.
 2. The app opens at http://localhost:3000 in Chrome or Edge. Keep the black server window open while you use it.
 3. With no internet, choose **Continue as Guest** or **Launch Instant Offline Simulator** on the login screen.
-4. Plug in the glove, close the Arduino IDE Serial Monitor, then click **Connect Arduino Glove via USB**.
+4. Plug in the glove, close the Arduino IDE Serial Monitor, then click **Connect glove** and pick it.
+   After that it connects by itself when the app opens or the glove is plugged in. Press **Disconnect** before
+   uploading new code to the Arduino.
 
 Needs Node.js, installed at `C:\Program Files\nodejs` (get it from https://nodejs.org). The first time,
 with internet, run `npm install --ignore-scripts` in this folder; the launcher then builds `dist/`

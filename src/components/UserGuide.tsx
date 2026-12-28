@@ -78,7 +78,7 @@ export const UserGuide: React.FC<{
           <>Put the glove on and plug it into your computer or Android phone with its USB cable.</>,
           <>
             Go to <strong>Setup → Connect</strong>, press <strong>Connect glove</strong> and pick the glove from the
-            list.
+            list. After that it connects by itself when you open the app or plug it in.
           </>,
           <>Sign a letter to check it works. Then you're ready.</>,
         ]}
@@ -152,7 +152,8 @@ export const UserGuide: React.FC<{
       <p>
         With a second glove on your left hand, the app can read signs that use both hands. Connect the right glove
         first, then <strong>Connect left glove</strong> (in Setup → Connect, or the Gloves panel on Sign to Speech).
-        Your right hand still fingerspells as usual.
+        Your right hand still fingerspells as usual. If both gloves use the same kind of Arduino, pick the right one
+        yourself each time you open the app; the left one then follows by itself.
       </p>
       <p>
         To make a two-handed sign, hold the left hand's shape, then make the right hand's shape and hold it. The app
@@ -205,6 +206,14 @@ export const UserGuide: React.FC<{
         <li>
           <strong>Won't connect:</strong> use Chrome or Edge, close the Arduino Serial Monitor if it's open, and try
           the cable in another USB port.
+        </li>
+        <li>
+          <strong>Doesn't connect by itself:</strong> pick it once with Connect glove. You may need to do that again after
+          using another USB port or browser.
+        </li>
+        <li>
+          <strong>Can't upload code to the glove:</strong> press Disconnect in the app first; only one program can use the
+          glove at a time.
         </li>
         <li>
           <strong>One finger never changes:</strong> a sensor wire may be loose. Run Finger check in Setup → Calibrate.

@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Usb, CheckCircle2, AlertCircle, ExternalLink, HelpCircle, Play, Hand } from 'lucide-react';
-import { connectGlove, disconnectGlove, handleGloveLine, useGloveStatus, type GloveSide } from '../utils/gloveLink.ts';
+import { connectGlove, disconnectAndForget, handleGloveLine, useGloveStatus, type GloveSide } from '../utils/gloveLink.ts';
 import { READABLE_TWO_HAND_SIGNS } from '../utils/twoHandSigns.ts';
 import { LeftHoldSetting } from './LeftGloveCalibration.tsx';
 
@@ -167,7 +167,7 @@ export const ConnectControls: React.FC<{ big?: boolean; side?: GloveSide }> = ({
     <div className="space-y-3">
       {status.connected ? (
         <button
-          onClick={() => disconnectGlove(side)}
+          onClick={() => disconnectAndForget(side)}
           className={`${size} rounded-xl font-semibold bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100 transition-colors cursor-pointer`}
         >
           Disconnect {which}
@@ -185,6 +185,14 @@ export const ConnectControls: React.FC<{ big?: boolean; side?: GloveSide }> = ({
           <Usb className="w-4 h-4" />
           {status.connecting ? 'Connecting…' : `Connect ${which}`}
         </button>
+      )}
+      {status.connected && status.remembered && (
+        <p className="text-[12px] text-slate-500">Connects by itself next time. Disconnect turns that off.</p>
+      )}
+      {!status.connected && status.pickIt && !status.error && (
+        <p className="text-[12px] text-slate-500">
+          Your browser can't tell which glove is which. Press the button and pick this one.
+        </p>
       )}
       {status.error && (
         <div className="flex items-start gap-2 p-3 bg-rose-50 border border-rose-200 rounded-xl text-xs text-rose-800">

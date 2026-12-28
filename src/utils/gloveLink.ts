@@ -20,6 +20,10 @@ export interface GloveStatus {
   supported: boolean;
   /** The browser blocks USB here (an embedded preview). */
   blocked: boolean;
+  /** This glove will connect by itself next time */
+  remembered: boolean;
+  /** Both gloves look the same to the browser, so the user has to pick this one */
+  pickIt: boolean;
   error?: string;
 }
 
@@ -58,15 +62,25 @@ interface Link {
   reader: any;
   keepReading: boolean;
   readLoopDone: Promise<void> | null;
+  /** The device this glove last used since the page opened */
+  lastPort: any;
   lastSerialLetterAt: number;
 }
 const newLink = (): Link => ({
-  status: { connected: false, connecting: false, supported: getSerialApi() !== null, blocked: false },
+  status: {
+    connected: false,
+    connecting: false,
+    supported: getSerialApi() !== null,
+    blocked: false,
+    remembered: false,
+    pickIt: false,
+  },
   listeners: new Set(),
   port: null,
   reader: null,
   keepReading: false,
   readLoopDone: null,
+  lastPort: null,
   lastSerialLetterAt: 0,
 });
 const links: Record<GloveSide, Link> = { right: newLink(), left: newLink() };
@@ -81,6 +95,7 @@ let handlers: Handlers | null = null;
 /** The app registers where letters and readings go (once, at the top). */
 export function setGloveHandlers(h: Handlers | null): void {
   handlers = h;
+  if (h) startAutoConnect();
 }
 
 /** One line from a glove (or the simulator): a letter, a word sign, or five raw readings. */
@@ -164,9 +179,15 @@ export async function disconnectGlove(side: GloveSide = 'right'): Promise<void> 
   if (p) setStatus(side, { connected: false });
 }
 
+/** The Disconnect button: the glove also stays disconnected until it is connected by hand again. */
+export async function disconnectAndForget(side: GloveSide): Promise<void> {
+  forgetGlove(side);
+  await disconnectGlove(side);
+}
+
 export async function connectGlove(side: GloveSide = 'right'): Promise<void> {
   const l = links[side];
-  const other = links[side === 'right' ? 'left' : 'right'];
+  const other = links[otherSide(side)];
   const serialApi = getSerialApi();
   if (!serialApi) {
     setStatus(side, {
@@ -176,14 +197,13 @@ export async function connectGlove(side: GloveSide = 'right'): Promise<void> {
     });
     return;
   }
-  // Room for a few seconds of readings, in case the page is busy (the default holds half a second)
-  const options = serialApi.viaUsb ? { baudRate: 9600 } : { baudRate: 9600, bufferSize: 4096 }; // matching Serial.begin(9600)
   let p: any = null;
   try {
     setStatus(side, { error: undefined, blocked: false, connecting: true });
+    await opening;
     if (l.port) await disconnectGlove(side);
     p = await serialApi.api.requestPort();
-    if (other.port && p === other.port) {
+    if (samePort(p, other.port)) {
       setStatus(side, {
         connecting: false,
         error: `That one is already connected as your ${side === 'right' ? 'left' : 'right'} glove. Pick the other glove in the list.`,
@@ -191,24 +211,21 @@ export async function connectGlove(side: GloveSide = 'right'): Promise<void> {
       return;
     }
     try {
-      await p.open(options);
+      await p.open(openOptions(serialApi.viaUsb));
     } catch (err: any) {
       // Port left open by an earlier session of this page: close and retry once.
       if (err.name === 'InvalidStateError') {
         await p.close().catch(() => {});
-        await p.open(options);
+        await p.open(openOptions(serialApi.viaUsb));
       } else {
         throw err;
       }
     }
-    l.port = p;
-    l.keepReading = true;
-    setStatus(side, { connected: true, connecting: false });
-    const done = readLoop(side, p);
-    l.readLoopDone = done;
+    rememberGlove(side, p);
+    const done = listenTo(side, p);
+    // With this glove known, a second one that looks the same must be the other hand
+    void autoConnect();
     await done;
-    // Loop ended without the user pressing Disconnect: the glove went away.
-    if (l.port === p) await disconnectGlove(side);
   } catch (err: any) {
     setStatus(side, { connecting: false });
     if (err.name === 'NotFoundError') {
@@ -242,10 +259,135 @@ export async function connectGlove(side: GloveSide = 'right'): Promise<void> {
   }
 }
 
+/** Reads an open port until the glove is disconnected or unplugged. */
+async function listenTo(side: GloveSide, p: any): Promise<void> {
+  const l = links[side];
+  l.port = p;
+  l.lastPort = p;
+  l.keepReading = true;
+  setStatus(side, { connected: true, connecting: false, pickIt: false, error: undefined });
+  const done = readLoop(side, p);
+  l.readLoopDone = done;
+  await done;
+  // Loop ended without the user pressing Disconnect: the glove went away.
+  if (l.port === p) await disconnectGlove(side);
+}
+
+// Room for a few seconds of readings, in case the page is busy (the default holds half a second)
+const openOptions = (viaUsb: boolean) =>
+  viaUsb ? { baudRate: 9600 } : { baudRate: 9600, bufferSize: 4096 }; // matching Serial.begin(9600)
+
+// --- Connecting by itself: a glove picked once connects again when the app opens or it is plugged in ---
+
+const SIDES = ['right', 'left'] as const;
+const otherSide = (side: GloveSide): GloveSide => (side === 'right' ? 'left' : 'right');
+const savedKey = (side: GloveSide) => `asl-glove-${side}`;
+
+/** The kind of USB device. Websites can't see COM numbers or which of two equal boards this is. */
+function kindOf(p: any): string | null {
+  const { usbVendorId: v, usbProductId: d } = p?.getInfo?.() ?? {};
+  return v === undefined ? null : `${v}:${d}`;
+}
+function savedKind(side: GloveSide): string | null {
+  try {
+    return localStorage.getItem(savedKey(side));
+  } catch {
+    return null;
+  }
+}
+function rememberGlove(side: GloveSide, p: any): void {
+  const kind = kindOf(p);
+  if (!kind) return forgetGlove(side);
+  try {
+    localStorage.setItem(savedKey(side), kind);
+    setStatus(side, { remembered: true });
+  } catch {
+    // Storage is off: connect by hand each time
+  }
+}
+function forgetGlove(side: GloveSide): void {
+  try {
+    localStorage.removeItem(savedKey(side));
+  } catch {
+    // Nothing was saved
+  }
+  links[side].lastPort = null;
+  setStatus(side, { remembered: false, pickIt: false });
+}
+
+/** The same device? On Android each look at the list makes new objects for the same USB device. */
+const samePort = (a: any, b: any) => !!a && !!b && (a === b || (!!a.device_ && a.device_ === b.device_));
+
+/** The one allowed device that must be this glove, or null when it isn't there or can't be told apart */
+function findGlove(side: GloveSide, ports: any[]): { port: any; unsure: boolean } {
+  const kind = savedKind(side);
+  const free = ports.filter((p) => kind && kindOf(p) === kind && !SIDES.some((s) => samePort(links[s].port, p)));
+  const other = links[otherSide(side)];
+  const same = free.find((p) => samePort(p, links[side].lastPort));
+  if (same) return { port: same, unsure: false };
+  const others = free.filter((p) => !samePort(p, other.lastPort));
+  const twin = !other.lastPort && savedKind(otherSide(side)) === kind;
+  if (others.length === 1 && !twin) return { port: others[0], unsure: false };
+  return { port: null, unsure: others.length > 0 };
+}
+
+let opening: Promise<unknown> = Promise.resolve();
+
+/** Connects the gloves it is sure about. Quiet when it can't: the Connect button is still there. */
+function autoConnect(): Promise<boolean> {
+  const run = async () => {
+    const serialApi = getSerialApi();
+    if (!serialApi?.api.getPorts || !handlers) return true;
+    let allOpen = true;
+    for (const side of SIDES) {
+      const l = links[side];
+      if (l.port || !savedKind(side)) continue;
+      const ports = (await serialApi.api.getPorts()).filter((p: any) => p.connected !== false);
+      // The user may be choosing a glove right now
+      if (SIDES.some((s) => links[s].status.connecting)) return true;
+      const { port, unsure } = findGlove(side, ports);
+      setStatus(side, { pickIt: unsure });
+      if (!port) continue;
+      try {
+        await port.open(openOptions(serialApi.viaUsb));
+      } catch {
+        // Busy (the Arduino IDE may have it) or not ready yet
+        allOpen = false;
+        continue;
+      }
+      setStatus(side, { remembered: true });
+      void listenTo(side, port);
+    }
+    return allOpen;
+  };
+  const result = opening.then(run).catch(() => true);
+  opening = result;
+  return result;
+}
+
+let autoStarted = false;
+function startAutoConnect(): void {
+  if (autoStarted) return;
+  autoStarted = true;
+  const nav = navigator as any;
+  // Just after it is plugged in a glove may need a moment. Don't keep trying after that: it could
+  // take the port while the Arduino IDE is about to upload.
+  const arrived = async () => {
+    for (const wait of [300, 1200, 3000]) {
+      await new Promise((r) => setTimeout(r, wait));
+      if (await autoConnect()) return;
+    }
+  };
+  (getSerialApi()?.viaUsb ? nav.usb : nav.serial)?.addEventListener?.('connect', arrived);
+  // Coming back to the app, for example after closing the Serial Monitor
+  window.addEventListener('focus', () => void autoConnect());
+  void autoConnect();
+}
+
 // Notice when a glove is unplugged
 if (typeof navigator !== 'undefined') {
   (navigator as any).serial?.addEventListener?.('disconnect', (e: any) => {
-    for (const side of ['right', 'left'] as const) {
+    for (const side of SIDES) {
       if (links[side].port && e.target === links[side].port) disconnectGlove(side);
     }
   });
