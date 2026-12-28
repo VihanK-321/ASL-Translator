@@ -23867,7 +23867,6 @@ export const EXTRA_DICTIONARY: Record<string, string[]> = {
   'cavity filled': ['toothfilling'],
   'get a filling': ['toothfilling'],
   'got a filling': ['toothfilling'],
-  'a filling': ['toothfilling'],
   'filled my cavity': ['toothfilling'],
   'fill my cavity': ['toothfilling'],
   'step aside': ['stepasidev'],
