@@ -449,7 +449,7 @@ export const SensorCalibrationStudio: React.FC<SensorCalibrationStudioProps> = (
                   </div>
                 )}
                 <div
-                  className={`text-[9px] font-bold px-1.5 py-0.5 rounded-md ${
+                  className={`text-[9px] font-bold px-0 sm:px-1.5 py-0.5 rounded-md ${
                     isFlexed
                       ? 'bg-signal-500/20 text-signal-300 border border-signal-500/30'
                       : 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'
