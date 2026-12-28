@@ -89,6 +89,9 @@ interface HandPose {
 const deg = (degrees: number) => (degrees * Math.PI) / 180;
 
 // A hand shape, with its thumb and closed fingers fitted to the avatar's own hand
+/** False for a sign the user recorded and named: its hand shape is only known from the glove. */
+const hasDrawnPose = (name: string) => name.length === 1 || /^(i love you|hi)$/i.test(name);
+
 function getLetterPose(letter: string): HandPose {
   const pose = drawnLetterPose(letter);
   const fit = FITTED_SHAPES[letter.toUpperCase()];
@@ -812,7 +815,7 @@ export const Hand3DVisualizer: React.FC<Hand3DVisualizerProps> = ({
   useEffect(() => {
     const letterToDisplay = manualLetter || targetLetter || detectedLetter;
     setActiveLetterDisplay(letterToDisplay);
-    if (letterToDisplay) {
+    if (letterToDisplay && hasDrawnPose(letterToDisplay)) {
       targetPoseRef.current = getLetterPose(letterToDisplay);
     } else {
       targetPoseRef.current = getSensorsPose(sensors);
