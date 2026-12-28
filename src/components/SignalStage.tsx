@@ -37,6 +37,8 @@ interface Props {
   detectedLetter: string | null;
   /** Letter currently being held but not yet counted (raw-sensor mode). */
   holdingLetter: string | null;
+  /** The ring fills again until the next letter can count */
+  nextIn?: { key: string; ms: number } | null;
   /** Changes every time a new hold starts, to restart the hold ring. */
   holdKey: string;
   holdMs: number;
@@ -54,6 +56,7 @@ export const SignalStage: React.FC<Props> = ({
   sensors,
   detectedLetter,
   holdingLetter,
+  nextIn,
   holdKey,
   holdMs,
   resting,
@@ -84,19 +87,19 @@ export const SignalStage: React.FC<Props> = ({
               >
                 <svg viewBox="0 0 100 100" className="absolute inset-0 w-full h-full -rotate-90">
                   <circle cx="50" cy="50" r="46" fill="none" stroke="rgba(255,255,255,0.08)" strokeWidth="4" />
-                  {holdingLetter && (
+                  {(holdingLetter || nextIn) && (
                     <circle
-                      key={holdKey}
+                      key={holdingLetter ? holdKey : nextIn?.key}
                       cx="50"
                       cy="50"
                       r="46"
                       fill="none"
-                      stroke="#ff5b2e"
+                      stroke={holdingLetter ? '#ff5b2e' : '#ffb59c'}
                       strokeWidth="4"
                       strokeLinecap="round"
                       pathLength={100}
                       className="hold-ring"
-                      style={{ animationDuration: `${holdMs}ms` }}
+                      style={{ animationDuration: `${holdingLetter ? holdMs : nextIn?.ms}ms` }}
                     />
                   )}
                 </svg>
@@ -121,7 +124,17 @@ export const SignalStage: React.FC<Props> = ({
                 </div>
               </div>
               <div className="sm:hidden text-[13px] text-white/70">
-                {holdingLetter ? 'Hold steady…' : letter ? 'Signed' : resting ? 'Hand resting' : 'Make a sign'}
+                {holdingLetter
+                  ? 'Hold steady…'
+                  : letter
+                  ? resting
+                    ? 'Move to sign'
+                    : nextIn
+                    ? 'Signed · next soon'
+                    : 'Signed'
+                  : resting
+                  ? 'Hand resting'
+                  : 'Make a sign'}
               </div>
             </div>
 
@@ -130,7 +143,9 @@ export const SignalStage: React.FC<Props> = ({
                 {holdingLetter
                   ? `Hold steady — ${holdingLetter.toUpperCase()} counts when the ring closes`
                   : letter
-                  ? `Signed ${letter}${lastSource === 'serial' ? ' on the glove' : ''}`
+                  ? `Signed ${letter}${lastSource === 'serial' ? ' on the glove' : ''}${
+                      resting ? '. Move your fingers for the next letter' : nextIn ? ' — next letter when the ring closes' : ''
+                    }`
                   : resting
                   ? 'Hand resting. Move your fingers to sign.'
                   : 'Make a sign with the glove'}

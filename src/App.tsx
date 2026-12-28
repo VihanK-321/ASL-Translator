@@ -382,6 +382,15 @@ function ASLTranslatorApp() {
   // Set in Accessibility settings → Signing speed.
   const HOLD_MS = a11y.holdMs;
   const REPEAT_MS = a11y.repeatMs;
+  // After a letter counts, the ring fills again until the next one: the glove's own wait when it
+  // sends finished letters, or the time until a sign you keep holding repeats.
+  const [nextIn, setNextIn] = useState<{ key: string; ms: number } | null>(null);
+  const startNextRing = useCallback((ms: number) => setNextIn({ key: `next-${Date.now()}`, ms }), []);
+  useEffect(() => {
+    if (!nextIn) return;
+    const t = setTimeout(() => setNextIn(null), nextIn.ms + 200);
+    return () => clearTimeout(t);
+  }, [nextIn]);
   const holdRef = useRef<{ letter: string | null; emittedAt: number }>({ letter: null, emittedAt: 0 });
 
   // A resting hand writes nothing (see idleHand.ts). Practice still reads every shape.
@@ -468,8 +477,11 @@ function ASLTranslatorApp() {
       lastEmitTimeRef.current = Date.now();
       soundFx.playLetterBlip();
       addSigned(letter, twoHanded, 'stream', { ...snapshot });
+      // A hold that has written all it may doesn't repeat again, so there is nothing to wait for
+      if (practisingRef.current || !idle.full()) startNextRing(REPEAT_MS);
+      else setNextIn(null);
     },
-    [withLeftHand, addSigned, idle]
+    [withLeftHand, addSigned, idle, startNextRing, REPEAT_MS]
   );
 
   const sensorsRef = useRef(sensors);
@@ -487,6 +499,7 @@ function ASLTranslatorApp() {
   const atStartPose = sensors === DEFAULT_SENSORS;
   useEffect(() => {
     holdRef.current = { letter: evaluatedLetter, emittedAt: 0 };
+    if (!receivedLetter) setNextIn(null); // the hand moved on
     if (receivedLetter || !evaluatedLetter || isMirrorReceiver || atStartPose || handResting) {
       setHolding(null);
       return;
@@ -520,6 +533,7 @@ function ASLTranslatorApp() {
         endOfMoveRef.current = evaluateSensors(latestReadingRef.current, getAllActiveRules()).detectedLetter;
         holdRef.current = { letter: null, emittedAt: 0 }; // nor does that shape repeat
         setHolding(null);
+        setNextIn(null);
         // The shape it started from, and letters it passed through, aren't part of the sentence
         setTokens((prev) => prev.filter((t) => t.source !== 'stream' || t.timestamp.getTime() < stillSince));
         setStudyLetter(word.toUpperCase());
@@ -540,6 +554,8 @@ function ASLTranslatorApp() {
       if (source === 'serial') {
         const resting = !idle.acceptSerial(rightLetter.toLowerCase(), Date.now()) && !practisingRef.current;
         setHandResting(resting);
+        // The glove waits after every letter it sends, also one that isn't written
+        startNextRing(GLOVE_LETTER_WAIT_MS);
         if (resting) return;
       }
       const { sign: letter, twoHanded } = withLeftHand(rightLetter.toLowerCase());
@@ -556,7 +572,7 @@ function ASLTranslatorApp() {
 
       addSigned(letter, twoHanded, source, matchedRule ? matchedRule.sampleSensors : DEFAULT_SENSORS);
     },
-    [activeRules, withLeftHand, addSigned, idle]
+    [activeRules, withLeftHand, addSigned, idle, startNextRing]
   );
 
   // The glove connection is shared by the whole app, so it stays open across tabs and setup.
@@ -1108,6 +1124,7 @@ function ASLTranslatorApp() {
               detectedLetter={detectedLetter}
               holdingLetter={holding?.letter ?? null}
               holdKey={holding?.key ?? ''}
+              nextIn={nextIn}
               holdMs={HOLD_MS}
               resting={handResting}
               tokens={tokens}
@@ -1311,6 +1328,9 @@ function ASLTranslatorApp() {
     </div>
   );
 }
+
+/** LETTER_DELAY_MS in the Letters code: how long the glove waits after sending a letter */
+const GLOVE_LETTER_WAIT_MS = 2500;
 
 export default function App() {
   return (
