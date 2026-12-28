@@ -32123,7 +32123,6 @@ export const EXTRA_DICTIONARY: Record<string, string[]> = {
   'metamorphic rock': ['metamorphicpress'],
   'metamorphic rocks': ['metamorphicpress'],
   'earths mantle': ['mantleunder'],
-  'the mantle': ['mantleunder'],
   weathering: ['weatheringrub'],
   isthmus: ['isthmusneck'],
   atoll: ['atollring'],
