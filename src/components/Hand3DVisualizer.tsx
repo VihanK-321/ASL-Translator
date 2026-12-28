@@ -1432,6 +1432,7 @@ export const Hand3DVisualizer: React.FC<Hand3DVisualizerProps> = ({
       wh: { raise: -0.9, inner: -0.6, smile: -0.1, open: 0.05, width: 0.95, tilt: 0.1, nod: 0, shake: 0 },
       yn: { raise: 1, inner: 0.1, smile: 0.1, open: 0.08, width: 1, tilt: 0.12, nod: 0, shake: 0 },
       aha: { raise: 0.9, inner: 0, smile: 0.55, open: 0.4, width: 0.9, tilt: -0.05, nod: 0, shake: 0 },
+      wide: { raise: 0.3, inner: 0, smile: 0, open: 1.1, width: 0.95, tilt: 0, nod: 0, shake: 0 },
     };
     const face: FaceParams = { ...EXPRESSIONS.neutral };
 

@@ -52,7 +52,8 @@ export type FaceExpression =
   | 'no'
   | 'wh'
   | 'yn'
-  | 'aha';
+  | 'aha'
+  | 'wide';
 
 export interface AvatarSign {
   id: string;
