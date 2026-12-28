@@ -275,6 +275,10 @@ export const GloveGuide: React.FC<Props & { part: GuidePart; onPart: (p: GuidePa
               S = straight, C = curved, B = bent. Two letters never share a pattern, so a hand shape can only ever
               mean one letter.
             </p>
+            <p className="text-[13px] text-[#5b6372] mt-2">
+              Bending one finger pulls the finger next to it along a little. If your hand matches no letter as it is,
+              fingers that were only pulled along count as straight.
+            </p>
           </div>
 
           {pickedRule && (

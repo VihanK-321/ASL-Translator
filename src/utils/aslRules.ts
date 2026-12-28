@@ -546,6 +546,55 @@ export function getAllActiveRules(): ASLRule[] {
 export const ASL_RULES: ASLRule[] = getAllActiveRules();
 
 /**
+ * Fingers share tendons, so bending one drags the finger next to it along. This is the most a
+ * straight finger may bend, in percent, when its neighbour is fully bent. The ring and little
+ * fingers are dragged most, the index least. The thumb moves on its own.
+ * KEEP IN SYNC with the glove sketch (arduinoSketch.ts and arduino/).
+ */
+export const NEIGHBOUR_PULL: Record<keyof SensorReading, number> = { a: 0, c: 45, d: 50, b: 60, e: 60 };
+
+/** How bent a reading is: 0 = flat hand, 100 = fist. */
+function bendPercent(v: number): number {
+  const p = Math.trunc(((v - STRAIGHT_MAX) * 40) / (BENT_MIN - STRAIGHT_MAX)) + 30;
+  return Math.max(0, Math.min(100, p));
+}
+
+/** Curved fingers whose bend can be explained by a neighbour that is bent further. */
+export function pulledFingers(s: SensorReading): (keyof SensorReading)[] {
+  return PATTERN_FINGERS.filter((f, i) => {
+    if (i === 0 || bendLevel(s[f]) !== 'C') return false;
+    const own = bendPercent(s[f]);
+    const neighbour = Math.max(
+      i > 1 ? bendPercent(s[PATTERN_FINGERS[i - 1]]) : 0,
+      i < 4 ? bendPercent(s[PATTERN_FINGERS[i + 1]]) : 0
+    );
+    return neighbour > own && own * 100 <= NEIGHBOUR_PULL[f] * neighbour;
+  });
+}
+
+/**
+ * The built-in sign a hand makes once pulled fingers count as straight. Straightens as few
+ * fingers as possible, and gives nothing if that could mean two signs. Used only when the
+ * readings match no sign as they are, so it never changes a letter that already works.
+ */
+function matchPulled(s: SensorReading, rules: ASLRule[]): ASLRule | null {
+  const pulled = pulledFingers(s);
+  for (let count = 1; count <= pulled.length; count++) {
+    const found = new Set<ASLRule>();
+    for (let mask = 1; mask < 1 << pulled.length; mask++) {
+      const chosen = pulled.filter((_, i) => mask & (1 << i));
+      if (chosen.length !== count) continue;
+      const straight = { ...s };
+      chosen.forEach((f) => (straight[f] = LEVEL_SAMPLE.S));
+      const rule = rules.find((r) => !r.isCustom && r.evaluator(straight));
+      if (rule) found.add(rule);
+    }
+    if (found.size) return found.size === 1 ? [...found][0] : null;
+  }
+  return null;
+}
+
+/**
  * Evaluates live sensor readings against active dictionary
  */
 export function evaluateSensors(
@@ -566,6 +615,8 @@ export function evaluateSensors(
   }
 
   if (matches.length === 0) {
+    const rule = matchPulled(sensors, rulesToEvaluate);
+    if (rule) return { detectedLetter: rule.letter, rule, allMatches: [rule.letter] };
     return { detectedLetter: null, rule: null, allMatches: [] };
   }
 

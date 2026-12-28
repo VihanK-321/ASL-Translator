@@ -25,6 +25,11 @@ int e = 0; // Little (A4)
 const int STRAIGHT_MAX[5] = { 880, 880, 880, 880, 880 };
 const int BENT_MIN[5]     = { 920, 920, 920, 920, 920 };
 
+// Bending one finger drags the finger next to it along. This is the most a straight finger
+// may bend, in percent, when its neighbour is fully bent (the thumb moves on its own).
+//                            thumb index middle ring little
+const int NEIGHBOUR_PULL[5] = { 0, 45, 50, 60, 60 };
+
 const int HOLD_READS = 5;          // letter must be steady for 5 reads (~0.5 s)
 const int READ_INTERVAL_MS = 100;
 const int LETTER_DELAY_MS = 2500;  // pause after printing a letter
@@ -60,10 +65,59 @@ char zone(int value, int finger) {
   return 'C';
 }
 
-const char* matchLetter() {
-  char shape[6] = { zone(a, 0), zone(c, 1), zone(d, 2), zone(b, 3), zone(e, 4), '\0' };
+const char* findSign(const char* shape) {
   for (int i = 0; i < SIGN_COUNT; i++) {
     if (strcmp(shape, SIGNS[i].pattern) == 0) return SIGNS[i].letter;
+  }
+  return NULL;
+}
+
+// How bent a finger is: 0 = flat hand, 100 = fist
+int bendPercent(int value, int finger) {
+  long p = (long)(value - STRAIGHT_MAX[finger]) * 40 / (BENT_MIN[finger] - STRAIGHT_MAX[finger]) + 30;
+  return constrain(p, 0, 100);
+}
+
+// True if a neighbour that is bent further explains this finger's bend
+bool isPulled(const int* values, int finger) {
+  long own = bendPercent(values[finger], finger);
+  long neighbour = 0;
+  if (finger > 1) neighbour = bendPercent(values[finger - 1], finger - 1);
+  if (finger < 4) {
+    long other = bendPercent(values[finger + 1], finger + 1);
+    if (other > neighbour) neighbour = other;
+  }
+  return neighbour > own && own * 100 <= NEIGHBOUR_PULL[finger] * neighbour;
+}
+
+const char* matchLetter() {
+  char shape[6] = { zone(a, 0), zone(c, 1), zone(d, 2), zone(b, 3), zone(e, 4), '\0' };
+  const char* exact = findSign(shape);
+  if (exact != NULL) return exact;
+
+  // No sign: count fingers that a bent neighbour pulled along as straight. Straighten as few
+  // as possible, and send nothing if that could mean two signs.
+  int values[5] = { a, c, d, b, e };
+  for (int count = 1; count <= 4; count++) {
+    const char* found = NULL;
+    for (int mask = 1; mask < 16; mask++) {
+      char tryShape[6];
+      strcpy(tryShape, shape);
+      int used = 0;
+      bool ok = true;
+      for (int i = 1; i < 5; i++) {
+        if (!(mask & (1 << (i - 1)))) continue;
+        if (shape[i] != 'C' || !isPulled(values, i)) ok = false;
+        tryShape[i] = 'S';
+        used++;
+      }
+      if (!ok || used != count) continue;
+      const char* sign = findSign(tryShape);
+      if (sign == NULL) continue;
+      if (found != NULL) return NULL;
+      found = sign;
+    }
+    if (found != NULL) return found;
   }
   return NULL;
 }
