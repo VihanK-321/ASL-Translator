@@ -8,10 +8,17 @@ import { FingerCheck } from './FingerCheck.tsx';
 const SETUP_DONE_KEY = 'asl_glove_setup_done';
 const SETUP_SHOWN_KEY = 'asl_glove_setup_shown';
 
-/** Show the setup pop-up on every sign-in (not on a reload), until it is closed for that sign-in. */
+// Opening the app again offers setup again, even in a tab where it was closed before. Only a
+// refresh keeps it closed (that includes the refresh for a new version).
+try {
+  const visit = performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined;
+  if (visit?.type === 'navigate') sessionStorage.removeItem(SETUP_SHOWN_KEY);
+} catch {}
+
+/** Show the setup pop-up on every sign-in and each time the app is opened (not on a refresh), until it is closed. */
 export function shouldOfferSetup(): boolean {
   try {
-    // Every sign-in, until it's closed for that sign-in (finishing setup doesn't stop it next time)
+    // Finishing setup doesn't stop it next time
     return sessionStorage.getItem(SETUP_SHOWN_KEY) !== '1';
   } catch {
     return false;
