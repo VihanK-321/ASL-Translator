@@ -91,8 +91,8 @@ export const FingerCheck: React.FC<{ currentSensors: SensorReading; side?: Glove
             <Fingerprint className="w-5 h-5" aria-hidden="true" />
           </div>
           <div>
-            <h3 className="text-base font-bold text-[#0d1321]" data-jump-label={left ? 'Left glove finger check' : 'Finger check'}>
-              {left ? 'Left glove finger check' : 'Finger check'}
+            <h3 className="text-base font-bold text-[#0d1321]" data-jump-label={left ? 'Check left glove fingers' : 'Check fingers'}>
+              {left ? 'Check left glove fingers' : 'Check fingers'}
             </h3>
             <p className="text-[13px] text-[#5b6372] max-w-xl">
               {left ? 'Same check for your left glove, with the left glove on. ' : ''}Not sure which sensor went to
@@ -106,7 +106,7 @@ export const FingerCheck: React.FC<{ currentSensors: SensorReading; side?: Glove
             onClick={start}
             className="px-4 py-2 rounded-xl text-sm font-bold bg-signal-600 hover:bg-signal-500 text-white cursor-pointer"
           >
-            {step === 'done' ? 'Check again' : 'Start finger check'}
+            {step === 'done' ? 'Check again' : 'Start check'}
           </button>
         ) : (
           <button

@@ -11,13 +11,13 @@ import { SubTabs } from './PageNav.tsx';
 export type TuneHand = 'right' | 'left';
 
 export const LEFT_PARTS = [
-  { id: 'fingers', label: 'Check fingers' },
   { id: 'range', label: 'Flat hand and fist' },
   { id: 'both', label: 'Two-handed signs' },
+  { id: 'fingers', label: 'Check fingers' },
 ] as const;
 export type LeftPart = (typeof LEFT_PARTS)[number]['id'];
 
-/** Which glove the Calibrate page is about */
+/** Which glove the Tune & my signs page is about */
 export const TuneHandSwitch: React.FC<{ value: TuneHand; onChange: (h: TuneHand) => void }> = ({ value, onChange }) => (
   <div className="grid grid-cols-2 gap-2 max-w-md" role="group" aria-label="Which glove to tune">
     {(['left', 'right'] as const).map((h) => (

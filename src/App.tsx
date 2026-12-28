@@ -122,7 +122,7 @@ const GO_TO = [
         id: `setup/calibrate/${p.id}`,
         label: p.label,
         hint: CALIBRATE_HINTS[p.id]?.hint,
-        keywords: `calibrate ${CALIBRATE_HINTS[p.id]?.keywords ?? ''}`,
+        keywords: `tune calibrate ${CALIBRATE_HINTS[p.id]?.keywords ?? ''}`,
         icon: Plug,
       })),
       { id: 'setup/left/range', label: 'Tune the left glove', hint: 'Flat hand and fist for your second glove, and its timing', keywords: 'calibrate calibration second glove two hands timing', icon: Plug },
@@ -147,7 +147,7 @@ const GO_TO = [
 const MODES: { id: Tab; label: string; hint: string; icon: React.ComponentType<{ className?: string }> }[] = [
   { id: 'glove', label: 'Sign to Speech', hint: 'Your signs, written and spoken', icon: Hand },
   { id: 'intercom', label: 'Speech to Sign', hint: 'Their words, signed and captioned', icon: MessageCircle },
-  { id: 'setup', label: 'Setup', hint: 'Connect, calibrate and user guide', icon: Plug },
+  { id: 'setup', label: 'Setup', hint: 'Connect, tune your glove and user guide', icon: Plug },
   { id: 'trainer', label: 'Practice', hint: 'Letters, words and phrases', icon: GraduationCap },
 ];
 
@@ -185,7 +185,7 @@ function ASLTranslatorApp() {
   const [dismissedNotice, setDismissedNotice] = useState(false);
   const [activeTab, setActiveTab] = useState<Tab>('glove');
   const [setupPart, setSetupPart] = useState<SetupPart>('connect');
-  const [calibratePart, setCalibratePart] = useState<CalibratePart>('fingers');
+  const [calibratePart, setCalibratePart] = useState<CalibratePart>('range');
   const [tuneHand, setTuneHand] = useState<TuneHand>('right');
   const [leftPart, setLeftPart] = useState<LeftPart>('range');
   const [guidePart, setGuidePart] = useState<GuidePart>('basics');
@@ -1178,7 +1178,7 @@ function ASLTranslatorApp() {
               {(
                 [
                   ['connect', 'Connect'],
-                  ['calibrate', 'Calibrate'],
+                  ['calibrate', 'Tune & my signs'],
                   ['guide', 'User guide'],
                 ] as const
               ).map(([id, label]) => (
@@ -1187,7 +1187,7 @@ function ASLTranslatorApp() {
                   role="tab"
                   aria-selected={setupPart === id}
                   onClick={() => setSetupPart(id)}
-                  className={`flex-1 sm:flex-none h-11 px-5 rounded-xl text-[14px] font-semibold cursor-pointer ${
+                  className={`flex-auto sm:flex-none h-11 px-2 sm:px-5 rounded-xl text-[14px] font-semibold cursor-pointer ${
                     setupPart === id ? 'bg-white text-[#0d1321] shadow-sm' : 'text-[#3a4150] hover:text-[#0d1321]'
                   }`}
                 >
@@ -1201,7 +1201,6 @@ function ASLTranslatorApp() {
                 {!isMirrorReceiver && (
                   <section data-tour="connect" className="panel panel-pad">
                     <GloveSetup
-                      sensors={sensors}
                       rawSensors={rightRaw}
                       lastLetter={lastEmittedLetter}
                       letterCount={tokens.length}
@@ -1268,7 +1267,6 @@ function ASLTranslatorApp() {
       <GloveSetupDialog
         open={showSetup && !showTour}
         onClose={closeSetup}
-        sensors={sensors}
         rawSensors={rightRaw}
         lastLetter={lastEmittedLetter}
         letterCount={tokens.length}

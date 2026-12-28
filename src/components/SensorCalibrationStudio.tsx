@@ -41,11 +41,11 @@ import { GloveCalibration } from './GloveCalibration.tsx';
 import { LiveReading, ReadingsNotice } from './GloveReadings.tsx';
 
 export const CALIBRATE_PARTS = [
-  { id: 'fingers', label: 'Check fingers' },
   { id: 'range', label: 'Flat hand and fist' },
   { id: 'record', label: 'Record a sign' },
   { id: 'moving', label: 'Moving signs' },
   { id: 'signs', label: 'My signs' },
+  { id: 'fingers', label: 'Check fingers' },
 ] as const;
 export type CalibratePart = (typeof CALIBRATE_PARTS)[number]['id'];
 
@@ -330,7 +330,7 @@ export const SensorCalibrationStudio: React.FC<SensorCalibrationStudioProps> = (
               )}
             </div>
             <p className="panel-sub">
-              Calibrate the sensors and record your own signs
+              Teach the app your hand and record your own signs
             </p>
           </div>
         </div>
@@ -338,7 +338,7 @@ export const SensorCalibrationStudio: React.FC<SensorCalibrationStudioProps> = (
       </div>
 
       <SubTabs
-        label="Calibrate"
+        label="Right glove"
         value={part}
         onChange={onPart}
         tabs={CALIBRATE_PARTS.map((p) =>

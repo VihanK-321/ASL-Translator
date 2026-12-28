@@ -236,7 +236,7 @@ export const GloveGuide: React.FC<Props & { part: GuidePart; onPart: (p: GuidePa
               aria-valuetext={`${demoValue}, ${demoZone.label}`}
             />
             <p className="text-[13px] text-[#5b6372] mt-1">
-              You can move these lines for your own glove in <strong>Setup → Calibrate</strong>.
+              You can move these lines for your own glove in <strong>Setup → Tune &amp; my signs</strong>.
             </p>
           </div>
         </Section>
@@ -372,7 +372,7 @@ export const GloveGuide: React.FC<Props & { part: GuidePart; onPart: (p: GuidePa
           word to your sentence, with spaces around it.
         </p>
         <div className="rounded-2xl bg-[#fff6f2] border border-[#ffd9cc] p-3 sm:p-4 text-[13px] sm:text-[14px] text-[#3a4150]">
-          <strong>Add your own words</strong> in <strong>Setup → Calibrate</strong>: pick a word such as hello, thank you or
+          <strong>Add your own words</strong> in <strong>Setup → Tune &amp; my signs</strong>: pick a word such as hello, thank you or
           water, make its hand shape, and capture it. If that hand shape is already a letter, the app warns you, because
           saving it would replace the letter.
         </div>
@@ -487,7 +487,7 @@ export const GloveGuide: React.FC<Props & { part: GuidePart; onPart: (p: GuidePa
             <li className="flex gap-2">
               <CheckCircle2 className="w-4 h-4 mt-0.5 text-[#1fb57a] shrink-0" aria-hidden="true" />
               <span>
-                Upload the <strong>Moving signs</strong> code and connect the glove. Setup → Calibrate → Moving signs then
+                Upload the <strong>Moving signs</strong> code and connect the glove. Setup → Tune &amp; my signs → Moving signs then
                 says your motion sensor is working.
               </span>
             </li>

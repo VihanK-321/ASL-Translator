@@ -40,7 +40,7 @@ const STEPS: { page: TourPage; at?: string[]; title: string; text: string }[] = 
     page: 'setup',
     at: ['[data-tour="connect"]', '[data-tour="device"]'],
     title: 'Set up your glove',
-    text: 'Connect your glove here and check that it reads each finger. This page has the user guide too.',
+    text: 'Connect your glove here and teach it your hand. This page has the user guide too.',
   },
   {
     page: 'setup',

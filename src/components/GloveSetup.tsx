@@ -3,7 +3,8 @@ import { ArrowLeft, ArrowRight, Check, Hand, Usb, X } from 'lucide-react';
 import { SensorReading } from '../types.ts';
 import { useGloveStatus } from '../utils/gloveLink.ts';
 import { ConnectControls, ConnectionTips, GloveStatusBadge } from './WebSerialConnector.tsx';
-import { FingerCheck } from './FingerCheck.tsx';
+import { GloveCalibration } from './GloveCalibration.tsx';
+import { ReadingsNotice } from './GloveReadings.tsx';
 
 const SETUP_DONE_KEY = 'asl_glove_setup_done';
 const SETUP_SHOWN_KEY = 'asl_glove_setup_shown';
@@ -43,17 +44,16 @@ function markSetupDone(): void {
   } catch {}
 }
 
-type Step = 'connect' | 'fingers' | 'try' | 'done';
+type Step = 'connect' | 'range' | 'try' | 'done';
 const STEPS: { id: Step; label: string }[] = [
   { id: 'connect', label: 'Connect' },
-  { id: 'fingers', label: 'Fingers' },
+  { id: 'range', label: 'Your hand' },
   { id: 'try', label: 'Try it' },
   { id: 'done', label: 'Done' },
 ];
 
 interface Props {
-  sensors: SensorReading;
-  /** Readings before calibration, for the finger check */
+  /** Readings before calibration, for flat hand and fist */
   rawSensors: SensorReading | null;
   /** The last letter the app got from the glove (or detected), lower case */
   lastLetter: string | null;
@@ -63,8 +63,8 @@ interface Props {
   onFinish: () => void;
 }
 
-/** Three short steps: plug the glove in, check which finger is on which pin, sign a letter. */
-export const GloveSetup: React.FC<Props> = ({ sensors, rawSensors, lastLetter, letterCount, onFinish }) => {
+/** Three short steps: plug the glove in, teach it your flat hand and fist, sign a letter. */
+export const GloveSetup: React.FC<Props> = ({ rawSensors, lastLetter, letterCount, onFinish }) => {
   const status = useGloveStatus();
   const [step, setStep] = useState<Step>('connect');
   const [showTips, setShowTips] = useState(false);
@@ -146,17 +146,14 @@ export const GloveSetup: React.FC<Props> = ({ sensors, rawSensors, lastLetter, l
         </section>
       )}
 
-      {step === 'fingers' && (
-        <section className="space-y-3">
-          <div>
-            <h3 className="font-display text-lg font-bold text-[#0d1321]">Check your fingers</h3>
-            <p className="text-[14px] text-[#3a4150] mt-1">
-              This makes sure each sensor is read as the right finger. It needs the glove to send raw readings; if
-              your glove sends letters, you can skip this.
-            </p>
-          </div>
-          <FingerCheck currentSensors={rawSensors ?? sensors} />
-        </section>
+      {step === 'range' && (
+        <div className="space-y-3">
+          <ReadingsNotice side="right" rawSensors={rawSensors} />
+          {status.connected && rawSensors && <GloveCalibration side="right" rawSensors={rawSensors} />}
+          <p className="text-[13px] text-[#5b6372]">
+            Letters work without this, so you can skip it and do it later in <strong>Setup → Tune &amp; my signs</strong>.
+          </p>
+        </div>
       )}
 
       {step === 'try' && (

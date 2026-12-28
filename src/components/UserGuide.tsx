@@ -183,7 +183,7 @@ export const UserGuide: React.FC<{
       <Steps
         items={[
           <>
-            Go to <strong>Setup → Calibrate → Moving signs</strong> and pick a word.
+            Go to <strong>Setup → Tune &amp; my signs → Moving signs</strong> and pick a word.
           </>,
           <>Press Record and make the sign five times, keeping your hand still after each one.</>,
           <>On Sign to Speech, make the sign and pause. The app writes the word and the avatar signs it.</>,
@@ -195,10 +195,10 @@ export const UserGuide: React.FC<{
       </p>
     </Part>
 
-    <Part icon={Plug} title="Calibrate and your own signs">
+    <Part icon={Plug} title="Tuning and your own signs">
       <p>
-        If letters come out wrong, use <strong>Setup → Calibrate</strong>. <strong>Finger check</strong> fixes sensors
-        that are on the wrong finger, and you can record your own signs (a name sign, for example) so the glove
+        If letters come out wrong, use <strong>Setup → Tune &amp; my signs</strong>. <strong>Flat hand and fist</strong> teaches the app
+        how your hand bends, and <strong>Check fingers</strong> fixes sensors that are on the wrong finger. You can also record your own signs (a name sign, for example) so the glove
         recognises them. If you have a second glove, choose <strong>Left glove</strong> at the top of that page to tune
         it on its own.
       </p>
@@ -219,7 +219,7 @@ export const UserGuide: React.FC<{
           glove at a time.
         </li>
         <li>
-          <strong>One finger never changes:</strong> a sensor wire may be loose. Run Finger check in Setup → Calibrate.
+          <strong>One finger never changes:</strong> a sensor wire may be loose. Run Check fingers in Setup → Tune &amp; my signs.
         </li>
         <li>
           <strong>Wrong letters:</strong> some letters look alike to the glove (like U and V). Pick the right word from

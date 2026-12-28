@@ -29,7 +29,7 @@ const SKETCHES = [
   {
     id: 'asl_glove_sensor_test',
     label: 'Sensor test',
-    about: 'Sends the five raw readings ten times a second. Use it to check wiring and for Finger check.',
+    about: 'Sends the five raw readings ten times a second. Use it to check wiring and for Check fingers.',
     code: testSketch,
   },
 ];
