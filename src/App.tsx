@@ -576,6 +576,15 @@ function ASLTranslatorApp() {
     setShowSetup(false);
   }, []);
 
+  // Signing in to another account while the app is open (Sync with Google) is a new sign-in too
+  const setupForRef = useRef(user?.uid);
+  useEffect(() => {
+    if (!user || user.uid === setupForRef.current) return;
+    setupForRef.current = user.uid;
+    resetSetupOffer();
+    setShowSetup(!isMirrorReceiver);
+  }, [user, isMirrorReceiver]);
+
   // A new account gets a short tour first; the glove pop-up waits until it's closed
   const [showTour, setShowTour] = useState(() => shouldShowTour(user));
   const showTourPage = (page: TourPage) => {
@@ -1289,7 +1298,11 @@ function AppContent() {
   const { user, loading } = useAuth();
   useEffect(() => {
     if (!loading) markLoad(user ? 'Sign-in checked (already signed in)' : 'Sign-in screen shown');
-    if (!loading && !user) prepareAvatarWhileSigningIn();
+    if (!loading && !user) {
+      prepareAvatarWhileSigningIn();
+      // Whoever signs in from here is offered setup, however the last session ended
+      resetSetupOffer();
+    }
   }, [loading, user]);
   useEffect(() => {
     if (user) markLoad('Signed in, app opening');

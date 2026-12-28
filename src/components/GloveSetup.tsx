@@ -9,10 +9,12 @@ const SETUP_DONE_KEY = 'asl_glove_setup_done';
 const SETUP_SHOWN_KEY = 'asl_glove_setup_shown';
 
 // Opening the app again offers setup again, even in a tab where it was closed before. Only a
-// refresh keeps it closed (that includes the refresh for a new version).
+// refresh keeps it closed (that includes the refresh for a new version), not a tab the browser
+// restored or had put to sleep.
 try {
   const visit = performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined;
-  if (visit?.type === 'navigate') sessionStorage.removeItem(SETUP_SHOWN_KEY);
+  const asleep = (document as Document & { wasDiscarded?: boolean }).wasDiscarded;
+  if (visit?.type !== 'reload' || asleep) sessionStorage.removeItem(SETUP_SHOWN_KEY);
 } catch {}
 
 /** Show the setup pop-up on every sign-in and each time the app is opened (not on a refresh), until it is closed. */
