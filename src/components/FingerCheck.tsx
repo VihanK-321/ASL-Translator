@@ -11,7 +11,7 @@ import {
   setPinMap,
   usePinMap,
 } from '../utils/pinMap.ts';
-import { remapLeftCalibration } from '../utils/leftGlove.ts';
+import { remapGloveCalibration } from '../utils/gloveCalibration.ts';
 
 // Finger check: bend one finger at a time and see which wire moves. If the sensors
 // went to other pins than A0 thumb … A4 little, the app reads them the right way
@@ -137,8 +137,8 @@ export const FingerCheck: React.FC<{ currentSensors: SensorReading; side?: Glove
           Using your checked wiring instead of the standard A0 thumb … A4 little.
           <button
             onClick={() => {
-              // The left glove's calibration follows its wiring
-              if (left) remapLeftCalibration(map, DEFAULT_PIN_MAP);
+              // The glove's calibration follows its wiring
+              remapGloveCalibration(side, map, DEFAULT_PIN_MAP);
               resetPinMap(side);
             }}
             className="inline-flex items-center gap-1 font-semibold text-signal-700 hover:underline cursor-pointer"
@@ -236,7 +236,7 @@ export const FingerCheck: React.FC<{ currentSensors: SensorReading; side?: Glove
               ) : (
                 <button
                   onClick={() => {
-                    if (left) remapLeftCalibration(map, result.next);
+                    remapGloveCalibration(side, map, result.next);
                     setPinMap(result.next, side);
                     setSaved(true);
                   }}
@@ -248,7 +248,7 @@ export const FingerCheck: React.FC<{ currentSensors: SensorReading; side?: Glove
               <p className="text-[12px] text-[#5b6372]">
                 {left
                   ? 'This fixes the left glove\'s live readings straight away. Its letter code reads fixed pins, so it needs these readings sent raw to benefit.'
-                  : 'This fixes live finger readings straight away. If your glove runs the letter sketch, export it again from this page and upload it: the new sketch reads each finger from its real pin.'}
+                  : 'This fixes live finger readings straight away. Glove code that sends letters reads fixed pins, so your glove needs to run the Moving signs code to benefit.'}
               </p>
             </>
           )}

@@ -1,14 +1,16 @@
 import React, { useState } from 'react';
 import { Hand, Check, RotateCcw, Timer } from 'lucide-react';
 import type { SensorReading } from '../types.ts';
+import { setGloveCalibration, useGloveCalibration } from '../utils/gloveCalibration.ts';
+import { loadCustomRules } from '../utils/aslRules.ts';
+import { getMovingSigns } from '../utils/movingSigns.ts';
 import {
-  setLeftCalibration,
   setLeftHoldMs,
   useLeftGloveSettings,
   HOLD_MIN_MS,
   HOLD_MAX_MS,
 } from '../utils/leftGlove.ts';
-import { FINGER_NAMES, FINGER_ORDER } from '../utils/pinMap.ts';
+import { FINGER_NAMES, FINGER_ORDER, type GloveHand } from '../utils/pinMap.ts';
 
 /** Slider for how long the left hand's shape keeps counting toward a two-handed sign */
 export const LeftHoldSetting: React.FC<{ compact?: boolean }> = ({ compact }) => {
@@ -42,13 +44,15 @@ export const LeftHoldSetting: React.FC<{ compact?: boolean }> = ({ compact }) =>
   );
 };
 
-/** Flat hand and fist for the left glove, so its readings match the letter rules */
-export const LeftGloveCalibration: React.FC<{ rawSensors: SensorReading | null }> = ({ rawSensors }) => {
-  const { calibration } = useLeftGloveSettings();
+/** Flat hand and fist for one glove, so its readings match the letter rules */
+export const GloveCalibration: React.FC<{ side: GloveHand; rawSensors: SensorReading | null }> = ({ side, rawSensors }) => {
+  const calibration = useGloveCalibration(side);
   const [step, setStep] = useState<'idle' | 'flat' | 'fist'>('idle');
   const [open, setOpen] = useState<SensorReading | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const live = !!rawSensors;
+  // Signs recorded from this glove's readings were saved on the old scale
+  const recorded = side === 'right' && (loadCustomRules().length > 0 || getMovingSigns().length > 0);
 
   const captureFlat = () => {
     if (!rawSensors) return;
@@ -60,28 +64,28 @@ export const LeftGloveCalibration: React.FC<{ rawSensors: SensorReading | null }
     if (!rawSensors || !open) return;
     const still = FINGER_ORDER.filter((k) => Math.abs(rawSensors[k] - open[k]) < 10);
     if (still.length === FINGER_ORDER.length) {
-      setProblem('The readings didn’t change between flat and fist. Check the left glove is on and plugged in, then try again.');
+      setProblem(`The readings didn’t change between flat and fist. Check the ${side} glove is on and plugged in, then try again.`);
       setStep('flat');
       return;
     }
     setProblem(still.length ? `Saved. These fingers barely changed, so they keep their raw readings: ${still.map((k) => FINGER_NAMES[k]).join(', ')}.` : null);
-    setLeftCalibration({ open, closed: { ...rawSensors } });
+    setGloveCalibration(side, { open, closed: { ...rawSensors } });
     setStep('idle');
     setOpen(null);
   };
 
   return (
-    <section className="panel panel-pad space-y-4" aria-labelledby="left-cal-title">
+    <section className="panel panel-pad space-y-4" aria-labelledby="cal-title">
       <div className="panel-head">
         <div className="flex items-center gap-3">
           <div className="panel-icon" aria-hidden="true">
-            <Hand className="-scale-x-100" />
+            <Hand className={side === 'left' ? '-scale-x-100' : ''} />
           </div>
           <div>
-            <h3 id="left-cal-title" className="panel-title">
+            <h3 id="cal-title" className="panel-title">
               Flat hand and fist
             </h3>
-            <p className="panel-sub">So the app knows how your left-hand sensors read</p>
+            <p className="panel-sub">So the app knows how your {side}-hand sensors read</p>
           </div>
         </div>
         {calibration && (
@@ -93,7 +97,7 @@ export const LeftGloveCalibration: React.FC<{ rawSensors: SensorReading | null }
 
       {live && (
         <>
-          <div className="grid grid-cols-5 gap-2" aria-label="Left glove readings now">
+          <div className="grid grid-cols-5 gap-2" aria-label={`${side === 'left' ? 'Left' : 'Right'} glove readings now`}>
             {FINGER_ORDER.map((k) => (
               <div key={k} className="text-center">
                 <div className="text-[11px] text-slate-500">{FINGER_NAMES[k]}</div>
@@ -101,17 +105,23 @@ export const LeftGloveCalibration: React.FC<{ rawSensors: SensorReading | null }
               </div>
             ))}
           </div>
+          {recorded && (
+            <p className="text-[13px] text-slate-600">
+              Calibrating changes the scale your own signs were recorded on. If one stops working afterwards, record it
+              again.
+            </p>
+          )}
           {step === 'idle' && (
             <div className="flex flex-wrap gap-2">
               <button
                 onClick={() => setStep('flat')}
                 className="px-4 py-2 rounded-xl text-sm font-semibold bg-signal-600 text-white hover:bg-signal-700 cursor-pointer"
               >
-                {calibration ? 'Calibrate again' : 'Calibrate left glove'}
+                {calibration ? 'Calibrate again' : `Calibrate ${side} glove`}
               </button>
               {calibration && (
                 <button
-                  onClick={() => setLeftCalibration(null)}
+                  onClick={() => setGloveCalibration(side, null)}
                   className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-sm font-semibold border border-slate-300 text-slate-700 hover:bg-slate-50 cursor-pointer"
                 >
                   <RotateCcw className="w-4 h-4" aria-hidden="true" /> Reset
@@ -125,35 +135,37 @@ export const LeftGloveCalibration: React.FC<{ rawSensors: SensorReading | null }
           {step === 'flat' && (
             <div className="space-y-2" aria-live="polite">
               <p className="text-[14px] text-slate-800">
-                <strong>Step 1 of 2:</strong> hold your left hand flat, fingers straight, then press the button.
+                <strong>Step 1 of 2:</strong> hold your {side} hand flat, fingers straight, then press the button.
               </p>
               <button
                 onClick={captureFlat}
                 className="px-4 py-2 rounded-xl text-sm font-semibold bg-signal-600 text-white hover:bg-signal-700 cursor-pointer"
               >
-                My left hand is flat
+                My {side} hand is flat
               </button>
             </div>
           )}
           {step === 'fist' && (
             <div className="space-y-2" aria-live="polite">
               <p className="text-[14px] text-slate-800">
-                <strong>Step 2 of 2:</strong> now make a tight fist with your left hand, then press the button.
+                <strong>Step 2 of 2:</strong> now make a tight fist with your {side} hand, then press the button.
               </p>
               <button
                 onClick={captureFist}
                 className="px-4 py-2 rounded-xl text-sm font-semibold bg-signal-600 text-white hover:bg-signal-700 cursor-pointer"
               >
-                My left hand is a fist
+                My {side} hand is a fist
               </button>
             </div>
           )}
         </>
       )}
 
-      <div className="pt-3 border-t border-slate-200">
-        <LeftHoldSetting />
-      </div>
+      {side === 'left' && (
+        <div className="pt-3 border-t border-slate-200">
+          <LeftHoldSetting />
+        </div>
+      )}
     </section>
   );
 };

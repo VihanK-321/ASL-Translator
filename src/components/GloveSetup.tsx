@@ -44,6 +44,8 @@ const STEPS: { id: Step; label: string }[] = [
 
 interface Props {
   sensors: SensorReading;
+  /** Readings before calibration, for the finger check */
+  rawSensors: SensorReading | null;
   /** The last letter the app got from the glove (or detected), lower case */
   lastLetter: string | null;
   /** How many letters have arrived so far; goes up by one with each letter, even a repeat */
@@ -53,7 +55,7 @@ interface Props {
 }
 
 /** Three short steps: plug the glove in, check which finger is on which pin, sign a letter. */
-export const GloveSetup: React.FC<Props> = ({ sensors, lastLetter, letterCount, onFinish }) => {
+export const GloveSetup: React.FC<Props> = ({ sensors, rawSensors, lastLetter, letterCount, onFinish }) => {
   const status = useGloveStatus();
   const [step, setStep] = useState<Step>('connect');
   const [showTips, setShowTips] = useState(false);
@@ -144,7 +146,7 @@ export const GloveSetup: React.FC<Props> = ({ sensors, lastLetter, letterCount, 
               your glove sends letters, you can skip this.
             </p>
           </div>
-          <FingerCheck currentSensors={sensors} />
+          <FingerCheck currentSensors={rawSensors ?? sensors} />
         </section>
       )}
 

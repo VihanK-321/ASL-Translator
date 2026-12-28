@@ -1,28 +1,19 @@
 import React, { useState, useEffect } from 'react';
 import { FingerCheck } from './FingerCheck.tsx';
 import { MovingSigns } from './MovingSigns.tsx';
-import { usePinMap, type FingerKey } from '../utils/pinMap.ts';
+import { FINGER_NAMES, usePinMap, type FingerKey } from '../utils/pinMap.ts';
 import {
   Sliders,
-  Download,
-  Copy,
   Check,
-  RotateCcw,
   Sparkles,
   CheckCircle2,
-  FileCode,
   Hand,
-  Activity,
-  Plus,
   Trash2,
   Play,
   Save,
   Radio,
   Cloud,
   Layers,
-  ChevronRight,
-  Info,
-  Zap,
 } from 'lucide-react';
 import { SensorReading, ASLRule } from '../types.ts';
 import { AnimatedNumber } from './AnimatedNumber.tsx';
@@ -35,20 +26,19 @@ import {
   getAllActiveRules,
   subscribeToRulesChange,
   evaluateSensors,
+  zoneName,
   STANDARD_ASL_RULES,
   WORD_SIGN_RULES,
 } from '../utils/aslRules.ts';
-import { generateGloveSketch, zonesFromCalibration } from '../utils/arduinoSketch.ts';
 import {
   syncCustomGestureToCloud,
   deleteCustomGestureFromCloud,
-  syncCalibrationToCloud,
   subscribeToCloudCustomGestures,
-  subscribeToCloudCalibration,
-  SyncedCalibration,
 } from '../utils/firebaseSync.ts';
 import { useAuth } from '../context/AuthContext.tsx';
 import { SubTabs } from './PageNav.tsx';
+import { GloveCalibration } from './GloveCalibration.tsx';
+import { LiveReading, ReadingsNotice } from './GloveReadings.tsx';
 
 export const CALIBRATE_PARTS = [
   { id: 'fingers', label: 'Check fingers' },
@@ -61,6 +51,9 @@ export type CalibratePart = (typeof CALIBRATE_PARTS)[number]['id'];
 
 interface SensorCalibrationStudioProps {
   currentSensors: SensorReading;
+  /** The right glove's readings before its calibration; null when none are coming in */
+  rawSensors: SensorReading | null;
+  shape: string | null;
   onSetSensors?: (sensors: SensorReading) => void;
   onRulesUpdated?: () => void;
   part: CalibratePart;
@@ -92,17 +85,10 @@ const EVERYDAY_WORDS: { word: string; hint: string }[] = [
   { word: 'where is the bathroom', hint: 'A phrase: pick any hand shape you like as its shortcut.' },
 ];
 
-interface FingerCalibration {
-  pin: string;
-  variable: string;
-  name: string;
-  openVal: number;
-  closedVal: number;
-  threshold: number;
-}
-
 export const SensorCalibrationStudio: React.FC<SensorCalibrationStudioProps> = ({
   currentSensors,
+  rawSensors,
+  shape,
   onSetSensors,
   onRulesUpdated,
   part,
@@ -110,18 +96,6 @@ export const SensorCalibrationStudio: React.FC<SensorCalibrationStudioProps> = (
 }) => {
   const { user } = useAuth();
   const pinMap = usePinMap();
-
-  // Calibration baseline
-  const [calibration, setCalibration] = useState<Record<string, FingerCalibration>>({
-    a: { pin: 'A0', variable: 'a', name: 'Thumb', openVal: 850, closedVal: 950, threshold: 900 },
-    c: { pin: 'A1', variable: 'c', name: 'Index', openVal: 840, closedVal: 950, threshold: 900 },
-    d: { pin: 'A2', variable: 'd', name: 'Middle', openVal: 840, closedVal: 950, threshold: 900 },
-    b: { pin: 'A3', variable: 'b', name: 'Ring', openVal: 840, closedVal: 950, threshold: 900 },
-    e: { pin: 'A4', variable: 'e', name: 'Little', openVal: 840, closedVal: 950, threshold: 900 },
-  });
-
-  const [calibStep, setCalibStep] = useState<'flat' | 'fist' | 'done'>('flat');
-  const [copied, setCopied] = useState(false);
 
   // Custom Gesture Recording State
   const [isRecording, setIsRecording] = useState(false);
@@ -153,80 +127,11 @@ export const SensorCalibrationStudio: React.FC<SensorCalibrationStudioProps> = (
       if (onRulesUpdated) onRulesUpdated();
     });
 
-    const unsubCalib = subscribeToCloudCalibration((cloudCalib) => {
-      setCalibration(cloudCalib);
-      setCloudSyncActive(true);
-    });
-
     return () => {
       unsubLocal();
       unsubCloud();
-      unsubCalib();
     };
   }, [onRulesUpdated]);
-
-  // Capture open flat hand
-  const handleCaptureFlat = () => {
-    setCalibration((prev) => ({
-      a: { ...prev.a, openVal: currentSensors.a },
-      c: { ...prev.c, openVal: currentSensors.c },
-      d: { ...prev.d, openVal: currentSensors.d },
-      b: { ...prev.b, openVal: currentSensors.b },
-      e: { ...prev.e, openVal: currentSensors.e },
-    }));
-    soundFx.playCalibrationTone(false);
-    setCalibStep('fist');
-  };
-
-  // Capture tight fist and compute thresholds
-  const handleCaptureFist = () => {
-    const calcThresh = (open: number, closed: number) => Math.round((open + closed) / 2);
-    const updated: Record<string, FingerCalibration> = {
-      a: {
-        ...calibration.a,
-        closedVal: currentSensors.a,
-        threshold: calcThresh(calibration.a.openVal, currentSensors.a),
-      },
-      c: {
-        ...calibration.c,
-        closedVal: currentSensors.c,
-        threshold: calcThresh(calibration.c.openVal, currentSensors.c),
-      },
-      d: {
-        ...calibration.d,
-        closedVal: currentSensors.d,
-        threshold: calcThresh(calibration.d.openVal, currentSensors.d),
-      },
-      b: {
-        ...calibration.b,
-        closedVal: currentSensors.b,
-        threshold: calcThresh(calibration.b.openVal, currentSensors.b),
-      },
-      e: {
-        ...calibration.e,
-        closedVal: currentSensors.e,
-        threshold: calcThresh(calibration.e.openVal, currentSensors.e),
-      },
-    };
-
-    setCalibration(updated);
-    soundFx.playSuccessChime();
-    setCalibStep('done');
-
-    // Sync calibration across devices if authenticated
-    syncCalibrationToCloud(updated as unknown as SyncedCalibration).catch(() => {});
-  };
-
-  const handleResetCalibration = () => {
-    setCalibStep('flat');
-    setCalibration({
-      a: { pin: 'A0', variable: 'a', name: 'Thumb', openVal: 850, closedVal: 950, threshold: 900 },
-      c: { pin: 'A1', variable: 'c', name: 'Index', openVal: 840, closedVal: 950, threshold: 900 },
-      d: { pin: 'A2', variable: 'd', name: 'Middle', openVal: 840, closedVal: 950, threshold: 900 },
-      b: { pin: 'A3', variable: 'b', name: 'Ring', openVal: 840, closedVal: 950, threshold: 900 },
-      e: { pin: 'A4', variable: 'e', name: 'Little', openVal: 840, closedVal: 950, threshold: 900 },
-    });
-  };
 
   // Instant capture of current glove pose
   const handleInstantCapture = () => {
@@ -404,38 +309,6 @@ export const SensorCalibrationStudio: React.FC<SensorCalibrationStudioProps> = (
     }
   };
 
-  // Calibrated glove sketch: same standard-ASL letter table as the app, with each
-  // finger's straight/curved/bent zones taken from this calibration (thirds of open..fist).
-  const generateInoSketch = (): string => {
-    const zone = (k: keyof SensorReading) =>
-      zonesFromCalibration(calibration[k].openVal, calibration[k].closedVal);
-    return generateGloveSketch({
-      header: 'ASL Smart Glove — calibrated standard ASL fingerspelling',
-      zones: { a: zone('a'), c: zone('c'), d: zone('d'), b: zone('b'), e: zone('e') },
-      customRules: loadCustomRules(),
-    });
-  };
-
-  const handleDownloadIno = () => {
-    const code = generateInoSketch();
-    const blob = new Blob([code], { type: 'text/plain;charset=utf-8' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = 'ASL_Glove_CustomCalibrated.ino';
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    URL.revokeObjectURL(url);
-    soundFx.playSuccessChime();
-  };
-
-  const handleCopyCode = () => {
-    navigator.clipboard.writeText(generateInoSketch());
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
-  };
-
   const fingerKeys = ['a', 'c', 'd', 'b', 'e'] as const;
 
   return (
@@ -462,15 +335,6 @@ export const SensorCalibrationStudio: React.FC<SensorCalibrationStudioProps> = (
           </div>
         </div>
 
-        <div className={part === 'range' ? 'flex items-center gap-2' : 'hidden'}>
-          <button
-            onClick={handleResetCalibration}
-            className="px-3 py-1.5 rounded-xl text-xs font-semibold text-slate-500 hover:text-slate-800 hover:bg-slate-100 border border-slate-200 transition-colors flex items-center gap-1.5 cursor-pointer"
-          >
-            <RotateCcw className="w-3.5 h-3.5" />
-            Reset Thresholds
-          </button>
-        </div>
       </div>
 
       <SubTabs
@@ -484,7 +348,7 @@ export const SensorCalibrationStudio: React.FC<SensorCalibrationStudioProps> = (
 
       {/* Finger check: which sensor is on which pin */}
       <div hidden={part !== 'fingers'}>
-        <FingerCheck currentSensors={currentSensors} />
+        <FingerCheck currentSensors={rawSensors ?? currentSensors} />
       </div>
 
       {part === 'moving' && <MovingSigns />}
@@ -571,15 +435,14 @@ export const SensorCalibrationStudio: React.FC<SensorCalibrationStudioProps> = (
         {/* Live Glove Sensor Monitor Ribbon */}
         <div className="grid grid-cols-5 gap-1 sm:gap-3 bg-slate-950/60 p-1.5 sm:p-3 rounded-2xl border border-slate-800">
           {fingerKeys.map((k) => {
-            const f = calibration[k];
             const liveVal = currentSensors[k as keyof SensorReading];
-            const isFlexed = liveVal > f.threshold;
+            const isFlexed = zoneName(liveVal) !== 'Straight';
             const capturedVal = capturedSnapshot ? capturedSnapshot[k as keyof SensorReading] : null;
 
             return (
               <div key={k} className="min-w-0 px-1 py-2 sm:p-2.5 rounded-xl bg-slate-900/90 border border-slate-800 text-center space-y-1">
                 <div className="flex items-center justify-center sm:justify-between text-[11px]">
-                  <span className="font-bold text-slate-300">{f.name}</span>
+                  <span className="font-bold text-slate-300">{FINGER_NAMES[k]}</span>
                   <span className="hidden sm:inline font-mono text-signal-400 font-semibold">A{pinMap.indexOf(k as FingerKey)}</span>
                 </div>
                 <div className="text-xl font-black font-mono text-white"><AnimatedNumber value={liveVal} /></div>
@@ -865,83 +728,13 @@ export const SensorCalibrationStudio: React.FC<SensorCalibrationStudioProps> = (
         )}
       </div>
 
-      {/* ========================================================================= */}
-      {/* SECTION 3: 2-STEP HARDWARE CALIBRATION WIZARD */}
-      {/* ========================================================================= */}
-      <div hidden={part !== 'range'} className="space-y-4">
-        <div>
-          <h3 className="text-sm font-bold text-slate-900">
-            Hardware Sensor Range Calibration
-          </h3>
-          <p className="text-xs text-slate-500">
-            Capture your physical hand baseline to calculate personalized flex thresholds.
-          </p>
+      {part === 'range' && (
+        <div className="space-y-6">
+          <ReadingsNotice side="right" rawSensors={rawSensors} />
+          <GloveCalibration side="right" rawSensors={rawSensors} />
+          {rawSensors && <LiveReading side="right" sensors={currentSensors} shape={shape} />}
         </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {/* Step 1: Open Flat Hand */}
-          <div
-            className={`p-5 rounded-3xl border transition-all ${
-              calibStep === 'flat'
-                ? 'bg-signal-50/70 border-signal-300 ring-2 ring-signal-200 shadow-sm'
-                : 'bg-slate-50 border-slate-200 opacity-80'
-            }`}
-          >
-            <div className="flex items-center justify-between mb-3">
-              <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-signal-100 text-signal-800 uppercase">
-                Step 1: Open Hand Baseline
-              </span>
-              {calibStep !== 'flat' && <CheckCircle2 className="w-4 h-4 text-emerald-600" />}
-            </div>
-
-            <h3 className="text-sm font-bold text-slate-900">Hold Hand Completely Flat</h3>
-            <p className="text-xs text-slate-500 mt-1 mb-4">
-              Keep fingers straight and unbent so the sensors read their baseline resistance.
-            </p>
-
-            <button
-              onClick={handleCaptureFlat}
-              className="w-full py-2.5 px-4 rounded-xl font-bold text-xs bg-signal-600 hover:bg-signal-700 text-white shadow-xs transition-colors flex items-center justify-center gap-2 cursor-pointer"
-            >
-              <Hand className="w-4 h-4" />
-              Capture Open Hand Readings
-            </button>
-          </div>
-
-          {/* Step 2: Tight Fist */}
-          <div
-            className={`p-5 rounded-3xl border transition-all ${
-              calibStep === 'fist'
-                ? 'bg-ink-50/70 border-ink-300 ring-2 ring-ink-200 shadow-sm'
-                : calibStep === 'done'
-                ? 'bg-slate-50 border-slate-200'
-                : 'bg-slate-50/50 border-slate-200 opacity-60'
-            }`}
-          >
-            <div className="flex items-center justify-between mb-3">
-              <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-ink-100 text-ink-800 uppercase">
-                Step 2: Tight Fist Max Bend
-              </span>
-              {calibStep === 'done' && <CheckCircle2 className="w-4 h-4 text-emerald-600" />}
-            </div>
-
-            <h3 className="text-sm font-bold text-slate-900">Close Hand into a Tight Fist</h3>
-            <p className="text-xs text-slate-500 mt-1 mb-4">
-              Curl all 5 fingers tightly to measure the maximum flexion resistance on each pin.
-            </p>
-
-            <button
-              onClick={handleCaptureFist}
-              disabled={calibStep === 'flat'}
-              className="w-full py-2.5 px-4 rounded-xl font-bold text-xs bg-ink-600 hover:bg-ink-700 disabled:opacity-40 text-white shadow-xs transition-colors flex items-center justify-center gap-2 cursor-pointer"
-            >
-              <Activity className="w-4 h-4" />
-              Capture Fist Readings &amp; Calculate Thresholds
-            </button>
-          </div>
-        </div>
-      </div>
-
+      )}
     </div>
   );
 };

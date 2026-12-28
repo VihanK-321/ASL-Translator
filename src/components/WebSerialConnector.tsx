@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { Usb, CheckCircle2, AlertCircle, ExternalLink, HelpCircle, Play, Hand } from 'lucide-react';
 import { connectGlove, disconnectAndForget, handleGloveLine, useGloveStatus, type GloveSide } from '../utils/gloveLink.ts';
 import { READABLE_TWO_HAND_SIGNS } from '../utils/twoHandSigns.ts';
-import { LeftHoldSetting } from './LeftGloveCalibration.tsx';
+import { LeftHoldSetting } from './GloveCalibration.tsx';
 
 const SIDE_NAME: Record<GloveSide, string> = { right: 'Right glove', left: 'Left glove' };
 const SIDE_HINT: Record<GloveSide, string> = {

@@ -32,7 +32,8 @@ import { setGloveHandlers, isAppleMobile, useGloveStatus, type GloveSide } from 
 import { twoHandWord } from './utils/twoHandSigns.ts';
 import { myTwoHandWord } from './utils/myTwoHandSigns.ts';
 import { TwoHandRecorder, MyTwoHandSignsList } from './components/MyTwoHandSigns.tsx';
-import { calibrateLeft, getLeftHoldMs } from './utils/leftGlove.ts';
+import { getLeftHoldMs } from './utils/leftGlove.ts';
+import { calibrateGlove } from './utils/gloveCalibration.ts';
 import { addReading, getMovingSigns, matchMovement, onMovement } from './utils/movingSigns.ts';
 import { LeftGloveTuning, TuneHandSwitch, type LeftPart, type TuneHand } from './components/LeftGloveTuning.tsx';
 import { useA11y } from './utils/a11y.ts';
@@ -385,6 +386,8 @@ function ASLTranslatorApp() {
   // Left glove (two-handed signs): the shape it holds now, from its letters or its readings
   const leftStatus = useGloveStatus('left');
   const [leftSensors, setLeftSensors] = useState<SensorReading | null>(null);
+  const rightStatus = useGloveStatus('right');
+  const [rightRaw, setRightRaw] = useState<SensorReading | null>(null);
   const [leftRaw, setLeftRaw] = useState<SensorReading | null>(null);
   const [leftShape, setLeftShape] = useState<string | null>(null);
   // Unplugged: its last readings are no longer what the hand is doing
@@ -393,6 +396,9 @@ function ASLTranslatorApp() {
     setLeftRaw(null);
     setLeftSensors(null);
   }, [leftStatus.connected]);
+  useEffect(() => {
+    if (!rightStatus.connected) setRightRaw(null);
+  }, [rightStatus.connected]);
   const leftShapeRef = useRef<{ letter: string | null; at: number }>({ letter: null, at: 0 });
   const leftClearRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const noteLeftShape = useCallback((letter: string | null) => {
@@ -541,19 +547,21 @@ function ASLTranslatorApp() {
       onSensors: (s, side: GloveSide, motion) => {
         if (side === 'left') {
           // Scale the left glove's readings with its own calibration before reading its shape
-          const cal = calibrateLeft(s);
+          const cal = calibrateGlove('left', s);
           setLeftRaw(s);
           setLeftSensors(cal);
           addReading(cal, 'left', motion);
           noteLeftShape(evaluateSensors(cal, getAllActiveRules()).detectedLetter);
         } else {
-          updateSensors(s);
-          latestReadingRef.current = s;
+          const cal = calibrateGlove('right', s);
+          setRightRaw(s);
+          updateSensors(cal);
+          latestReadingRef.current = cal;
           // Once the hand really leaves the shape a moving sign ended in, that shape is a letter again.
           // The screen can still be catching up, so go by the glove.
-          if (endOfMoveRef.current && evaluateSensors(s, getAllActiveRules()).detectedLetter !== endOfMoveRef.current)
+          if (endOfMoveRef.current && evaluateSensors(cal, getAllActiveRules()).detectedLetter !== endOfMoveRef.current)
             endOfMoveRef.current = null;
-          addReading(s, 'right', motion);
+          addReading(cal, 'right', motion);
         }
       },
     });
@@ -1185,6 +1193,7 @@ function ASLTranslatorApp() {
                   <section data-tour="connect" className="panel panel-pad">
                     <GloveSetup
                       sensors={sensors}
+                      rawSensors={rightRaw}
                       lastLetter={lastEmittedLetter}
                       letterCount={tokens.length}
                       onFinish={() => switchMode('glove')}
@@ -1207,6 +1216,8 @@ function ASLTranslatorApp() {
             {setupPart === 'calibrate' && tuneHand === 'right' && (
               <SensorCalibrationStudio
                 currentSensors={sensors}
+                rawSensors={rightRaw}
+                shape={detectedLetter}
                 onSetSensors={updateSensors}
                 onRulesUpdated={() => setActiveRules(getAllActiveRules())}
                 part={calibratePart}
@@ -1246,6 +1257,7 @@ function ASLTranslatorApp() {
         open={showSetup && !showTour}
         onClose={closeSetup}
         sensors={sensors}
+        rawSensors={rightRaw}
         lastLetter={lastEmittedLetter}
         letterCount={tokens.length}
         onFinish={() => {
