@@ -297,7 +297,7 @@ export const GloveSetupDialog: React.FC<Props & { open: boolean; onClose: () => 
           >
             Set up later
           </button>
-          <p className="text-[12px] text-[#8a93a3] mt-1">You can come back to this from Setup in the bottom bar.</p>
+          <p className="text-[12px] text-[#8a93a3] mt-1">You can come back to this any time in Setup.</p>
         </div>
       </div>
     </div>
