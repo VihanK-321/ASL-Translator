@@ -40,6 +40,8 @@ interface Props {
   /** Changes every time a new hold starts, to restart the hold ring. */
   holdKey: string;
   holdMs: number;
+  /** The hand is idle, so nothing is being written */
+  resting?: boolean;
   tokens: TranslationToken[];
   /** Swap one character of the sentence for another, or remove it with ''. */
   onReplaceChar?: (index: number, ch: string) => void;
@@ -54,6 +56,7 @@ export const SignalStage: React.FC<Props> = ({
   holdingLetter,
   holdKey,
   holdMs,
+  resting,
   tokens,
   onReplaceChar,
   tools,
@@ -61,7 +64,7 @@ export const SignalStage: React.FC<Props> = ({
 }) => {
   const sentence = tokens.map((t) => t.letter).join('');
   const lastSource = tokens[tokens.length - 1]?.source;
-  const letter = (holdingLetter ?? detectedLetter)?.toUpperCase() ?? null;
+  const letter = resting ? null : (holdingLetter ?? detectedLetter)?.toUpperCase() ?? null;
 
   return (
     <section className="stage-band stage-live text-white" aria-label="Live glove reading">
@@ -77,7 +80,7 @@ export const SignalStage: React.FC<Props> = ({
               <div
                 className="relative w-24 h-24 sm:w-44 sm:h-44 shrink-0"
                 role="img"
-                aria-label={letter ? `Current letter ${letter}${holdingLetter ? ', hold steady' : ''}` : 'No letter yet'}
+                aria-label={letter ? `Current letter ${letter}${holdingLetter ? ', hold steady' : ''}` : resting ? 'Hand resting' : 'No letter yet'}
               >
                 <svg viewBox="0 0 100 100" className="absolute inset-0 w-full h-full -rotate-90">
                   <circle cx="50" cy="50" r="46" fill="none" stroke="rgba(255,255,255,0.08)" strokeWidth="4" />
@@ -118,7 +121,7 @@ export const SignalStage: React.FC<Props> = ({
                 </div>
               </div>
               <div className="sm:hidden text-[13px] text-white/70">
-                {holdingLetter ? 'Hold steady…' : letter ? 'Signed' : 'Make a sign'}
+                {holdingLetter ? 'Hold steady…' : letter ? 'Signed' : resting ? 'Hand resting' : 'Make a sign'}
               </div>
             </div>
 
@@ -128,6 +131,8 @@ export const SignalStage: React.FC<Props> = ({
                   ? `Hold steady — ${holdingLetter.toUpperCase()} counts when the ring closes`
                   : letter
                   ? `Signed ${letter}${lastSource === 'serial' ? ' on the glove' : ''}`
+                  : resting
+                  ? 'Hand resting. Move your fingers to sign.'
                   : 'Make a sign with the glove'}
               </div>
               <div className="flex items-end justify-between gap-2 h-40 lg:w-full" role="img" aria-label="Finger bend meter">

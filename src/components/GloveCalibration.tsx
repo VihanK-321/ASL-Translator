@@ -1,8 +1,9 @@
 import React, { useState } from 'react';
 import { Hand, Check, RotateCcw, Timer } from 'lucide-react';
 import type { SensorReading } from '../types.ts';
-import { setGloveCalibration, useGloveCalibration } from '../utils/gloveCalibration.ts';
-import { loadCustomRules } from '../utils/aslRules.ts';
+import { calibrateGlove, getGloveCalibration, setGloveCalibration, useGloveCalibration } from '../utils/gloveCalibration.ts';
+import { evaluateSensors, loadCustomRules } from '../utils/aslRules.ts';
+import { REST_NEAR } from '../utils/idleHand.ts';
 import { getMovingSigns } from '../utils/movingSigns.ts';
 import {
   setLeftHoldMs,
@@ -47,7 +48,7 @@ export const LeftHoldSetting: React.FC<{ compact?: boolean }> = ({ compact }) =>
 /** Flat hand and fist for one glove, so its readings match the letter rules */
 export const GloveCalibration: React.FC<{ side: GloveHand; rawSensors: SensorReading | null }> = ({ side, rawSensors }) => {
   const calibration = useGloveCalibration(side);
-  const [step, setStep] = useState<'idle' | 'flat' | 'fist'>('idle');
+  const [step, setStep] = useState<'idle' | 'flat' | 'fist' | 'rest'>('idle');
   const [open, setOpen] = useState<SensorReading | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const live = !!rawSensors;
@@ -70,8 +71,25 @@ export const GloveCalibration: React.FC<{ side: GloveHand; rawSensors: SensorRea
     }
     setProblem(still.length ? `Saved. These fingers barely changed, so they keep their raw readings: ${still.map((k) => FINGER_NAMES[k]).join(', ')}.` : null);
     setGloveCalibration(side, { open, closed: { ...rawSensors } });
-    setStep('idle');
+    setStep('rest');
     setOpen(null);
+  };
+  const captureRest = () => {
+    const cal = getGloveCalibration(side);
+    if (!rawSensors || !cal) return;
+    const near = (to: SensorReading) => {
+      const a = calibrateGlove(side, rawSensors, cal);
+      const b = calibrateGlove(side, to, cal);
+      return FINGER_ORDER.every((k) => Math.abs(a[k] - b[k]) <= REST_NEAR);
+    };
+    if (near(cal.open) || near(cal.closed)) {
+      setProblem(`That looks the same as your ${near(cal.open) ? 'flat hand' : 'fist'}. Let your fingers hang loose and try again, or skip this.`);
+      return;
+    }
+    setGloveCalibration(side, { ...cal, rest: { ...rawSensors } });
+    const like = evaluateSensors(calibrateGlove(side, rawSensors, cal)).detectedLetter;
+    setProblem(like ? `Saved. Your resting hand looks like ${like.toUpperCase()} to the glove, so make ${like.toUpperCase()} a little more clearly when you mean it.` : null);
+    setStep('idle');
   };
 
   return (
@@ -135,7 +153,7 @@ export const GloveCalibration: React.FC<{ side: GloveHand; rawSensors: SensorRea
           {step === 'flat' && (
             <div className="space-y-2" aria-live="polite">
               <p className="text-[14px] text-slate-800">
-                <strong>Step 1 of 2:</strong> hold your {side} hand flat, fingers straight, then press the button.
+                <strong>Step 1 of 3:</strong> hold your {side} hand flat, fingers straight, then press the button.
               </p>
               <button
                 onClick={captureFlat}
@@ -148,7 +166,7 @@ export const GloveCalibration: React.FC<{ side: GloveHand; rawSensors: SensorRea
           {step === 'fist' && (
             <div className="space-y-2" aria-live="polite">
               <p className="text-[14px] text-slate-800">
-                <strong>Step 2 of 2:</strong> now make a tight fist with your {side} hand, then press the button.
+                <strong>Step 2 of 3:</strong> now make a tight fist with your {side} hand, then press the button.
               </p>
               <button
                 onClick={captureFist}
@@ -156,6 +174,31 @@ export const GloveCalibration: React.FC<{ side: GloveHand; rawSensors: SensorRea
               >
                 My {side} hand is a fist
               </button>
+            </div>
+          )}
+          {step === 'rest' && (
+            <div className="space-y-2" aria-live="polite">
+              <p className="text-[14px] text-slate-800">
+                <strong>Step 3 of 3:</strong> let your {side} hand relax, the way it rests when you aren't signing, then
+                press the button. The app won't write letters while your hand rests like this.
+              </p>
+              <div className="flex flex-wrap gap-2">
+                <button
+                  onClick={captureRest}
+                  className="px-4 py-2 rounded-xl text-sm font-semibold bg-signal-600 text-white hover:bg-signal-700 cursor-pointer"
+                >
+                  My {side} hand is relaxed
+                </button>
+                <button
+                  onClick={() => {
+                    setProblem(null);
+                    setStep('idle');
+                  }}
+                  className="px-3 py-2 rounded-xl text-sm font-semibold border border-slate-300 text-slate-700 hover:bg-slate-50 cursor-pointer"
+                >
+                  Skip
+                </button>
+              </div>
             </div>
           )}
         </>

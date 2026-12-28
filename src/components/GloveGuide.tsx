@@ -403,7 +403,8 @@ export const GloveGuide: React.FC<Props & { part: GuidePart; onPart: (p: GuidePa
                 then the letter counts.
               </li>
               <li>Moving between signs passes through other shapes; the hold stops those from becoming stray letters.</li>
-              <li>Keep holding and the same letter repeats every {(repeatMs / 1000).toFixed(1)} s, for double letters.</li>
+              <li>Keep holding and the same letter repeats every {(repeatMs / 1000).toFixed(1)} s, for double letters.
+                After two, your hand counts as resting until your fingers move.</li>
             </ul>
           </div>
         </Section>

@@ -11,6 +11,7 @@ import { TwoWayIntercom } from './components/TwoWayIntercom.tsx';
 import { useAutoSpeak } from './utils/useAutoSpeak.ts';
 import { Conversation, toCaption, type ChatMessage } from './components/Conversation.tsx';
 import { ASLTrainer, type PracticePart } from './components/ASLTrainer.tsx';
+import { createIdleTracker, isRelaxedShape } from './utils/idleHand.ts';
 import { SensorCalibrationStudio, CALIBRATE_PARTS, type CalibratePart } from './components/SensorCalibrationStudio.tsx';
 import { SignalStage } from './components/SignalStage.tsx';
 import { ScrollMotion } from './components/ScrollMotion.tsx';
@@ -383,6 +384,11 @@ function ASLTranslatorApp() {
   const REPEAT_MS = a11y.repeatMs;
   const holdRef = useRef<{ letter: string | null; emittedAt: number }>({ letter: null, emittedAt: 0 });
 
+  // A resting hand writes nothing (see idleHand.ts). Practice still reads every shape.
+  const idleRef = useRef<ReturnType<typeof createIdleTracker> | null>(null);
+  const idle = (idleRef.current ??= createIdleTracker());
+  const [handResting, setHandResting] = useState(false);
+
   // Left glove (two-handed signs): the shape it holds now, from its letters or its readings
   const leftStatus = useGloveStatus('left');
   const [leftSensors, setLeftSensors] = useState<SensorReading | null>(null);
@@ -397,17 +403,26 @@ function ASLTranslatorApp() {
     setLeftSensors(null);
   }, [leftStatus.connected]);
   useEffect(() => {
-    if (!rightStatus.connected) setRightRaw(null);
-  }, [rightStatus.connected]);
+    if (rightStatus.connected) return;
+    setRightRaw(null);
+    idle.release();
+    setHandResting(false);
+  }, [rightStatus.connected, idle]);
   const leftShapeRef = useRef<{ letter: string | null; at: number }>({ letter: null, at: 0 });
   const leftClearRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const lastLeftRef = useRef<string | null>(null);
   const noteLeftShape = useCallback((letter: string | null) => {
+    // A new left-hand shape makes a new sign, even if the right hand kept still
+    if (letter && letter !== lastLeftRef.current) {
+      lastLeftRef.current = letter;
+      idle.release();
+    }
     leftShapeRef.current = { letter, at: Date.now() };
     setLeftShape(letter);
     // Forget the shape once the left glove stops reporting it
     if (leftClearRef.current) clearTimeout(leftClearRef.current);
     leftClearRef.current = setTimeout(() => setLeftShape(null), getLeftHoldMs());
-  }, []);
+  }, [idle]);
   /** A right-hand letter, or the two-handed word it makes with what the left hand holds */
   const withLeftHand = useCallback((rightLetter: string): { sign: string; twoHanded: boolean } => {
     const left = leftShapeRef.current;
@@ -442,6 +457,10 @@ function ASLTranslatorApp() {
 
   const emitDetected = useCallback(
     (rightLetter: string, snapshot: SensorReading) => {
+      if (!practisingRef.current) {
+        if (idle.full()) return;
+        idle.counted(Date.now());
+      }
       const { sign: letter, twoHanded } = withLeftHand(rightLetter);
       holdRef.current = { letter, emittedAt: Date.now() };
       setStudyLetter(letter.toUpperCase()); // keep the 3D hand on the letter just detected
@@ -450,7 +469,7 @@ function ASLTranslatorApp() {
       soundFx.playLetterBlip();
       addSigned(letter, twoHanded, 'stream', { ...snapshot });
     },
-    [withLeftHand, addSigned]
+    [withLeftHand, addSigned, idle]
   );
 
   const sensorsRef = useRef(sensors);
@@ -468,7 +487,7 @@ function ASLTranslatorApp() {
   const atStartPose = sensors === DEFAULT_SENSORS;
   useEffect(() => {
     holdRef.current = { letter: evaluatedLetter, emittedAt: 0 };
-    if (receivedLetter || !evaluatedLetter || isMirrorReceiver || atStartPose) {
+    if (receivedLetter || !evaluatedLetter || isMirrorReceiver || atStartPose || handResting) {
       setHolding(null);
       return;
     }
@@ -481,7 +500,7 @@ function ASLTranslatorApp() {
       emitDetected(evaluatedLetter, sensorsRef.current);
     }, HOLD_MS);
     return () => clearTimeout(t);
-  }, [evaluatedLetter, receivedLetter, emitDetected, HOLD_MS, isMirrorReceiver, atStartPose]);
+  }, [evaluatedLetter, receivedLetter, emitDetected, HOLD_MS, isMirrorReceiver, atStartPose, handResting]);
 
   useEffect(() => {
     const h = holdRef.current;
@@ -495,6 +514,7 @@ function ASLTranslatorApp() {
       onMovement((frames, stillSince) => {
         const word = practisingRef.current ? null : matchMovement(frames, getMovingSigns())?.word;
         if (!word) return;
+        idle.release();
         lastMoveAtRef.current = Date.now();
         // Read from the glove, not the screen, which can be a moment behind
         endOfMoveRef.current = evaluateSensors(latestReadingRef.current, getAllActiveRules()).detectedLetter;
@@ -511,12 +531,17 @@ function ASLTranslatorApp() {
         if (wholeWord) playPhrase(word);
         addSigned(word, wholeWord, 'stream', { ...sensorsRef.current });
       }),
-    [addSigned]
+    [addSigned, idle]
   );
 
   // Handle hardware serial or simulated incoming letters
   const handleLetterReceived = useCallback(
     (rightLetter: string, source: 'serial' | 'simulator') => {
+      if (source === 'serial') {
+        const resting = !idle.acceptSerial(rightLetter.toLowerCase(), Date.now()) && !practisingRef.current;
+        setHandResting(resting);
+        if (resting) return;
+      }
       const { sign: letter, twoHanded } = withLeftHand(rightLetter.toLowerCase());
       const matchedRule = activeRules.find((r) => r.letter.toLowerCase() === letter.toLowerCase());
       if (matchedRule) {
@@ -531,7 +556,7 @@ function ASLTranslatorApp() {
 
       addSigned(letter, twoHanded, source, matchedRule ? matchedRule.sampleSensors : DEFAULT_SENSORS);
     },
-    [activeRules, withLeftHand, addSigned]
+    [activeRules, withLeftHand, addSigned, idle]
   );
 
   // The glove connection is shared by the whole app, so it stays open across tabs and setup.
@@ -551,11 +576,12 @@ function ASLTranslatorApp() {
           setLeftRaw(s);
           setLeftSensors(cal);
           addReading(cal, 'left', motion);
-          noteLeftShape(evaluateSensors(cal, getAllActiveRules()).detectedLetter);
+          noteLeftShape(isRelaxedShape('left', cal) ? null : evaluateSensors(cal, getAllActiveRules()).detectedLetter);
         } else {
           const cal = calibrateGlove('right', s);
           setRightRaw(s);
           updateSensors(cal);
+          setHandResting(idle.reading(cal, Date.now()) && !practisingRef.current);
           latestReadingRef.current = cal;
           // Once the hand really leaves the shape a moving sign ended in, that shape is a letter again.
           // The screen can still be catching up, so go by the glove.
@@ -566,7 +592,7 @@ function ASLTranslatorApp() {
       },
     });
     return () => setGloveHandlers(null);
-  }, [updateSensors, noteLeftShape]);
+  }, [updateSensors, noteLeftShape, idle]);
 
   // Glove setup pop-up, offered right after signing in until setup is finished
   // (marked as offered only once it is closed: sign-in can mount the app twice)
@@ -1083,6 +1109,7 @@ function ASLTranslatorApp() {
               holdingLetter={holding?.letter ?? null}
               holdKey={holding?.key ?? ''}
               holdMs={HOLD_MS}
+              resting={handResting}
               tokens={tokens}
               onReplaceChar={handleReplaceChar}
               tools={

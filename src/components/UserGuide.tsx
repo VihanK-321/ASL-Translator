@@ -94,7 +94,8 @@ export const UserGuide: React.FC<{
     <Part icon={Hand} title="Sign to Speech: your signs, out loud">
       <Steps
         items={[
-          <>Fingerspell with the glove. Hold each letter still for a moment; it counts when the ring closes.</>,
+          <>Fingerspell with the glove. Hold each letter still for a moment; it counts when the ring closes. A hand that rests
+            stops writing until your fingers move.</>,
           <>
             Your words appear in big letters. Each finished word is <strong>said aloud</strong> so the person with
             you can hear it. Turn this off with <strong>Say each word aloud</strong>.
@@ -198,7 +199,7 @@ export const UserGuide: React.FC<{
     <Part icon={Plug} title="Tuning and your own signs">
       <p>
         If letters come out wrong, use <strong>Setup → Tune &amp; my signs</strong>. <strong>Flat hand and fist</strong> teaches the app
-        how your hand bends, and <strong>Check fingers</strong> fixes sensors that are on the wrong finger. You can also record your own signs (a name sign, for example) so the glove
+        how your hand bends and how it looks at rest, and <strong>Check fingers</strong> fixes sensors that are on the wrong finger. You can also record your own signs (a name sign, for example) so the glove
         recognises them. If you have a second glove, choose <strong>Left glove</strong> at the top of that page to tune
         it on its own.
       </p>

@@ -2,6 +2,7 @@ import React from 'react';
 import type { SensorReading } from '../types.ts';
 import { useGloveStatus } from '../utils/gloveLink.ts';
 import { zoneName } from '../utils/aslRules.ts';
+import { isRelaxedShape } from '../utils/idleHand.ts';
 import { FINGER_NAMES, FINGER_ORDER, type GloveHand } from '../utils/pinMap.ts';
 import { GloveCode } from './GloveCode.tsx';
 import { ConnectControls } from './WebSerialConnector.tsx';
@@ -14,7 +15,7 @@ export const LiveReading: React.FC<{ side: GloveHand; sensors: SensorReading; sh
         How the app reads your {side} hand
       </h3>
       <p className="text-[14px] text-slate-600">
-        Letter shape: <strong className="text-slate-900">{shape ? shape.toUpperCase() : 'none yet'}</strong>
+        Letter shape: <strong className="text-slate-900">{isRelaxedShape(side, sensors) ? 'none, hand resting' : shape ? shape.toUpperCase() : 'none yet'}</strong>
       </p>
     </div>
     <div className="grid grid-cols-5 gap-2">

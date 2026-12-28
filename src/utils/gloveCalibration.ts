@@ -16,6 +16,8 @@ const RULE_CLOSED = 960;
 export interface GloveCalibration {
   open: SensorReading;
   closed: SensorReading;
+  /** The relaxed hand, if it was learned: this shape writes nothing (see idleHand.ts) */
+  rest?: SensorReading;
 }
 
 const notify = () => window.dispatchEvent(new Event(EVENT));
@@ -23,7 +25,10 @@ const notify = () => window.dispatchEvent(new Event(EVENT));
 export function getGloveCalibration(side: GloveHand): GloveCalibration | null {
   try {
     const c = JSON.parse(localStorage.getItem(KEYS[side]) || 'null');
-    if (c && FINGERS.every((k) => typeof c.open?.[k] === 'number' && typeof c.closed?.[k] === 'number')) return c;
+    if (c && FINGERS.every((k) => typeof c.open?.[k] === 'number' && typeof c.closed?.[k] === 'number')) {
+      if (c.rest && !FINGERS.every((k) => typeof c.rest[k] === 'number')) delete c.rest;
+      return c;
+    }
   } catch {
     /* fall through */
   }
@@ -49,11 +54,13 @@ export function remapGloveCalibration(
   if (!cal || oldMap.every((k, i) => k === newMap[i])) return;
   const open = { ...cal.open };
   const closed = { ...cal.closed };
+  const rest = cal.rest && { ...cal.rest };
   oldMap.forEach((oldK, i) => {
     open[newMap[i]] = cal.open[oldK];
     closed[newMap[i]] = cal.closed[oldK];
+    if (rest) rest[newMap[i]] = cal.rest![oldK];
   });
-  setGloveCalibration(side, { open, closed });
+  setGloveCalibration(side, { open, closed, ...(rest && { rest }) });
 }
 
 /** A glove's readings scaled onto the rules' range using its own calibration (unchanged if none). */
