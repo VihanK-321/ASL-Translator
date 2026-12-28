@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Usb, CheckCircle2, AlertCircle, ExternalLink, HelpCircle, Play, Hand } from 'lucide-react';
-import { connectGlove, disconnectAndForget, handleGloveLine, useGloveStatus, type GloveSide } from '../utils/gloveLink.ts';
+import { connectGlove, disconnectAndForget, keepHand, useOtherHand, handleGloveLine, useGloveStatus, type GloveSide } from '../utils/gloveLink.ts';
 import { READABLE_TWO_HAND_SIGNS } from '../utils/twoHandSigns.ts';
 import { LeftHoldSetting } from './GloveCalibration.tsx';
 
@@ -186,12 +186,28 @@ export const ConnectControls: React.FC<{ big?: boolean; side?: GloveSide }> = ({
           {status.connecting ? 'Connecting…' : `Connect ${which}`}
         </button>
       )}
-      {status.connected && status.remembered && (
+      {status.connected && status.otherHand && (
+        <div role="alert" className="p-3 bg-amber-50 border border-amber-200 rounded-xl text-[13px] text-amber-900 space-y-2">
+          <p className="font-semibold">
+            This glove remembers being your {side === 'left' ? 'right' : 'left'} one. Which hand is it for?
+          </p>
+          <div className="flex flex-wrap gap-2">
+            <button onClick={() => useOtherHand(side)} className="panel-btn">
+              My {side === 'left' ? 'right' : 'left'} hand
+            </button>
+            <button onClick={() => keepHand(side)} className="panel-btn">
+              My {side} hand now
+            </button>
+          </div>
+        </div>
+      )}
+      {status.connected && status.remembered && !status.otherHand && (
         <p className="text-[12px] text-slate-500">Connects by itself next time. Disconnect turns that off.</p>
       )}
       {!status.connected && status.pickIt && !status.error && (
         <p className="text-[12px] text-slate-500">
-          Your browser can't tell which glove is which. Press the button and pick this one.
+          Your browser can't tell your gloves apart. Press the button and pick this one. With the newest glove code,
+          each glove remembers its hand.
         </p>
       )}
       {status.error && (

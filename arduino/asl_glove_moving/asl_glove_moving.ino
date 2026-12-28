@@ -15,6 +15,8 @@
  *   a = pull along x, y, z in hundredths of a g; g = turning speed around x, y, z in steps of 4 degrees a second
  */
 
+#include <EEPROM.h>
+
 // If you changed these two lines in your old sketch, copy your numbers here so letters
 // are read the same way. (Set them back to 880 and 920 before you calibrate in the app.)
 //                          thumb  index  middle  ring  little
@@ -120,13 +122,41 @@ int scaled(int value, int i) {
   return (int)constrain(out, 0L, 1023L);
 }
 
+// --- Which hand this glove is for ---
+// The app tells the glove once ("#R" or "#L"). The glove keeps it when it is unplugged, and
+// says it every 2 seconds, so the app can tell two gloves of the same model apart.
+unsigned long lastSaid = 0;
+char lastByte = 0;
+
+void sayHand() {
+  char hand = EEPROM.read(0);
+  if (hand != 'L' && hand != 'R') hand = '?'; // not told yet
+  Serial.print(F("HAND:"));
+  Serial.println(hand);
+  lastSaid = millis();
+}
+
+void checkHand() {
+  while (Serial.available()) {
+    char x = Serial.read();
+    if (lastByte == '#' && (x == 'L' || x == 'R')) {
+      EEPROM.update(0, x);
+      sayHand();
+    }
+    lastByte = x;
+  }
+  if (millis() - lastSaid >= 2000) sayHand();
+}
+
 void setup() {
   for (int i = 0; i < 5; i++) pinMode(PINS[i], INPUT);
   Serial.begin(9600);
+  sayHand();
   hasMotion = startMotion();
 }
 
 void loop() {
+  checkHand();
   unsigned long now = millis();
   if ((long)(now - nextFrame) < 0) return;
   nextFrame = now + (hasMotion ? MOTION_FRAME_MS : FRAME_MS);

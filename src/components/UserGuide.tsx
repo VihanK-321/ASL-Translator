@@ -152,8 +152,12 @@ export const UserGuide: React.FC<{
       <p>
         With a second glove on your left hand, the app can read signs that use both hands. Connect the right glove
         first, then <strong>Connect left glove</strong> (in Setup → Connect, or the Gloves panel on Sign to Speech).
-        Your right hand still fingerspells as usual. If both gloves use the same kind of Arduino, pick the right one
-        yourself each time you open the app; the left one then follows by itself.
+        Your right hand still fingerspells as usual.
+      </p>
+      <p>
+        <strong>Two gloves of the same model:</strong> upload the newest glove code to both, then connect each one once
+        with its own button. Each glove remembers its hand, so after that both connect on the right side by
+        themselves. With older code, pick the right glove each time you open the app and the left one follows.
       </p>
       <p>
         To make a two-handed sign, hold the left hand's shape, then make the right hand's shape and hold it. The app

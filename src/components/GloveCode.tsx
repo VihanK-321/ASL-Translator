@@ -90,7 +90,8 @@ export const GloveCode: React.FC<{ start?: string }> = ({ start }) => {
         {s.code}
       </pre>
       <p className="text-[13px] text-[#5b6372]">
-        Open it in the Arduino IDE, pick your board and port, and press Upload.
+        Open it in the Arduino IDE, pick your board and port, and press Upload. If the glove is connected in the app,
+        press Disconnect first. The glove remembers which hand it is for, even after new code.
       </p>
     </div>
   );

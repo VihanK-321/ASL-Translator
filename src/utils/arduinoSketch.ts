@@ -74,6 +74,8 @@ ${custom
  * direction, finger spreading/crossing, thumb position or motion): ${skipped}
  */
 
+#include <EEPROM.h>
+
 int a = 0; // Thumb  (${P('a')})
 int c = 0; // Index  (${P('c')})
 int d = 0; // Middle (${P('d')})
@@ -114,6 +116,32 @@ const char* matchLetter() {${customBlock}
 const char* lastSeen = NULL;
 int steadyReads = 0;
 
+// --- Which hand this glove is for ---
+// The app tells the glove once ("#R" or "#L"). The glove keeps it when it is unplugged, and
+// says it every 2 seconds, so the app can tell two gloves of the same model apart.
+unsigned long lastSaid = 0;
+char lastByte = 0;
+
+void sayHand() {
+  char hand = EEPROM.read(0);
+  if (hand != 'L' && hand != 'R') hand = '?'; // not told yet
+  Serial.print(F("HAND:"));
+  Serial.println(hand);
+  lastSaid = millis();
+}
+
+void checkHand() {
+  while (Serial.available()) {
+    char x = Serial.read();
+    if (lastByte == '#' && (x == 'L' || x == 'R')) {
+      EEPROM.update(0, x);
+      sayHand();
+    }
+    lastByte = x;
+  }
+  if (millis() - lastSaid >= 2000) sayHand();
+}
+
 void setup() {
   pinMode(A0, INPUT);
   pinMode(A1, INPUT);
@@ -121,9 +149,11 @@ void setup() {
   pinMode(A3, INPUT);
   pinMode(A4, INPUT);
   Serial.begin(9600);
+  sayHand();
 }
 
 void loop() {
+  checkHand();
   a = analogRead(${P('a')}); // Thumb
   c = analogRead(${P('c')}); // Index
   d = analogRead(${P('d')}); // Middle
