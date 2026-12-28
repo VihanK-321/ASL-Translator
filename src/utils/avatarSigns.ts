@@ -1697,7 +1697,8 @@ export const AVATAR_SIGNS: Record<string, AvatarSign> = {
     keys: [
       { t: 0, r: k([0.3, 1.2, 1.45], IN, BACK, 'PINCH'), l: k([-0.3, 1.2, 1.45], OUT, BACK, 'PINCH') },
       { t: 0.3, r: k([0.3, 1.2, 1.45], IN, BACK, 'PINCH'), l: k([-0.3, 1.2, 1.45], OUT, BACK, 'PINCH') },
-      { t: 0.8, r: k([0.3, 1.2, 1.45], IN, BACK, 'L'), l: k([-0.3, 1.2, 1.45], OUT, BACK, 'L') },
+      // The hands open and move apart, like eyes opening wide
+      { t: 0.8, r: k([0.48, 1.22, 1.45], [-0.15, 1, 0], BACK, 'L'), l: k([-0.48, 1.22, 1.45], [0.15, 1, 0], BACK, 'L') },
     ],
   },
   shower: {
