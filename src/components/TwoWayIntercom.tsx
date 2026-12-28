@@ -171,7 +171,7 @@ export const TwoWayIntercom: React.FC<TwoWayIntercomProps> = ({
         );
       } else if (!stage.sound) {
         fail(
-          "Your microphone isn't picking up any sound. In Chrome, open Settings → Privacy and security → Site settings → Microphone and pick the right microphone, and check it isn't muted in Windows."
+          "Your microphone isn't picking up any sound. In Chrome, open Settings → Privacy and security → Site settings → Microphone and pick the right microphone, and check it isn't muted on your device."
         );
       } else if (!stage.speech) {
         fail("Chrome hears sound but no speech. Speak a little louder or closer to the microphone, then try again.");

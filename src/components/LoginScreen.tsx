@@ -37,7 +37,7 @@ export const LoginScreen: React.FC = () => {
         err.code === 'auth/unauthorized-domain'
           ? unauthorizedDomainMessage()
           : err.code === 'auth/network-request-failed'
-          ? "You're offline, so Google sign-in isn't available. Use \"Continue as Guest\" or \"Launch Instant Offline Simulator\" instead."
+          ? "You're offline, so Google sign-in isn't available. Use \"Continue as Guest\" or \"Offline Simulator\" instead."
           : err.message || 'Google sign-in failed. Please try again.'
       );
     } finally {
@@ -80,7 +80,7 @@ export const LoginScreen: React.FC = () => {
       } else if (err.code === 'auth/unauthorized-domain') {
         msg = unauthorizedDomainMessage();
       } else if (err.code === 'auth/network-request-failed') {
-        msg = "You're offline, so accounts can't be checked. Use \"Continue as Guest\" or \"Launch Instant Offline Simulator\" to keep working on this computer.";
+        msg = "You're offline, so accounts can't be checked. Use \"Continue as Guest\" or \"Offline Simulator\" to keep working on this device.";
       }
       setError(msg);
     } finally {
@@ -167,7 +167,7 @@ export const LoginScreen: React.FC = () => {
               {isSignUp ? 'Create your account' : 'Sign in'}
             </h2>
             <p className="text-[15px] text-[#5b6372] mt-1">
-              Sign in to sync your progress, calibration and custom signs across devices.
+              Sign in to sync your history and your own signs across devices.
             </p>
           </div>
 
@@ -229,7 +229,7 @@ export const LoginScreen: React.FC = () => {
                 className="self-start inline-flex items-center gap-1.5 min-h-10 px-3 rounded-xl bg-white border border-[#ffc9b8] font-semibold cursor-pointer hover:bg-[#fff8f5]"
               >
                 <Play className="w-4 h-4" />
-                Continue on this computer instead
+                Continue on this device instead
               </button>
             </div>
           )}
@@ -332,7 +332,7 @@ export const LoginScreen: React.FC = () => {
               </button>
             </div>
             <p className="text-[13px] text-[#5b6372] mt-2">
-              Guest syncs to the cloud when you're online. The simulator works offline and saves on this computer.
+              Guest syncs to the cloud when you're online. The simulator works offline and saves on this device.
             </p>
           </div>
 

@@ -172,27 +172,27 @@ export const SensorCalibrationStudio: React.FC<SensorCalibrationStudioProps> = (
     if (!reading) return { matches: false, matchPercent: 0, criteria: [] };
     const criteria = [
       {
-        finger: 'Thumb(A0)',
+        finger: 'Thumb',
         diff: Math.abs(live.a - reading.a),
         passed: Math.abs(live.a - reading.a) <= tol,
       },
       {
-        finger: 'Index(A1)',
+        finger: 'Index',
         diff: Math.abs(live.c - reading.c),
         passed: Math.abs(live.c - reading.c) <= tol,
       },
       {
-        finger: 'Middle(A2)',
+        finger: 'Middle',
         diff: Math.abs(live.d - reading.d),
         passed: Math.abs(live.d - reading.d) <= tol,
       },
       {
-        finger: 'Ring(A3)',
+        finger: 'Ring',
         diff: Math.abs(live.b - reading.b),
         passed: Math.abs(live.b - reading.b) <= tol,
       },
       {
-        finger: 'Pinky(A4)',
+        finger: 'Little',
         diff: Math.abs(live.e - reading.e),
         passed: Math.abs(live.e - reading.e) <= tol,
       },
@@ -294,7 +294,7 @@ export const SensorCalibrationStudio: React.FC<SensorCalibrationStudioProps> = (
   };
 
   const handleClearAll = () => {
-    if (confirm('Remove all custom gestures and revert to standard 26 ASL alphabet letters?')) {
+    if (confirm('Delete all the signs you recorded? The built-in letters stay.')) {
       clearAllCustomRules();
       setCustomRulesList([]);
       if (onRulesUpdated) onRulesUpdated();
@@ -325,7 +325,7 @@ export const SensorCalibrationStudio: React.FC<SensorCalibrationStudioProps> = (
               {user && !user.isLocalMode && (
                 <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">
                   <Cloud className="w-3 h-3 text-emerald-600" />
-                  Cloud Sync Active ({user.displayName || 'Google User'})
+                  Your signs are synced
                 </span>
               )}
             </div>
@@ -367,14 +367,11 @@ export const SensorCalibrationStudio: React.FC<SensorCalibrationStudioProps> = (
                 <Sparkles className="w-4 h-4 text-signal-300 animate-pulse" />
               </div>
               <h3 className="text-base font-bold text-white tracking-tight">
-                Record Custom Glove Gesture
+                Record your own sign
               </h3>
-              <span className="hidden sm:inline px-2 py-0.5 rounded-full text-[10px] font-bold bg-signal-500/20 text-signal-300 border border-signal-400/30">
-                ASL_RULES Dictionary
-              </span>
             </div>
             <p className="hidden sm:block text-xs text-slate-300 mt-1">
-              Perform any hand sign with your flex glove, capture the sensor snapshot, and save it as a new rule that triggers translations in real time.
+              Make a hand shape with your glove, capture it, and give it a word. The glove then reads that shape as your word.
             </p>
           </div>
 
@@ -385,7 +382,7 @@ export const SensorCalibrationStudio: React.FC<SensorCalibrationStudioProps> = (
               className="px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-800 hover:bg-slate-700 text-slate-100 border border-slate-700 transition-colors flex items-center gap-1.5 cursor-pointer shadow-xs"
             >
               <Hand className="w-4 h-4 text-signal-400" />
-              <span>Snapshot Current Pose</span>
+              <span>Capture now</span>
             </button>
 
             <button
@@ -395,7 +392,7 @@ export const SensorCalibrationStudio: React.FC<SensorCalibrationStudioProps> = (
             >
               <Radio className={`w-4 h-4 ${isRecording ? 'animate-ping' : ''}`} />
               <span>
-                {countdown !== null ? `Hold Steady (${countdown}s)...` : '3s Steady Capture'}
+                {countdown !== null ? `Hold steady (${countdown}s)…` : 'Capture in 3 seconds'}
               </span>
             </button>
           </div>
@@ -458,7 +455,7 @@ export const SensorCalibrationStudio: React.FC<SensorCalibrationStudioProps> = (
                       : 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'
                   }`}
                 >
-                  {isFlexed ? 'FLEXED' : 'OPEN'}
+                  {zoneName(liveVal)}
                 </div>
               </div>
             );
@@ -471,18 +468,18 @@ export const SensorCalibrationStudio: React.FC<SensorCalibrationStudioProps> = (
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-800 pb-3">
               <div className="flex items-center gap-2 text-xs font-bold text-signal-400">
                 <CheckCircle2 className="w-4 h-4 text-emerald-400" />
-                <span>Pose Captured! Configure Your ASL_RULES Dictionary Entry:</span>
+                <span>Hand shape captured. Now name it:</span>
               </div>
               <div className="flex items-center gap-2">
-                <span className="text-[11px] text-slate-400">Tolerance Margin:</span>
+                <span className="text-[11px] text-slate-400">How exact it must be:</span>
                 <select
                   value={tolerance}
                   onChange={(e) => setTolerance(Number(e.target.value))}
                   className="bg-slate-900 border border-slate-700 text-white text-xs rounded-lg px-2 py-1 focus:outline-hidden"
                 >
-                  <option value={40}>Tight (±40 ADC)</option>
-                  <option value={65}>Balanced (±65 ADC - Recommended)</option>
-                  <option value={90}>Relaxed (±90 ADC)</option>
+                  <option value={40}>Very exact</option>
+                  <option value={65}>Normal (recommended)</option>
+                  <option value={90}>Relaxed</option>
                 </select>
               </div>
             </div>
@@ -519,7 +516,7 @@ export const SensorCalibrationStudio: React.FC<SensorCalibrationStudioProps> = (
 
               <div>
                 <label className="text-[11px] font-semibold text-slate-300 block mb-1">
-                  Gesture Title
+                  Title
                 </label>
                 <input
                   type="text"
@@ -532,7 +529,7 @@ export const SensorCalibrationStudio: React.FC<SensorCalibrationStudioProps> = (
 
               <div>
                 <label className="text-[11px] font-semibold text-slate-300 block mb-1">
-                  Physical Finger Description
+                  How to make it
                 </label>
                 <input
                   type="text"
@@ -560,7 +557,7 @@ export const SensorCalibrationStudio: React.FC<SensorCalibrationStudioProps> = (
             {/* Real-time Match Meter against Live Hand */}
             <div className="p-3 bg-slate-900 rounded-xl border border-slate-800 space-y-2">
               <div className="flex items-center justify-between text-xs">
-                <span className="font-semibold text-slate-300">Live Match Verification:</span>
+                <span className="font-semibold text-slate-300">Your hand now:</span>
                 <span
                   className={`font-bold font-mono px-2 py-0.5 rounded-full text-[10px] ${
                     liveMatchStatus.matches
@@ -569,7 +566,7 @@ export const SensorCalibrationStudio: React.FC<SensorCalibrationStudioProps> = (
                   }`}
                 >
                   {liveMatchStatus.matches
-                    ? 'MATCH CONFIRMED (100%)'
+                    ? 'It matches'
                     : `Matching ${liveMatchStatus.matchPercent}%`}
                 </span>
               </div>
@@ -605,7 +602,7 @@ export const SensorCalibrationStudio: React.FC<SensorCalibrationStudioProps> = (
                 onClick={() => setCapturedSnapshot(null)}
                 className="px-3 py-1.5 rounded-xl text-xs text-slate-400 hover:text-slate-200 cursor-pointer"
               >
-                Cancel / Retake
+                Cancel
               </button>
 
               <button
@@ -615,12 +612,12 @@ export const SensorCalibrationStudio: React.FC<SensorCalibrationStudioProps> = (
                 {savedSuccess ? (
                   <>
                     <Check className="w-4 h-4 text-white" />
-                    <span>Saved to ASL_RULES Dictionary!</span>
+                    <span>Saved</span>
                   </>
                 ) : (
                   <>
                     <Save className="w-4 h-4" />
-                    <span>Save Custom Rule to ASL_RULES &amp; Sync</span>
+                    <span>Save sign</span>
                   </>
                 )}
               </button>
@@ -629,8 +626,8 @@ export const SensorCalibrationStudio: React.FC<SensorCalibrationStudioProps> = (
         ) : (
           <div className="p-4 bg-slate-950/40 rounded-2xl border border-slate-800/80 text-center space-y-1.5">
             <p className="text-xs text-slate-300">
-              Form your custom sign with the glove or move the simulator sliders, then click{' '}
-              <strong>"Snapshot Current Pose"</strong> or <strong>"3s Steady Capture"</strong> above.
+              Make your hand shape with the glove, then press <strong>Capture now</strong> or{' '}
+              <strong>Capture in 3 seconds</strong> above.
             </p>
           </div>
         )}
@@ -644,11 +641,11 @@ export const SensorCalibrationStudio: React.FC<SensorCalibrationStudioProps> = (
           <div className="flex items-center gap-2">
             <Layers className="w-4 h-4 text-ink-600" />
             <h3 className="text-sm font-bold text-slate-900">
-              Your Custom ASL Gestures ({customRulesList.length})
+              Your own signs ({customRulesList.length})
             </h3>
             {customRulesList.length > 0 && (
               <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-ink-100 text-ink-800">
-                Active in Translator &amp; 3D Model
+                Used on Sign to Speech
               </span>
             )}
           </div>
@@ -658,16 +655,16 @@ export const SensorCalibrationStudio: React.FC<SensorCalibrationStudioProps> = (
               onClick={handleClearAll}
               className="text-xs text-rose-600 hover:text-rose-700 font-semibold cursor-pointer"
             >
-              Clear Custom Gestures
+              Delete all
             </button>
           )}
         </div>
 
         {customRulesList.length === 0 ? (
           <div className="p-6 bg-slate-50 border border-dashed border-slate-200 rounded-2xl text-center space-y-1">
-            <p className="text-xs font-semibold text-slate-700">No custom gestures recorded yet.</p>
+            <p className="text-xs font-semibold text-slate-700">No signs recorded yet.</p>
             <p className="text-[11px] text-slate-500">
-              Use Record a sign to add custom signs like "ILY", "OK", "PEACE", or custom letters to your dictionary.
+              Use Record a sign to add your own, like a name sign or OK.
             </p>
           </div>
         ) : (
@@ -692,7 +689,7 @@ export const SensorCalibrationStudio: React.FC<SensorCalibrationStudioProps> = (
                     <button
                       onClick={() => handleDeleteRule(rule.letter)}
                       className="p-1.5 text-slate-400 hover:text-rose-600 rounded-lg hover:bg-white transition-colors cursor-pointer"
-                      title="Delete rule"
+                      title="Delete sign"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
                     </button>
@@ -704,13 +701,13 @@ export const SensorCalibrationStudio: React.FC<SensorCalibrationStudioProps> = (
 
                   <div className="p-2 bg-white rounded-xl border border-slate-200 text-[10px] font-mono text-slate-600 space-y-0.5">
                     <div className="flex justify-between">
-                      <span>A0(Thumb): <strong>{s.a}</strong></span>
-                      <span>A1(Index): <strong>{s.c}</strong></span>
-                      <span>A2(Mid): <strong>{s.d}</strong></span>
+                      <span>Thumb: <strong>{s.a}</strong></span>
+                      <span>Index: <strong>{s.c}</strong></span>
+                      <span>Middle: <strong>{s.d}</strong></span>
                     </div>
                     <div className="flex justify-between">
-                      <span>A3(Ring): <strong>{s.b}</strong></span>
-                      <span>A4(Pinky): <strong>{s.e}</strong></span>
+                      <span>Ring: <strong>{s.b}</strong></span>
+                      <span>Little: <strong>{s.e}</strong></span>
                     </div>
                   </div>
 
@@ -719,7 +716,7 @@ export const SensorCalibrationStudio: React.FC<SensorCalibrationStudioProps> = (
                     className="w-full py-1.5 px-3 rounded-xl text-xs font-semibold bg-white hover:bg-ink-50 text-ink-700 border border-ink-200 transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
                   >
                     <Play className="w-3 h-3 text-ink-600 fill-ink-600" />
-                    <span>Test Pose in 3D Hand</span>
+                    <span>Show on the avatar</span>
                   </button>
                 </div>
               );

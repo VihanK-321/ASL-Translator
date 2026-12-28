@@ -124,8 +124,7 @@ export const UserGuide: React.FC<{
         ]}
       />
       <p className="text-[14px] text-[#5b6372]">
-        Dictate needs Chrome or Edge and permission to use the microphone. If it hears nothing, check your computer
-        isn't muted.
+        Dictate needs Chrome, Edge or Safari, and permission to use the microphone. If it hears nothing, check your microphone isn't muted.
       </p>
     </Part>
 

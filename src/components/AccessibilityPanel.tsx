@@ -230,7 +230,7 @@ export const AccessibilityPanel: React.FC<Props> = ({ open, onClose, volume, onV
               <kbd className="kbd">1</kbd>–<kbd className="kbd">4</kbd> Switch between Sign to Speech, Speech to Sign, Setup and Practice
             </li>
             <li>
-              On Translate: <kbd className="kbd">Space</kbd> adds a space, <kbd className="kbd">Backspace</kbd> removes
+              On Sign to Speech: <kbd className="kbd">Space</kbd> adds a space, <kbd className="kbd">Backspace</kbd> removes
               a letter, <kbd className="kbd">Enter</kbd> speaks the sentence
             </li>
             <li>

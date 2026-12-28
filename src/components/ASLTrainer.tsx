@@ -836,7 +836,7 @@ export const ASLTrainer: React.FC<ASLTrainerProps & { openPart?: { part: Practic
                 onClick={applyCardPreset}
                 className="max-sm:w-full px-4 py-2 rounded-xl text-xs font-bold bg-slate-900 hover:bg-slate-800 text-white transition-colors cursor-pointer"
               >
-                Auto-Simulate Pose
+                Show on the avatar
               </button>
             </div>
 
@@ -955,7 +955,7 @@ export const ASLTrainer: React.FC<ASLTrainerProps & { openPart?: { part: Practic
               <div className="p-3.5 bg-white rounded-2xl border border-slate-200 flex items-center justify-between">
                 <div>
                   <div className="text-xs font-semibold text-slate-800">
-                    Current Glove / Simulator Detection:
+                    Your glove now:
                   </div>
                   <div className="text-sm font-bold text-slate-900 flex items-center gap-2 mt-0.5">
                     {currentDetectedLetter ? (
@@ -963,7 +963,7 @@ export const ASLTrainer: React.FC<ASLTrainerProps & { openPart?: { part: Practic
                         Detecting: "{currentDetectedLetter.toUpperCase()}"
                       </span>
                     ) : (
-                      <span className="text-slate-400">No discrete ASL match currently</span>
+                      <span className="text-slate-400">No letter yet</span>
                     )}
                   </div>
                 </div>
@@ -975,7 +975,7 @@ export const ASLTrainer: React.FC<ASLTrainerProps & { openPart?: { part: Practic
                   </div>
                 ) : (
                   <div className="max-sm:hidden text-xs text-slate-400 font-medium">
-                    Adjust glove or sliders to match
+                    Make this letter with your glove
                   </div>
                 )}
               </div>
@@ -1000,7 +1000,7 @@ export const ASLTrainer: React.FC<ASLTrainerProps & { openPart?: { part: Practic
                   5-Second Timed ASL Challenge
                 </h3>
                 <p className="text-xs text-slate-500 max-w-md mx-auto mt-1 leading-relaxed">
-                  Random letters will flash on screen. You have <strong>strictly 5 seconds</strong> to
+                  Random letters will flash on screen. You have <strong>5 seconds</strong> to
                   make each letter with your glove to score points and build streaks.
                 </p>
               </div>
@@ -1493,7 +1493,7 @@ export const ASLTrainer: React.FC<ASLTrainerProps & { openPart?: { part: Practic
               <strong className="text-signal-600 text-sm">
                 "{currentChallenge.word[charInWordIndex]}"
               </strong>
-              . Sign it on your glove or adjust the simulator sliders!
+              . Sign it with your glove.
             </div>
           </div>
         </div>

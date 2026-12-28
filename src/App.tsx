@@ -956,7 +956,7 @@ function ASLTranslatorApp() {
               </button>
               <p className="hidden sm:block text-[13px] text-[#5b6372] truncate mt-1">
                 {mode.hint}
-                {user && !user.isLocalMode ? ' · cloud synced' : ' · saved on this computer'}
+                {user && !user.isLocalMode ? ' · cloud synced' : ' · saved on this device'}
               </p>
             </div>
 
@@ -1048,7 +1048,7 @@ function ASLTranslatorApp() {
             <div className="border-t border-[#d9dde3] bg-white">
               <div className="max-w-[1240px] mx-auto px-4 sm:px-6 py-2 flex items-center justify-between gap-3 text-[13px]">
                 <span className="text-[#3a4150]">
-                  Working offline<span className="hidden sm:inline"> on this computer. Everything works; sign in to sync across devices.</span>
+                  Working offline<span className="hidden sm:inline"> on this device. Sign in to sync across devices.</span>
                 </span>
                 <div className="flex items-center gap-1 shrink-0">
                   <button onClick={signInWithGoogle} className="px-3 py-1.5 rounded-lg font-semibold text-[#0d1321] hover:bg-[#eef0f3] cursor-pointer">
@@ -1227,7 +1227,10 @@ function ASLTranslatorApp() {
                 currentSensors={sensors}
                 rawSensors={rightRaw}
                 shape={detectedLetter}
-                onSetSensors={updateSensors}
+                onSetSensors={(s) => {
+                  updateSensors(s);
+                  switchMode('glove');
+                }}
                 onRulesUpdated={() => setActiveRules(getAllActiveRules())}
                 part={calibratePart}
                 onPart={setCalibratePart}
@@ -1312,7 +1315,7 @@ function AppContent() {
     return (
       <div className="min-h-screen bg-slate-950 flex flex-col items-center justify-center text-slate-300 gap-3">
         <div className="w-10 h-10 border-3 border-sky-500 border-t-transparent rounded-full animate-spin" />
-        <span className="text-xs font-mono text-slate-400">Loading ASL Signal Studio...</span>
+        <span className="text-xs font-mono text-slate-400">Loading Easy ASL…</span>
       </div>
     );
   }

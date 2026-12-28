@@ -317,7 +317,7 @@ export const GloveGuide: React.FC<Props & { part: GuidePart; onPart: (p: GuidePa
             <p className="text-[13px] text-[#5c3d00] mt-1">
               These have the same finger bends as another letter. They differ in things flex sensors can't feel: which
               way the hand points (G, Q vs L; H vs U; P vs K), fingers crossing or spreading (R, V), where the thumb
-              tucks (M, N, T vs S), or movement (J vs I). You can still learn them on the <strong>Learn</strong> page.
+              tucks (M, N, T vs S), or movement (J vs I). You can still learn them in <strong>Practice</strong>.
             </p>
             <div className="flex flex-wrap gap-2 mt-3">
               {notDetectable.map((r) => (
@@ -433,7 +433,7 @@ export const GloveGuide: React.FC<Props & { part: GuidePart; onPart: (p: GuidePa
             </li>
           </ul>
           <p className="text-[13px] text-[#5b6372]">
-            To check, upload the <strong>wiring test</strong> sketch (arduino/asl_glove_sensor_test) and bend one finger
+            To check, upload the <strong>Sensor test</strong> code (under Arduino code) and bend one finger
             at a time: only that finger's bar should move.
           </p>
         </Section>
@@ -555,8 +555,7 @@ export const GloveGuide: React.FC<Props & { part: GuidePart; onPart: (p: GuidePa
             Use it to record and read moving signs; it works on either glove, with or without a motion sensor.
           </p>
           <p>
-            <strong>asl_glove_sensor_test</strong>: sends the five raw readings ten times a second, so the bars and 3D
-            hand move live and the app does the matching. Use it to check wiring.
+            <strong>asl_glove_sensor_test</strong>: sends the five raw readings ten times a second, so the bars and the avatar move live and the app does the matching. Use it to check wiring.
           </p>
           <p className="text-[13px] text-[#5b6372]">
             Close the Arduino IDE's Serial Monitor before connecting: only one program can use the port at a time.

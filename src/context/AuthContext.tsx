@@ -178,7 +178,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         saveLocalSession(localUser);
         setUser(localUser);
         setAuthNotice(
-          'Firebase Email/Password provider is disabled in Firebase Console (auth/operation-not-allowed). To sync across devices with Firebase, use "Sign in with Google" or enable Email/Password in your Firebase Console.'
+          'Email sign-in isn\'t available right now, so you\'re working offline on this device. To sync across devices, sign in with Google.'
         );
         return;
       }
@@ -217,7 +217,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         saveLocalSession(localUser);
         setUser({ ...localUser, isNewAccount: true });
         setAuthNotice(
-          'Firebase Email/Password provider is disabled in Firebase Console (auth/operation-not-allowed). To sync across devices with Firebase, use "Sign in with Google" or enable Email/Password in your Firebase Console.'
+          'Email sign-in isn\'t available right now, so you\'re working offline on this device. To sync across devices, sign in with Google.'
         );
         return;
       }
@@ -246,7 +246,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         saveLocalSession(localGuest);
         setUser(localGuest);
         setAuthNotice(
-          'Firebase Anonymous sign-in is disabled in Firebase Console. Started in Local Mode. For cross-device sync, use "Sign in with Google".'
+          'Guest sign-in isn\'t available right now, so you\'re working offline on this device. To sync across devices, sign in with Google.'
         );
         return;
       }
