@@ -35,6 +35,7 @@ import {
   type Capsule,
   type Vec,
 } from '../utils/handContact.ts';
+import { between, passingVelocity, startOverlap, type Vec3 } from '../utils/signMotion.ts';
 import { motionReduced } from '../utils/a11y.ts';
 import {
   Maximize2,
@@ -2004,13 +2005,10 @@ export const Hand3DVisualizer: React.FC<Hand3DVisualizerProps> = ({
       const u = Math.min(1, Math.max(0, (t - ks[i].t) / dt));
       const before = i > 0 ? hs[i - 1] : null;
       const after = i + 2 <= last ? hs[i + 2] : null;
-      const along = (k: 'x' | 'y' | 'z') => {
-        const move = B.pos[k] - A.pos[k];
-        const v0 = before ? passing(A.pos[k] - before.pos[k], gapT(i - 1), move, dt) : 0;
-        const v1 = after ? passing(move, dt, after.pos[k] - B.pos[k], gapT(i + 1)) : 0;
-        return A.pos[k] + move * glide(u, slope(v0, dt, move), slope(v1, dt, move));
-      };
-      const pos = new THREE.Vector3(along('x'), along('y'), along('z'));
+      const move = (a: HandSample, b: HandSample): Vec3 => [b.pos.x - a.pos.x, b.pos.y - a.pos.y, b.pos.z - a.pos.z];
+      const v0: Vec3 = before ? passingVelocity(move(before, A), gapT(i - 1), move(A, B), dt) : [0, 0, 0];
+      const v1: Vec3 = after ? passingVelocity(move(A, B), dt, move(B, after), gapT(i + 1)) : [0, 0, 0];
+      const pos = new THREE.Vector3(...between(A.pos.toArray() as Vec3, B.pos.toArray() as Vec3, dt, u, v0, v1));
       // Turning, the same way: it carries on through a key if the next turn is about the same axis
       const turn = turnOf(A.q, B.q);
       const size = turn.length();
@@ -2289,7 +2287,8 @@ export const Hand3DVisualizer: React.FC<Hand3DVisualizerProps> = ({
       if (!body.ready || !frames.Right.ready) return null;
       const el = (now - play.start) / 1000;
       const last = sign.keys[sign.keys.length - 1]?.t ?? 0;
-      const signed = play.lead + last / play.speed;
+      const overlap = startOverlap(sign);
+      const signed = Math.max(play.lead, play.lead - overlap + last / play.speed);
       // A letter has come up: the wait is over, and the hands move on to it
       if (play.hold && el > signed && !restRef.current.on) play.hold = Math.min(play.hold, el - signed);
       const playEnd = signed + play.hold;
@@ -2298,7 +2297,7 @@ export const Hand3DVisualizer: React.FC<Hand3DVisualizerProps> = ({
         setSigningLabel(null);
         return null;
       }
-      const t = Math.min(last, Math.max(0, (el - play.lead) * play.speed));
+      const t = Math.min(last, Math.max(0, (el - play.lead + overlap) * play.speed));
       if (frames.Left.ready) contactPlan(sign, 6);
       const w = el < play.lead ? smooth(el / play.lead) : el > playEnd ? 1 - smooth((el - playEnd) / SIGN_EASE_OUT) : 1;
       return {

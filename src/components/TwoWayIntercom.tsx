@@ -320,7 +320,10 @@ export const TwoWayIntercom: React.FC<TwoWayIntercomProps> = ({
     }
     // Next to a whole sign the gap is a short beat, not the pause between two spelled words
     if (step.kind === 'space') {
-      if (stepsRef.current[idx - 1]?.kind === 'sign') return Math.min(500, 180 * pace);
+      if (stepsRef.current[idx - 1]?.kind === 'sign') {
+        // Straight on from one whole sign to the next
+        return stepsRef.current[idx + 1]?.kind === 'sign' ? 0 : Math.min(500, 180 * pace);
+      }
       if (stepsRef.current[idx + 1]?.kind === 'sign') return Math.min(playbackSpeedMs, 350 * pace);
     }
     // J and Z are drawn in the air: wait until the drawing is done before the next letter

@@ -14,6 +14,7 @@
  */
 
 import { EXTRA_SIGNS, EXTRA_FACES, EXTRA_DICTIONARY } from './avatarSignsExtra.ts';
+import { startOverlap, trimHolds } from './signMotion.ts';
 
 export type V3 = [number, number, number];
 
@@ -2884,8 +2885,10 @@ const SIGN_FACES: Record<string, FaceExpression> = {
 // Signs from batch 10 onward live in avatarSignsExtra.ts
 Object.assign(AVATAR_SIGNS, EXTRA_SIGNS);
 Object.assign(SIGN_FACES, EXTRA_FACES);
-for (const s of Object.values(AVATAR_SIGNS)) {
+for (const [id, s] of Object.entries(AVATAR_SIGNS)) {
   if (s.keys.length) s.keys[0] = { ...s.keys[0], face: SIGN_FACES[s.id] ?? 'neutral' };
+  // Keep moving through the sign (J and Z are drawn at their own pace)
+  if (!id.startsWith('letter-')) AVATAR_SIGNS[id] = trimHolds(s);
 }
 
 AVATAR_SIGNS.seeyoulater = composeSigns(
@@ -3720,7 +3723,7 @@ export const SIGN_EASE_IN = 0.45;
 export const SIGN_EASE_OUT = 0.5;
 export function signDuration(sign: AvatarSign, speed = 1): number {
   const last = sign.keys[sign.keys.length - 1]?.t ?? 0;
-  return SIGN_EASE_IN + last / speed + SIGN_EASE_OUT;
+  return SIGN_EASE_IN + Math.max(0, last / speed - startOverlap(sign)) + SIGN_EASE_OUT;
 }
 
 // A tiny message line from the app to the avatar on screen
