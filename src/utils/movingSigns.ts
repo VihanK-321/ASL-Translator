@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { isAsleep, noteMotion } from './motionFeed.ts';
 import type { SensorReading } from '../types.ts';
 
 /**
@@ -370,8 +371,11 @@ let rightAt = 0;
 let motionAt = 0;
 
 /** Every raw reading from a glove goes through here. */
-export function addReading(s: SensorReading, side: 'right' | 'left', motion: number[] | null): void {
+export function addReading(s: SensorReading, side: 'right' | 'left', raw: number[] | null): void {
   const t = Date.now();
+  noteMotion(side, raw, t);
+  // A sensor that isn't measuring counts as no sensor
+  const motion = raw && !isAsleep(raw) ? raw : null;
   const values = [...FINGERS.map((k) => s[k]), ...(motion ?? [])];
   if (side === 'left') {
     leftNow = { t, values };

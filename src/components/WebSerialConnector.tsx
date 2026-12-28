@@ -3,6 +3,7 @@ import { Usb, CheckCircle2, AlertCircle, ExternalLink, HelpCircle, Play, Hand } 
 import { connectGlove, disconnectAndForget, keepHand, useOtherHand, handleGloveLine, useGloveStatus, type GloveSide } from '../utils/gloveLink.ts';
 import { READABLE_TWO_HAND_SIGNS } from '../utils/twoHandSigns.ts';
 import { LeftHoldSetting } from './GloveCalibration.tsx';
+import { MotionFeed } from './MotionFeed.tsx';
 
 const SIDE_NAME: Record<GloveSide, string> = { right: 'Right glove', left: 'Left glove' };
 const SIDE_HINT: Record<GloveSide, string> = {
@@ -186,6 +187,7 @@ export const ConnectControls: React.FC<{ big?: boolean; side?: GloveSide }> = ({
           {status.connecting ? 'Connecting…' : `Connect ${which}`}
         </button>
       )}
+      {status.connected && <MotionFeed side={side} />}
       {status.connected && status.otherHand && (
         <div role="alert" className="p-3 bg-amber-50 border border-amber-200 rounded-xl text-[13px] text-amber-900 space-y-2">
           <p className="font-semibold">

@@ -98,6 +98,10 @@ bool readMotion() {
     raw[i] = (int)(((unsigned int)high << 8) | low);
   }
   busStop();
+  // All zeros: the sensor lost power for a moment and fell asleep, so wake it again
+  bool asleep = true;
+  for (int i = 0; i < 7; i++) if (raw[i] != 0) asleep = false;
+  if (asleep) return false;
   for (int i = 0; i < 3; i++) {
     motion[i] = raw[i] / 82;          // 8192 = 1 g
     motion[i + 3] = raw[i + 4] / 131; // 32.8 = 1 degree a second

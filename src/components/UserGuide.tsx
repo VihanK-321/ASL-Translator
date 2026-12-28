@@ -191,7 +191,8 @@ export const UserGuide: React.FC<{
         ]}
       />
       <p className="text-[14px] text-[#5b6372]">
-        Signs that move your whole hand, like J and Z, need a motion sensor on the glove: see Wiring in For builders. If you
+        Signs that move your whole hand, like J and Z, need a motion sensor on the glove: see Wiring in For builders. In
+        Setup → Connect you can watch what the sensor feels, live. If you
         spell letters that move your fingers the same way as one of your signs, the app may write the word instead.
       </p>
     </Part>

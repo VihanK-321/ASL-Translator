@@ -488,8 +488,9 @@ export const GloveGuide: React.FC<Props & { part: GuidePart; onPart: (p: GuidePa
             <li className="flex gap-2">
               <CheckCircle2 className="w-4 h-4 mt-0.5 text-[#1fb57a] shrink-0" aria-hidden="true" />
               <span>
-                Upload the <strong>Moving signs</strong> code and connect the glove. Setup → Tune &amp; my signs → Moving signs then
-                says your motion sensor is working.
+                Upload the <strong>Moving signs</strong> code and connect the glove. Setup → Connect then shows
+                the motion sensor live. For the hand picture to tilt the right way, point the sensor's X arrow towards your
+                fingers.
               </span>
             </li>
           </ul>
