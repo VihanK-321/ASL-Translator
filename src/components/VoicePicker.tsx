@@ -25,7 +25,7 @@ export const VoicePicker: React.FC = () => {
           }}
           className="flex-1 min-w-0 h-11 px-3 rounded-xl border border-[#d9dde3] bg-white text-[14px]"
         >
-          <option value="">Best on this device (picked for you)</option>
+          <option value="">Best on this device</option>
           {voices.map((v) => (
             <option key={v.voiceURI} value={v.voiceURI}>
               {readable(v.name)}
