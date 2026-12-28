@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react';
-import { aiEnabled } from './ai.ts';
 import { soundFx } from './soundEffects.ts';
 
 // Everything the app says out loud goes through here: it picks the most natural voice the browser
@@ -53,8 +52,8 @@ function pickVoice(): SpeechSynthesisVoice | null {
   const online = navigator.onLine !== false && Date.now() > onlineBadUntil;
   const chosen = voices.find((v) => v.voiceURI === chosenVoice());
   if (chosen && (chosen.localService || online)) return chosen;
-  // Online voices send the words to the browser's maker, so with AI help off the app doesn't pick one
-  return voices.find((v) => v.localService || (online && aiEnabled())) ?? null;
+  // Online voices send the words to the browser's maker, so the app never picks one by itself
+  return voices.find((v) => v.localService) ?? null;
 }
 
 /** The browser's English voices, for the voice setting; they can arrive a moment after the page */

@@ -25,7 +25,7 @@ export const VoicePicker: React.FC = () => {
           }}
           className="flex-1 min-w-0 h-11 px-3 rounded-xl border border-[#d9dde3] bg-white text-[14px]"
         >
-          <option value="">Most natural (picked for you)</option>
+          <option value="">Best on this device (picked for you)</option>
           {voices.map((v) => (
             <option key={v.voiceURI} value={v.voiceURI}>
               {readable(v.name)}
@@ -43,7 +43,7 @@ export const VoicePicker: React.FC = () => {
       </div>
       <p className="text-[13px] text-[#5b6372] mt-1">
         {voices.some((v) => !v.localService)
-          ? 'Voices that need internet send the words to the company that makes your browser. With AI help off, the app only uses one if you pick it.'
+          ? 'Voices that need internet often sound more natural, but they send the words to the company that makes your browser. The app only uses one if you pick it.'
           : 'These are the voices on this device. Microsoft Edge and Google Chrome often have more natural ones.'}
       </p>
     </div>
