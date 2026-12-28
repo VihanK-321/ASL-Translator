@@ -95,7 +95,7 @@ export const GloveSetup: React.FC<Props> = ({ rawSensors, lastLetter, letterCoun
       {/* Progress */}
       <ol className="flex items-center gap-2" aria-label="Setup steps">
         {STEPS.map((s, i) => (
-          <li key={s.id} className="flex items-center gap-2 flex-1 min-w-0" aria-current={s.id === step ? 'step' : undefined}>
+          <li key={s.id} className="flex max-sm:flex-col items-center gap-1 sm:gap-2 flex-1 min-w-0" aria-current={s.id === step ? 'step' : undefined}>
             <span
               className={`w-7 h-7 shrink-0 rounded-full flex items-center justify-center text-[13px] font-bold ${
                 i < idx ? 'bg-[#0d1321] text-white' : i === idx ? 'bg-[#ff5b2e] text-white' : 'bg-[#eef0f3] text-[#5b6372]'
@@ -103,7 +103,7 @@ export const GloveSetup: React.FC<Props> = ({ rawSensors, lastLetter, letterCoun
             >
               {i < idx ? <Check className="w-4 h-4" aria-hidden="true" /> : i + 1}
             </span>
-            <span className={`text-[13px] truncate ${i === idx ? 'font-bold text-[#0d1321]' : 'text-[#5b6372]'}`}>
+            <span className={`text-[13px] whitespace-nowrap ${i === idx ? 'font-bold text-[#0d1321]' : 'text-[#5b6372]'}`}>
               {s.label}
             </span>
           </li>
