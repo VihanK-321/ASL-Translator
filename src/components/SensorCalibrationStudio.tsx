@@ -448,7 +448,7 @@ export const SensorCalibrationStudio: React.FC<SensorCalibrationStudioProps> = (
           </div>
           <div>
             <div className="flex flex-wrap items-center gap-2">
-              <h2 className="panel-title">Tune your glove</h2>
+              <h2 className="panel-title">Tune your right glove</h2>
               {user && !user.isLocalMode && (
                 <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">
                   <Cloud className="w-3 h-3 text-emerald-600" />

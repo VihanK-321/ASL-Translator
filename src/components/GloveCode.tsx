@@ -35,8 +35,8 @@ const SKETCHES = [
 ];
 
 /** The Arduino sketches, to read, copy or download and upload to the glove. */
-export const GloveCode: React.FC = () => {
-  const [pick, setPick] = useState(SKETCHES[0].id);
+export const GloveCode: React.FC<{ start?: string }> = ({ start }) => {
+  const [pick, setPick] = useState(start ?? SKETCHES[0].id);
   const [copied, setCopied] = useState(false);
   const s = SKETCHES.find((x) => x.id === pick)!;
 

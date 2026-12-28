@@ -34,7 +34,7 @@ import { myTwoHandWord } from './utils/myTwoHandSigns.ts';
 import { TwoHandRecorder, MyTwoHandSignsList } from './components/MyTwoHandSigns.tsx';
 import { calibrateLeft, getLeftHoldMs } from './utils/leftGlove.ts';
 import { addReading, getMovingSigns, matchMovement, onMovement } from './utils/movingSigns.ts';
-import { LeftGloveCalibration, LeftFingerCheck } from './components/LeftGloveCalibration.tsx';
+import { LeftGloveTuning, TuneHandSwitch, type LeftPart, type TuneHand } from './components/LeftGloveTuning.tsx';
 import { useA11y } from './utils/a11y.ts';
 import { soundFx } from './utils/soundEffects.ts';
 import { SensorReading, TranslationToken, ASLRule } from './types.ts';
@@ -79,8 +79,8 @@ type SetupPart = 'connect' | 'calibrate' | 'guide';
 // Everywhere the "Go to" menu leads: "page", or "page/topic", or "setup/part/topic"
 // Every page, topic and quick action, in plain words, for the Go to menu
 const CALIBRATE_HINTS: Record<string, { hint: string; keywords: string }> = {
-  fingers: { hint: 'Fix sensors that are on the wrong finger', keywords: 'finger check wiring wrong pins left glove second right' },
-  range: { hint: 'Teach the glove your flat hand and fist', keywords: 'calibrate calibration left glove second right timing' },
+  fingers: { hint: 'Fix sensors that are on the wrong finger', keywords: 'finger check wiring wrong pins right glove' },
+  range: { hint: 'Teach the glove your flat hand and fist', keywords: 'calibrate calibration right glove' },
   record: { hint: 'Save your own sign, like a name sign', keywords: 'custom new gesture' },
   moving: { hint: 'Teach the app signs where your fingers move', keywords: 'motion movement frames record gesture milk' },
   signs: { hint: 'See and delete the signs you recorded', keywords: 'custom gestures list' },
@@ -124,6 +124,8 @@ const GO_TO = [
         keywords: `calibrate ${CALIBRATE_HINTS[p.id]?.keywords ?? ''}`,
         icon: Plug,
       })),
+      { id: 'setup/left/range', label: 'Tune the left glove', hint: 'Flat hand and fist for your second glove, and its timing', keywords: 'calibrate calibration second glove two hands timing', icon: Plug },
+      { id: 'setup/left/fingers', label: 'Check left glove fingers', hint: 'Fix sensors on the wrong finger of your second glove', keywords: 'finger check wiring wrong pins second glove calibrate tune', icon: Plug },
     ],
   },
   {
@@ -183,6 +185,8 @@ function ASLTranslatorApp() {
   const [activeTab, setActiveTab] = useState<Tab>('glove');
   const [setupPart, setSetupPart] = useState<SetupPart>('connect');
   const [calibratePart, setCalibratePart] = useState<CalibratePart>('fingers');
+  const [tuneHand, setTuneHand] = useState<TuneHand>('right');
+  const [leftPart, setLeftPart] = useState<LeftPart>('range');
   const [guidePart, setGuidePart] = useState<GuidePart>('basics');
   const [builderOpen, setBuilderOpen] = useState(false);
   const [practiceOpen, setPracticeOpen] = useState<{ part: PracticePart; at: number } | null>(null);
@@ -258,8 +262,10 @@ function ASLTranslatorApp() {
       return;
     }
     if (tab === 'trainer') setPracticeOpen({ part: part as PracticePart, at: Date.now() });
-    if (tab === 'setup') setSetupPart(part as SetupPart);
+    if (tab === 'setup') setSetupPart(part === 'left' ? 'calibrate' : (part as SetupPart));
+    if (part === 'left') setLeftPart(topic as LeftPart);
     if (part === 'calibrate') setCalibratePart(topic as CalibratePart);
+    if (part === 'left' || part === 'calibrate') setTuneHand(part === 'left' ? 'left' : 'right');
     if (part === 'guide') {
       // A builder topic opens the builders section at it; "Using the app" shows the user guide
       setBuilderOpen(!!topic);
@@ -381,6 +387,12 @@ function ASLTranslatorApp() {
   const [leftSensors, setLeftSensors] = useState<SensorReading | null>(null);
   const [leftRaw, setLeftRaw] = useState<SensorReading | null>(null);
   const [leftShape, setLeftShape] = useState<string | null>(null);
+  // Unplugged: its last readings are no longer what the hand is doing
+  useEffect(() => {
+    if (leftStatus.connected) return;
+    setLeftRaw(null);
+    setLeftSensors(null);
+  }, [leftStatus.connected]);
   const leftShapeRef = useRef<{ letter: string | null; at: number }>({ letter: null, at: 0 });
   const leftClearRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const noteLeftShape = useCallback((letter: string | null) => {
@@ -410,7 +422,7 @@ function ASLTranslatorApp() {
 
   // Signs made on the Practice page, or while recording moving signs, stay out of your sentence
   const practisingRef = useRef(false);
-  const recordingMoves = activeTab === 'setup' && setupPart === 'calibrate' && calibratePart === 'moving';
+  const recordingMoves = activeTab === 'setup' && setupPart === 'calibrate' && tuneHand === 'right' && calibratePart === 'moving';
   practisingRef.current = activeTab === 'trainer' || recordingMoves;
   const addSigned = useCallback(
     (sign: string, twoHanded: boolean, source: TranslationToken['source'], sensorSnapshot: SensorReading) => {
@@ -1181,7 +1193,18 @@ function ASLTranslatorApp() {
                 )}
               </div>
             )}
-            {setupPart === 'calibrate' && (
+            {setupPart === 'calibrate' && <TuneHandSwitch value={tuneHand} onChange={setTuneHand} />}
+            {setupPart === 'calibrate' && tuneHand === 'left' && (
+              <LeftGloveTuning
+                part={leftPart}
+                onPart={setLeftPart}
+                rawSensors={leftRaw}
+                sensors={leftSensors}
+                leftShape={leftShape}
+                rightShape={detectedLetter}
+              />
+            )}
+            {setupPart === 'calibrate' && tuneHand === 'right' && (
               <SensorCalibrationStudio
                 currentSensors={sensors}
                 onSetSensors={updateSensors}
@@ -1190,12 +1213,10 @@ function ASLTranslatorApp() {
                 onPart={setCalibratePart}
               />
             )}
-            {setupPart === 'calibrate' && calibratePart === 'range' && <LeftGloveCalibration rawSensors={leftRaw} />}
-            {setupPart === 'calibrate' && calibratePart === 'fingers' && <LeftFingerCheck rawSensors={leftRaw} />}
-            {setupPart === 'calibrate' && calibratePart === 'record' && (
+            {setupPart === 'calibrate' && tuneHand === 'right' && calibratePart === 'record' && (
               <TwoHandRecorder rightShape={detectedLetter} leftShape={leftShape} />
             )}
-            {setupPart === 'calibrate' && calibratePart === 'signs' && <MyTwoHandSignsList />}
+            {setupPart === 'calibrate' && tuneHand === 'right' && calibratePart === 'signs' && <MyTwoHandSignsList />}
             {setupPart === 'guide' && (
               <UserGuide
                 builderOpen={builderOpen}

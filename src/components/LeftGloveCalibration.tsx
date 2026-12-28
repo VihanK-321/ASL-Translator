@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
 import { Hand, Check, RotateCcw, Timer } from 'lucide-react';
 import type { SensorReading } from '../types.ts';
-import { useGloveStatus } from '../utils/gloveLink.ts';
 import {
   setLeftCalibration,
   setLeftHoldMs,
@@ -10,21 +9,6 @@ import {
   HOLD_MAX_MS,
 } from '../utils/leftGlove.ts';
 import { FINGER_NAMES, FINGER_ORDER } from '../utils/pinMap.ts';
-import { FingerCheck } from './FingerCheck.tsx';
-
-/** The finger check for the left glove: only possible while it sends raw readings */
-export const LeftFingerCheck: React.FC<{ rawSensors: SensorReading | null }> = ({ rawSensors }) => {
-  const status = useGloveStatus('left');
-  if (!status.connected) return null;
-  if (!rawSensors)
-    return (
-      <p className="rounded-2xl border border-slate-200 bg-white p-4 text-[13px] text-slate-600">
-        <strong>Left glove finger check:</strong> the left glove is sending letters, not readings. To check its wiring
-        here, load the glove code that sends raw readings onto it.
-      </p>
-    );
-  return <FingerCheck side="left" currentSensors={rawSensors} />;
-};
 
 /** Slider for how long the left hand's shape keeps counting toward a two-handed sign */
 export const LeftHoldSetting: React.FC<{ compact?: boolean }> = ({ compact }) => {
@@ -60,7 +44,6 @@ export const LeftHoldSetting: React.FC<{ compact?: boolean }> = ({ compact }) =>
 
 /** Flat hand and fist for the left glove, so its readings match the letter rules */
 export const LeftGloveCalibration: React.FC<{ rawSensors: SensorReading | null }> = ({ rawSensors }) => {
-  const status = useGloveStatus('left');
   const { calibration } = useLeftGloveSettings();
   const [step, setStep] = useState<'idle' | 'flat' | 'fist'>('idle');
   const [open, setOpen] = useState<SensorReading | null>(null);
@@ -96,9 +79,9 @@ export const LeftGloveCalibration: React.FC<{ rawSensors: SensorReading | null }
           </div>
           <div>
             <h3 id="left-cal-title" className="panel-title">
-              Left glove
+              Flat hand and fist
             </h3>
-            <p className="panel-sub">Its own flat hand and fist, for two-handed signs</p>
+            <p className="panel-sub">So the app knows how your left-hand sensors read</p>
           </div>
         </div>
         {calibration && (
@@ -108,16 +91,7 @@ export const LeftGloveCalibration: React.FC<{ rawSensors: SensorReading | null }
         )}
       </div>
 
-      {!status.connected ? (
-        <p className="text-[13px] text-slate-600">
-          Connect your left glove first (Setup → Connect, then <strong>Connect left glove</strong>).
-        </p>
-      ) : !live ? (
-        <p className="text-[13px] text-slate-600">
-          The left glove is sending letters, not readings, so it uses the calibration inside its own code. To calibrate
-          it here, load the glove code that sends raw readings onto it.
-        </p>
-      ) : (
+      {live && (
         <>
           <div className="grid grid-cols-5 gap-2" aria-label="Left glove readings now">
             {FINGER_ORDER.map((k) => (

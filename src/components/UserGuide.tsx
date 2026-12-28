@@ -195,7 +195,8 @@ export const UserGuide: React.FC<{
       <p>
         If letters come out wrong, use <strong>Setup → Calibrate</strong>. <strong>Finger check</strong> fixes sensors
         that are on the wrong finger, and you can record your own signs (a name sign, for example) so the glove
-        recognises them.
+        recognises them. If you have a second glove, choose <strong>Left glove</strong> at the top of that page to tune
+        it on its own.
       </p>
     </Part>
 
