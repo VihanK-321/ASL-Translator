@@ -102,9 +102,12 @@ export const SignalStage: React.FC<Props> = ({
                 <div className="absolute inset-0 flex flex-col items-center justify-center">
                   <span
                     key={`${letter}-${tokens.length}`}
+                    data-ring-label
                     className={`letter-pop font-display font-bold leading-none text-center ${
                       letter && letter.length > 1
-                        ? letter.length > 4
+                        ? letter.length > 8
+                          ? 'text-[11px] sm:text-xl px-3 sm:px-6 max-w-full [overflow-wrap:anywhere]'
+                          : letter.length > 4
                           ? 'text-base sm:text-3xl px-2 sm:px-4'
                           : 'text-3xl sm:text-6xl'
                         : 'text-5xl sm:text-8xl'

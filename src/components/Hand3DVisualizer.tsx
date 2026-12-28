@@ -2695,13 +2695,20 @@ export const Hand3DVisualizer: React.FC<Hand3DVisualizerProps> = ({
             </div>
           ) : activeLetterDisplay && !resting ? (
             <div className="bg-white/90 backdrop-blur-md border border-signal-200 rounded-2xl p-2 shadow-md">
-              <div className="w-10 h-10 rounded-xl bg-signal-50 border border-signal-200 flex items-center justify-center font-extrabold text-2xl text-signal-700">
+              <div
+                data-sign-label
+                className={`min-w-10 min-h-10 rounded-xl bg-signal-50 border border-signal-200 flex items-center justify-center text-center font-extrabold text-signal-700 ${
+                  activeLetterDisplay.length > 2
+                    ? 'max-w-32 sm:max-w-52 px-2 py-1 text-sm sm:text-lg leading-tight [overflow-wrap:anywhere]'
+                    : 'text-2xl'
+                }`}
+              >
                 {activeLetterDisplay.toUpperCase()}
               </div>
             </div>
           ) : resting ? null : (
             <div className="bg-white/90 backdrop-blur-md border border-slate-200 rounded-2xl px-3 py-2 text-xs text-slate-600">
-              Analog Sensor Mode (No Discrete Match)
+              No letter yet
             </div>
           )}
         </div>
