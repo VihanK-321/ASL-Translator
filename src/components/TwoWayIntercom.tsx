@@ -17,6 +17,7 @@ import { joinNumbers, numberSign } from '../utils/numberSigns.ts';
 import { soundFx } from '../utils/soundEffects.ts';
 import { PHRASE_VIDEOS } from './PhraseVideoLessons.tsx';
 import { toCaption } from './Conversation.tsx';
+import { speakAloud, stopSpeaking } from '../utils/speech.ts';
 import { AVATAR_SIGNS, AvatarSign, planSigning, playAvatarSign, sentenceMood, sentenceStep, setAvatarMood, signDuration, SIGN_EASE_IN, SIGN_EASE_OUT } from '../utils/avatarSigns.ts';
 import { isAppleMobile } from '../utils/gloveLink.ts';
 import { HOME_SCREEN_DICTATION, isHomeScreenApp } from '../utils/homeScreen.ts';
@@ -146,7 +147,7 @@ export const TwoWayIntercom: React.FC<TwoWayIntercomProps> = ({
       return;
     }
     recognitionRef.current?.abort?.();
-    window.speechSynthesis?.cancel(); // the microphone would hear the app talking
+    stopSpeaking(); // the microphone would hear the app talking
     const recognition = new SpeechRecognition();
     recognition.continuous = false;
     recognition.interimResults = true;
@@ -236,14 +237,7 @@ export const TwoWayIntercom: React.FC<TwoWayIntercomProps> = ({
 
   // Say typed (or last signed) words out loud, at the app volume.
   const sayAloud = () => {
-    const text = (inputText.trim() || activeWord).toLowerCase();
-    if (!text || typeof window === 'undefined' || !('speechSynthesis' in window)) return;
-    window.speechSynthesis.cancel();
-    const u = new SpeechSynthesisUtterance(text);
-    u.rate = 0.95;
-    u.lang = 'en-US';
-    u.volume = soundFx.volume;
-    window.speechSynthesis.speak(u);
+    speakAloud((inputText.trim() || activeWord).toLowerCase());
   };
 
   // Natural ASL order: AI rewrites their English into ASL word order before the avatar signs it

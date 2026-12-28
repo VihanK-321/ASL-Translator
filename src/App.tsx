@@ -100,7 +100,7 @@ const GO_TO = [
     items: [
       { id: 'action/history', label: 'History', hint: 'See what you signed and heard before', keywords: 'past translations log', icon: History },
       { id: 'action/ask', label: 'Ask a question (AI)', hint: 'Get help with ASL, the app or the glove', keywords: 'ai help chat question', icon: AskIcon },
-      { id: 'action/a11y', label: 'Accessibility settings', hint: 'Bigger text, high contrast, less motion, volume', keywords: 'text size contrast motion volume', icon: Accessibility },
+      { id: 'action/a11y', label: 'Accessibility settings', hint: 'Bigger text, high contrast, less motion, volume, voice', keywords: 'text size contrast motion volume voice speak sound', icon: Accessibility },
     ],
   },
   {

@@ -3,7 +3,7 @@ import { TranslationToken, SensorReading } from '../types.ts';
 import { ASL_RULES } from '../utils/aslRules.ts';
 import { ASLHandShapeGraphic } from './ASLHandShapeGraphic.tsx';
 import { soundFx } from '../utils/soundEffects.ts';
-import { speakAloud as speakText } from '../utils/useAutoSpeak.ts';
+import { speakAloud as speakText } from '../utils/speech.ts';
 import { WordPause } from './WordPause.tsx';
 import { QuickSpeak } from './QuickSpeak.tsx';
 import { playPhrase } from '../utils/avatarSigns.ts';

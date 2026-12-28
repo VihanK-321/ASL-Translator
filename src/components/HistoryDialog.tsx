@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Copy, Check, Ear, Hand, Trash2, Volume2, X, History as HistoryIcon } from 'lucide-react';
-import { speakAloud } from '../utils/useAutoSpeak.ts';
+import { speakAloud } from '../utils/speech.ts';
 import { playPhrase, signsForPhrase } from '../utils/avatarSigns.ts';
 import { clearHistory, deleteHistory, HistoryEntry, useHistory } from '../utils/history.ts';
 import { toCaption } from './Conversation.tsx';

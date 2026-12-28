@@ -1,18 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { soundFx } from './soundEffects.ts';
+import { speakAloud, stopSpeaking } from './speech.ts';
 
 const KEY = 'asl_auto_speak';
-
-/** Say text out loud, at the app volume */
-export function speakAloud(text: string): void {
-  if (!text || typeof window === 'undefined' || !('speechSynthesis' in window)) return;
-  window.speechSynthesis.cancel();
-  const u = new SpeechSynthesisUtterance(text);
-  u.rate = 0.95;
-  u.lang = 'en-US';
-  u.volume = soundFx.volume;
-  window.speechSynthesis.speak(u);
-}
 
 /**
  * The glove is your voice: says each finished word of your sentence (one that ends in a space).
@@ -41,7 +30,7 @@ export function useAutoSpeak(sentence: string, active: boolean, hold: boolean) {
     if (end <= spokenUpTo.current) return;
     const fresh = sentence.slice(spokenUpTo.current, end).trim();
     spokenUpTo.current = end;
-    if (fresh) speakAloud(fresh);
+    if (fresh) speakAloud(fresh, { after: true });
   };
 
   useEffect(() => {
@@ -57,6 +46,7 @@ export function useAutoSpeak(sentence: string, active: boolean, hold: boolean) {
   };
   /** The whole sentence was corrected: say it again from the start, not just its last letters */
   const restart = () => {
+    stopSpeaking();
     spokenUpTo.current = 0;
   };
   return { on, setOn, flush, restart };

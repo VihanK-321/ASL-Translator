@@ -1,3 +1,4 @@
+import { VoicePicker } from './VoicePicker.tsx';
 import { WordPause } from './WordPause.tsx';
 import React, { useEffect, useRef } from 'react';
 import { X, Volume1, Volume2, VolumeX } from 'lucide-react';
@@ -222,6 +223,8 @@ export const AccessibilityPanel: React.FC<Props> = ({ open, onClose, volume, onV
           </div>
           <p className="text-[13px] text-[#5b6372] mt-1">Beeps and spoken words. Your device volume still applies.</p>
         </div>
+
+        <VoicePicker />
 
         <div className="pt-4 mt-4 border-t border-[#eef0f3]">
           <h3 className="font-semibold text-[15px] mb-2">Keyboard shortcuts</h3>
