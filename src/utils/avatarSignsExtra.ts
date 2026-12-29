@@ -33081,7 +33081,7 @@ export const EXTRA_DICTIONARY: Record<string, string[]> = {
   'conceived a baby': ['pregnant'],
   'conceive a child': ['pregnant'],
   'conceived a child': ['pregnant'],
-  'trying to conceive': ['pregnant'],
+  'trying to conceive': ['try', 'pregnant'],
   'grazed him': ['scratch', 'he'],
   'bullet grazed him': ['bulletfast', 'scratch', 'he'],
   'blunt knife': ['not', 'sharp', 'knife'],
