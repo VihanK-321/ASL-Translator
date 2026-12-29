@@ -52,6 +52,23 @@ export function startOverlap(sign: AvatarSign): number {
   return waits ? 0 : 0.06;
 }
 
+/**
+ * Seconds to travel from one sign to the next. People take longer over a longer reach, though not
+ * in proportion: they also move faster. Distances are in half shoulder widths.
+ */
+export function travelTime(from: AvatarSign | null, to: AvatarSign): number {
+  let far = 0;
+  for (const hand of ['r', 'l'] as const) {
+    const b = to.keys.find((k) => k[hand])?.[hand];
+    const a = [...(from?.keys ?? [])].reverse().find((k) => k[hand])?.[hand];
+    if (!b) continue;
+    // A hand that wasn't in use comes up from his side
+    const p = a?.pos ?? [hand === 'r' ? 1 : -1, -1.6, 0.3];
+    far = Math.max(far, Math.hypot(b.pos[0] - p[0], b.pos[1] - p[1], b.pos[2] - p[2]));
+  }
+  return Math.min(0.75, 0.36 + 0.13 * far);
+}
+
 const len = (v: Vec3) => Math.hypot(v[0], v[1], v[2]);
 
 /**
@@ -78,10 +95,11 @@ export function passingVelocity(before: Vec3, tBefore: number, after: Vec3, tAft
 
 /** Position within a move at u (0 to 1), leaving and arriving at the given velocities */
 export function between(from: Vec3, to: Vec3, seconds: number, u: number, v0: Vec3, v1: Vec3): Vec3 {
-  const u2 = u * u;
-  const u3 = u2 * u;
-  const s = 3 * u2 - 2 * u3;
-  const m0 = (u3 - 2 * u2 + u) * seconds;
-  const m1 = (u3 - u2) * seconds;
+  // The smoothest curve there is between two points, and the one real hands follow: the push builds
+  // up and fades away instead of starting and stopping at once
+  const u3 = u * u * u;
+  const s = u3 * (10 - 15 * u + 6 * u * u);
+  const m0 = (u - u3 * (6 - 8 * u + 3 * u * u)) * seconds;
+  const m1 = -u3 * (4 - 7 * u + 3 * u * u) * seconds;
   return from.map((p, i) => p + (to[i] - p) * s + v0[i] * m0 + v1[i] * m1) as Vec3;
 }

@@ -12,6 +12,7 @@ import {
   showAvatar,
   signsForPhrase,
 } from './avatarSigns.ts';
+import { travelTime } from './signMotion.ts';
 import { digitHand, joinNumbers, numberSign } from './numberSigns.ts';
 
 /**
@@ -38,7 +39,6 @@ export function sentenceWords(text: string): SentenceWord[] {
 
 const HOLD = 0.35; // each spelled letter is held this long
 const STEP = 0.6; // from one letter to the next
-const GAP = 0.4; // composeSigns' pause between signs
 
 function spellSign(word: string): { sign: AvatarSign; letters: { at: number; index: number }[] } | null {
   const keys: SignKey[] = [];
@@ -81,9 +81,11 @@ export function planSignBack(words: SentenceWord[]): { sign: AvatarSign; cues: C
   const signs: AvatarSign[] = [];
   const cues: Cue[] = [];
   let offset = 0;
+  // When a sign added now would begin: composeSigns leaves the hands this long to travel to it
+  const startOf = (sign: AvatarSign) => offset + (signs.length ? travelTime(signs[signs.length - 1], sign) : 0);
   const add = (sign: AvatarSign) => {
+    offset = startOf(sign) + (sign.keys[sign.keys.length - 1]?.t ?? 0);
     signs.push(sign);
-    offset += (sign.keys[sign.keys.length - 1]?.t ?? 0) + GAP;
   };
   let i = 0;
   while (i < words.length) {
@@ -102,14 +104,14 @@ export function planSignBack(words: SentenceWord[]): { sign: AvatarSign; cues: C
     const whole = wordSigns(part.map((w) => w.text).join(' '));
     if (whole) {
       const last = part[part.length - 1];
-      cues.push({ at: SIGN_EASE_IN + offset, from: part[0].start, to: last.start + last.text.length });
+      cues.push({ at: SIGN_EASE_IN + startOf(whole[0]), from: part[0].start, to: last.start + last.text.length });
       whole.forEach(add);
     } else {
       const spelled = spellSign(part[0].text);
       if (spelled) {
         for (const l of spelled.letters) {
           const at = part[0].start + l.index;
-          cues.push({ at: SIGN_EASE_IN + offset + l.at, from: at, to: at + 1 });
+          cues.push({ at: SIGN_EASE_IN + startOf(spelled.sign) + l.at, from: at, to: at + 1 });
         }
         add(spelled.sign);
       }

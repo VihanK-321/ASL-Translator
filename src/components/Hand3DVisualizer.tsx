@@ -22,7 +22,7 @@ import {
   SPELL,
   type SignKey,
 } from '../utils/avatarSigns.ts';
-import { settleArm, poseArm, type ArmBuild, type ArmPose } from '../utils/armPose.ts';
+import { settleArm, handFromJoints, jointsOf, poseArm, type ArmBuild, type ArmPose } from '../utils/armPose.ts';
 import { FITTED_SHAPES } from '../utils/avatarHandShapes.ts';
 import {
   closeGap,
@@ -35,6 +35,7 @@ import {
   type Capsule,
   type Vec,
 } from '../utils/handContact.ts';
+import { bodyMotion, Follow, type HandAt } from '../utils/bodyMotion.ts';
 import { between, passingVelocity, startOverlap, type Vec3 } from '../utils/signMotion.ts';
 import { motionReduced } from '../utils/a11y.ts';
 import {
@@ -1900,6 +1901,31 @@ export const Hand3DVisualizer: React.FC<Hand3DVisualizerProps> = ({
       hold: 0, // how long the hands wait at the end for whatever follows
       // Both arms as they were when the sign began: it moves on from there, not from rest
       from: {} as Record<string, THREE.Quaternion>,
+      // ...and how they were turning (radians a second), so a hand still moving carries on
+      spin: {} as Record<string, THREE.Vector3>,
+    };
+    // Each arm joint on the last two frames
+    const armTrail = { at: 0, dt: 0, now: {} as Record<string, THREE.Quaternion>, before: {} as Record<string, THREE.Quaternion> };
+    const trailArms = (at: number) => {
+      armTrail.dt = at - armTrail.at;
+      armTrail.at = at;
+      for (const side of ['Right', 'Left'])
+        for (const n of ARM_BONES) {
+          const b = mBones[side + n];
+          if (!b) continue;
+          (armTrail.before[side + n] ??= new THREE.Quaternion()).copy(armTrail.now[side + n] ?? b.quaternion);
+          (armTrail.now[side + n] ??= new THREE.Quaternion()).copy(b.quaternion);
+        }
+    };
+    // Where a joint would be by now if it had kept going from when the sign began, slowing to a stop
+    const CARRY = 0.1; // seconds
+    const carried = (n: string, seconds: number): THREE.Quaternion | undefined => {
+      const q = play.from[n]?.clone();
+      const spin = play.spin[n];
+      const speed = spin?.length() ?? 0;
+      if (!q || speed < 1e-4) return q;
+      const angle = Math.min(speed, 12) * CARRY * (1 - Math.exp(-seconds / CARRY));
+      return q.premultiply(new THREE.Quaternion().setFromAxisAngle(spin.clone().divideScalar(speed), angle));
     };
     const unsubscribeSigns = onAvatarSign((sign, speed, flow) => {
       play.sign = sign;
@@ -1911,7 +1937,11 @@ export const Hand3DVisualizer: React.FC<Hand3DVisualizerProps> = ({
       for (const side of ['Right', 'Left'])
         for (const n of ARM_BONES) {
           const b = mBones[side + n];
-          if (b) play.from[side + n] = b.quaternion.clone();
+          if (!b) continue;
+          play.from[side + n] = b.quaternion.clone();
+          const [p, q] = [armTrail.before[side + n], armTrail.now[side + n]];
+          play.spin[side + n] =
+            p && q && armTrail.dt > 0.002 && armTrail.dt < 0.1 ? turnOf(p, q).divideScalar(armTrail.dt) : new THREE.Vector3();
         }
       setSigningLabel(sign.id.startsWith('letter-') ? null : sign.label);
       if (!sign.id.startsWith('letter-')) {
@@ -1933,12 +1963,18 @@ export const Hand3DVisualizer: React.FC<Hand3DVisualizerProps> = ({
       const u = Math.min(1, Math.max(0, x));
       return u * u * (3 - 2 * u);
     };
+    // The same, with a softer start and stop: the way an arm speeds up and slows down
+    const gentle = (x: number) => {
+      const u = Math.min(1, Math.max(0, x));
+      return u * u * u * (10 - 15 * u + 6 * u * u);
+    };
     interface HandSample {
       pos: THREE.Vector3; // middle of the palm
       q: THREE.Quaternion;
       swivel: number; // how far the elbow swings out
       curl: number; // extra knuckle bend, when the wrist alone can't point the fingers there
       shape: string;
+      joints: { pron: number; flex: number; dev: number }; // forearm turn and wrist bend
     }
     // Each key's hand, settled once into a pose his arm can really make
     const settled = new WeakMap<AvatarSign, Partial<Record<Side, HandSample[]>>>();
@@ -1963,6 +1999,7 @@ export const Hand3DVisualizer: React.FC<Hand3DVisualizerProps> = ({
           swivel,
           curl: p.curl,
           shape: r.h.shape,
+          joints: jointsOf(side, p),
         };
       });
       known[side] = out;
@@ -1972,9 +2009,10 @@ export const Hand3DVisualizer: React.FC<Hand3DVisualizerProps> = ({
     // Progress along one step of a sign. Where the hand carries on the same way through a key it keeps
     // its speed instead of stopping there; it still comes to rest where it turns back or holds.
     const glide = (u: number, m0: number, m1: number) => {
-      const u2 = u * u;
-      const u3 = u2 * u;
-      return (u3 - 2 * u2 + u) * m0 + (3 * u2 - 2 * u3) + (u3 - u2) * m1;
+      const u3 = u * u * u;
+      return (
+        (u - u3 * (6 - 8 * u + 3 * u * u)) * m0 + u3 * (10 - 15 * u + 6 * u * u) - u3 * (4 - 7 * u + 3 * u * u) * m1
+      );
     };
     // The speed to pass key b at, given the steps either side of it (never so fast it overshoots)
     const passing = (before: number, tBefore: number, after: number, tAfter: number) =>
@@ -2019,12 +2057,21 @@ export const Hand3DVisualizer: React.FC<Hand3DVisualizerProps> = ({
       // Longer moves swing slightly forward, the way an arm travels, rather than in a ruler line
       const far = A.pos.distanceTo(B.pos);
       if (far > 0.8 * body.unit) pos.z += 0.16 * far * Math.sin(Math.PI * smooth(u)) ** 2;
+      const mix = (a: number, b: number) => a + (b - a) * e;
+      const swivel = mix(A.swivel, B.swivel);
+      const joints = {
+        pron: mix(A.joints.pron, B.joints.pron),
+        flex: mix(A.joints.flex, B.joints.flex),
+        dev: mix(A.joints.dev, B.joints.dev),
+      };
+      const hand = handFromJoints(rig.build, side, pos, joints, swivel);
       return {
         pos,
-        q: A.q.clone().slerp(B.q, e),
-        swivel: A.swivel + (B.swivel - A.swivel) * e,
+        q: handQuatFor(side, hand.fingers, hand.palmN),
+        joints,
+        swivel,
         curl: A.curl + (B.curl - A.curl) * e,
-        shape: u < 0.5 ? A.shape : B.shape,
+        shape: u < 0.4 ? A.shape : B.shape, // a little early: fingers take a moment to follow
       };
     };
     // A hand shape with its straight fingers bent further at the knuckles
@@ -2182,6 +2229,7 @@ export const Hand3DVisualizer: React.FC<Hand3DVisualizerProps> = ({
     };
     interface SignFrame {
       w: number;
+      el: number; // seconds since the sign began
       entering: boolean; // still moving into the sign from the pose before it
       holding: boolean;
       R: HandSample | null;
@@ -2299,9 +2347,10 @@ export const Hand3DVisualizer: React.FC<Hand3DVisualizerProps> = ({
       }
       const t = Math.min(last, Math.max(0, (el - play.lead + overlap) * play.speed));
       if (frames.Left.ready) contactPlan(sign, 6);
-      const w = el < play.lead ? smooth(el / play.lead) : el > playEnd ? 1 - smooth((el - playEnd) / SIGN_EASE_OUT) : 1;
+      const w = el < play.lead ? gentle(el / play.lead) : el > playEnd ? 1 - gentle((el - playEnd) / SIGN_EASE_OUT) : 1;
       return {
         w,
+        el,
         entering: el < play.lead,
         holding: el <= playEnd,
         R: sampleHand(sign, 'r', t, 'Right'),
@@ -2392,15 +2441,89 @@ export const Hand3DVisualizer: React.FC<Hand3DVisualizerProps> = ({
       });
     };
 
-    // Fingers follow their next shape through a second, trailing pose, so they start moving gently
-    // instead of at full speed
-    const easePose = (cur: HandPose, aim: HandPose, tgt: HandPose, f: number) => {
-      lerpPose(aim, tgt, ease(f));
-      lerpPose(cur, aim, ease(f));
+    // Fingers follow their next shape through two trailing poses, so they speed up and slow down
+    // like real ones instead of setting off at full speed
+    const easePose = (cur: HandPose, aims: HandPose[], tgt: HandPose, f: number) => {
+      lerpPose(aims[0], tgt, ease(f));
+      lerpPose(aims[1], aims[0], ease(f));
+      lerpPose(cur, aims[1], ease(f));
     };
     const copyPose = (p: HandPose): HandPose => JSON.parse(JSON.stringify(p));
-    const leftAim = copyPose(leftPose);
-    const rightAim = copyPose(currentPoseRef.current);
+    const leftAims = [copyPose(leftPose), copyPose(leftPose)];
+    const rightAims = [copyPose(currentPoseRef.current), copyPose(currentPoseRef.current)];
+
+    // ---- The rest of his body, moving with his hands ----
+    const moveBody = bodyMotion();
+    const bodyNow = { headX: 0, headY: 0, headZ: 0, chest: new THREE.Vector3(), head: new THREE.Vector3() };
+    const bodyRest = { ready: false, chest: new THREE.Vector3(), head: new THREE.Vector3() };
+    // Turns a bone from its built pose, about directions of the avatar rather than of the bone
+    const turnBody = (name: string, x: number, y: number, z: number) => {
+      const b = mBones[name];
+      const r = mRest[name];
+      if (!b?.parent || !r) return;
+      const p = avatarQuat(b.parent);
+      const q = new THREE.Quaternion().setFromEuler(new THREE.Euler(x, y, z, 'XYZ'));
+      b.quaternion.copy(p.clone().invert().multiply(q).multiply(p).multiply(r));
+      b.updateMatrixWorld(true);
+    };
+    const applyBody = (sf: SignFrame | null, now: number) => {
+      // His arms and face are measured once, standing still; only then may he move
+      if (!body.ready || !armRig('Right') || !armRig('Left') || !mBones.Spine2 || !mBones.Head) return;
+      avatarRoot.updateMatrixWorld(true);
+      if (!bodyRest.ready) {
+        bodyRest.chest.copy(toAvatarSpace(mBones.Spine2));
+        bodyRest.head.copy(toAvatarSpace(mBones.Head));
+        bodyRest.ready = true;
+      }
+      const at = (h: HandSample | null | undefined, side: Side): HandAt | null =>
+        h && sf?.holding
+          ? {
+              out: ((h.pos.x - body.origin.x) / body.unit) * (side === 'Right' ? -1 : 1),
+              up: (h.pos.y - body.origin.y) / body.unit,
+              forward: (h.pos.z - body.origin.z) / body.unit,
+            }
+          : null;
+      const m = moveBody({ Right: at(sf?.R, 'Right'), Left: at(sf?.L, 'Left') }, now, Math.min(0.1, frameDt), motionReduced());
+      turnBody('Spine', m.lean * 0.4, m.turn * 0.4, m.tip * 0.4);
+      turnBody('Spine1', m.lean * 0.6, m.turn * 0.6, m.tip * 0.6);
+      turnBody('RightShoulder', 0, m.shoulder.Right.forward, -m.shoulder.Right.lift);
+      turnBody('LeftShoulder', 0, -m.shoulder.Left.forward, m.shoulder.Left.lift);
+      // His head stays steadier than his chest, and follows his hands a little
+      bodyNow.headX = m.headNod - m.lean * 0.7;
+      bodyNow.headY = m.headTurn - m.turn * 0.7;
+      bodyNow.headZ = -m.tip * 0.7;
+      setBone('LeftEye', m.eyes.y, m.eyes.x, 0);
+      setBone('RightEye', m.eyes.y, m.eyes.x, 0);
+      bodyNow.chest.copy(toAvatarSpace(mBones.Spine2)).sub(bodyRest.chest);
+      bodyNow.head.copy(toAvatarSpace(mBones.Head)).sub(bodyRest.head);
+    };
+    // How far a spot on or in front of his body has moved with it, so CHIN still lands on his chin
+    const bodyShift = (p: THREE.Vector3) => {
+      const y = (p.y - body.origin.y) / body.unit;
+      const k = smooth((y - REF.shoulderY) / Math.max(0.1, body.chinY - REF.shoulderY));
+      return bodyNow.chest.clone().lerp(bodyNow.head, k);
+    };
+    // His arm, from where his shoulder is now
+    const rigNow = (side: Side, rig: ArmRig): ArmRig => ({
+      ...rig,
+      build: { ...rig.build, shoulder: toAvatarSpace(mBones[`${side}Arm`]!) },
+    });
+
+    // Turns a joint from one pose toward another that is itself moving. When they are about half a turn
+    // apart the shorter way round can change partway; this keeps to the way it set off.
+    const heading: Record<string, { move: number; q: THREE.Quaternion }> = {};
+    const turnToward = (name: string, from: THREE.Quaternion, to: THREE.Quaternion, w: number, move: number) => {
+      const last = heading[name];
+      const q = to.clone();
+      if (q.dot(last?.move === move ? last.q : from) < 0) q.set(-q.x, -q.y, -q.z, -q.w);
+      heading[name] = { move, q };
+      const half = Math.acos(Math.min(1, Math.max(-1, from.dot(q))));
+      const s = Math.sin(half);
+      const [a, b] = s < 1e-3 ? [1 - w, w] : [Math.sin((1 - w) * half) / s, Math.sin(w * half) / s];
+      return q
+        .set(a * from.x + b * q.x, a * from.y + b * q.y, a * from.z + b * q.z, a * from.w + b * q.w)
+        .normalize();
+    };
 
     // Blend the sign's arm poses over the letter pose already set this frame
     const applySign = (sf: SignFrame) => {
@@ -2412,7 +2535,7 @@ export const Hand3DVisualizer: React.FC<Hand3DVisualizerProps> = ({
       for (const [side, smp] of sides) {
         const rig = armRig(side);
         if (!rig) continue;
-        const from = ARM_BONES.map((n) => (sf.entering ? play.from[side + n] : undefined));
+        const from = ARM_BONES.map((n) => (sf.entering ? carried(side + n, sf.el) : undefined));
         if (!smp) {
           // An arm this sign doesn't use settles from the last one instead of dropping
           ARM_BONES.forEach((n, i) => {
@@ -2422,25 +2545,27 @@ export const Hand3DVisualizer: React.FC<Hand3DVisualizerProps> = ({
           continue;
         }
         const saved = ARM_BONES.map((n, i) => from[i]?.clone() ?? mBones[side + n]?.quaternion.clone());
-        applyArm(side, rig, poseArm(rig.build, side, smp.pos, fingersOf(side, smp.q), palmOf(side, smp.q), smp.swivel));
+        const now = rigNow(side, rig);
+        const at = smp.pos.clone().add(bodyShift(smp.pos));
+        applyArm(side, now, poseArm(now.build, side, at, fingersOf(side, smp.q), palmOf(side, smp.q), smp.swivel));
         ARM_BONES.forEach((n, i) => {
           const b = mBones[side + n];
           const s0 = saved[i];
-          if (b && s0) b.quaternion.copy(s0.slerp(b.quaternion, sf.w));
+          if (b && s0) b.quaternion.copy(turnToward(side + n, s0, b.quaternion, sf.w, play.start + (sf.holding ? 0 : 0.5)));
         });
       }
     };
     // The left hand's shape eases in from his relaxed hand, stays through signs that follow on, and
     // eases back afterwards
-    let leftShapeW = 0;
+    const leftShape = new Follow(13);
     const applyLeftShape = (sf: SignFrame | null) => {
       if (!frames.Left.ready) return;
       const used = !!sf?.L && sf.holding;
-      if (sf?.L) easePose(leftPose, leftAim, curledPose(sf.L), 0.34);
-      leftShapeW += ((used ? 1 : 0) - leftShapeW) * ease(0.16);
+      if (sf?.L) easePose(leftPose, leftAims, curledPose(sf.L), 0.34);
+      const leftShapeW = leftShape.to(used ? 1 : 0, Math.min(0.1, frameDt));
       if (leftShapeW < 0.002 && !used) {
         if (leftShapeW) for (const n of LEFT_FINGER_BONES) if (mBones[n] && mRest[n]) mBones[n].quaternion.copy(mRest[n]);
-        leftShapeW = 0;
+        leftShape.rest();
         return;
       }
       poseFingers('Left', leftPose);
@@ -2457,43 +2582,45 @@ export const Hand3DVisualizer: React.FC<Hand3DVisualizerProps> = ({
     const lerp = (start: number, end: number, factor: number) => start + (end - start) * factor;
 
     const lerpPose = (cur: HandPose, tgt: HandPose, f: number) => {
+      // Fingers don't move as one block: the thumb and index lead, the little finger trails
+      const [thumb, index, middle, ring, pinky] = [1.1, 1.1, 1, 0.9, 0.82].map((k) => 1 - Math.pow(1 - f, k));
       // Wrist
       cur.wrist.pitch = lerp(cur.wrist.pitch, tgt.wrist.pitch, f);
       cur.wrist.yaw = lerp(cur.wrist.yaw, tgt.wrist.yaw, f);
       cur.wrist.roll = lerp(cur.wrist.roll, tgt.wrist.roll, f);
 
       // Thumb
-      cur.thumb.cmcSpread = lerp(cur.thumb.cmcSpread, tgt.thumb.cmcSpread, f);
-      cur.thumb.cmcOpposition = lerp(cur.thumb.cmcOpposition, tgt.thumb.cmcOpposition, f);
-      cur.thumb.cmcForward = lerp(cur.thumb.cmcForward || 0, tgt.thumb.cmcForward || 0, f);
-      cur.thumb.mcp = lerp(cur.thumb.mcp, tgt.thumb.mcp, f);
-      cur.thumb.ip = lerp(cur.thumb.ip, tgt.thumb.ip, f);
+      cur.thumb.cmcSpread = lerp(cur.thumb.cmcSpread, tgt.thumb.cmcSpread, thumb);
+      cur.thumb.cmcOpposition = lerp(cur.thumb.cmcOpposition, tgt.thumb.cmcOpposition, thumb);
+      cur.thumb.cmcForward = lerp(cur.thumb.cmcForward || 0, tgt.thumb.cmcForward || 0, thumb);
+      cur.thumb.mcp = lerp(cur.thumb.mcp, tgt.thumb.mcp, thumb);
+      cur.thumb.ip = lerp(cur.thumb.ip, tgt.thumb.ip, thumb);
 
       // Index
-      cur.index.spread = lerp(cur.index.spread, tgt.index.spread, f);
-      cur.index.mcp = lerp(cur.index.mcp, tgt.index.mcp, f);
-      cur.index.pip = lerp(cur.index.pip, tgt.index.pip, f);
-      cur.index.dip = lerp(cur.index.dip, tgt.index.dip, f);
-      cur.index.cross = lerp(cur.index.cross || 0, tgt.index.cross || 0, f);
+      cur.index.spread = lerp(cur.index.spread, tgt.index.spread, index);
+      cur.index.mcp = lerp(cur.index.mcp, tgt.index.mcp, index);
+      cur.index.pip = lerp(cur.index.pip, tgt.index.pip, index);
+      cur.index.dip = lerp(cur.index.dip, tgt.index.dip, index);
+      cur.index.cross = lerp(cur.index.cross || 0, tgt.index.cross || 0, index);
 
       // Middle
-      cur.middle.spread = lerp(cur.middle.spread, tgt.middle.spread, f);
-      cur.middle.mcp = lerp(cur.middle.mcp, tgt.middle.mcp, f);
-      cur.middle.pip = lerp(cur.middle.pip, tgt.middle.pip, f);
-      cur.middle.dip = lerp(cur.middle.dip, tgt.middle.dip, f);
-      cur.middle.cross = lerp(cur.middle.cross || 0, tgt.middle.cross || 0, f);
+      cur.middle.spread = lerp(cur.middle.spread, tgt.middle.spread, middle);
+      cur.middle.mcp = lerp(cur.middle.mcp, tgt.middle.mcp, middle);
+      cur.middle.pip = lerp(cur.middle.pip, tgt.middle.pip, middle);
+      cur.middle.dip = lerp(cur.middle.dip, tgt.middle.dip, middle);
+      cur.middle.cross = lerp(cur.middle.cross || 0, tgt.middle.cross || 0, middle);
 
       // Ring
-      cur.ring.spread = lerp(cur.ring.spread, tgt.ring.spread, f);
-      cur.ring.mcp = lerp(cur.ring.mcp, tgt.ring.mcp, f);
-      cur.ring.pip = lerp(cur.ring.pip, tgt.ring.pip, f);
-      cur.ring.dip = lerp(cur.ring.dip, tgt.ring.dip, f);
+      cur.ring.spread = lerp(cur.ring.spread, tgt.ring.spread, ring);
+      cur.ring.mcp = lerp(cur.ring.mcp, tgt.ring.mcp, ring);
+      cur.ring.pip = lerp(cur.ring.pip, tgt.ring.pip, ring);
+      cur.ring.dip = lerp(cur.ring.dip, tgt.ring.dip, ring);
 
       // Pinky
-      cur.pinky.spread = lerp(cur.pinky.spread, tgt.pinky.spread, f);
-      cur.pinky.mcp = lerp(cur.pinky.mcp, tgt.pinky.mcp, f);
-      cur.pinky.pip = lerp(cur.pinky.pip, tgt.pinky.pip, f);
-      cur.pinky.dip = lerp(cur.pinky.dip, tgt.pinky.dip, f);
+      cur.pinky.spread = lerp(cur.pinky.spread, tgt.pinky.spread, pinky);
+      cur.pinky.mcp = lerp(cur.pinky.mcp, tgt.pinky.mcp, pinky);
+      cur.pinky.pip = lerp(cur.pinky.pip, tgt.pinky.pip, pinky);
+      cur.pinky.dip = lerp(cur.pinky.dip, tgt.pinky.dip, pinky);
     };
 
     const animate = () => {
@@ -2514,7 +2641,7 @@ export const Hand3DVisualizer: React.FC<Hand3DVisualizerProps> = ({
             : targetPoseRef.current;
 
       // Smooth joint interpolation (0.15 = quick, natural fingerspelling transition)
-      easePose(currentPoseRef.current, rightAim, shapeTarget, signFrame ? 0.36 : 0.28);
+      easePose(currentPoseRef.current, rightAims, shapeTarget, signFrame ? 0.36 : 0.28);
       const pose = currentPoseRef.current;
 
       // Gentle idle life: a slow head tilt and breathing
@@ -2589,6 +2716,7 @@ export const Hand3DVisualizer: React.FC<Hand3DVisualizerProps> = ({
 
       placeUpperArm();
       if (modelReady) {
+        applyBody(signFrame, tNow);
         poseMichelle(pose);
         applyRest(atRest, tNow);
         applyLetterAim(signFrame || atRest ? undefined : LETTER_AIMS[shownLetterRef.current ?? ''], tNow);
@@ -2599,11 +2727,12 @@ export const Hand3DVisualizer: React.FC<Hand3DVisualizerProps> = ({
           // Idle drift, plus the face's head moves: tilt, a nod for yes, a shake for no
           setBone(
             'Head',
-            Math.sin(tNow * 0.5) * 0.03 + face.tilt + face.nod * Math.sin(tNow * 9) * 0.13,
-            Math.sin(tNow * 0.45) * 0.05 + face.shake * Math.sin(tNow * 8) * 0.28,
-            Math.sin(tNow * 0.7) * 0.03
+            bodyNow.headX + Math.sin(tNow * 0.5) * 0.03 + face.tilt + face.nod * Math.sin(tNow * 9) * 0.13,
+            bodyNow.headY + Math.sin(tNow * 0.45) * 0.05 + face.shake * Math.sin(tNow * 8) * 0.28,
+            bodyNow.headZ + Math.sin(tNow * 0.7) * 0.03
           );
         }
+        trailArms(tNow);
       }
       moveCamera(performance.now() / 1000);
       renderer.render(scene, camera);

@@ -14,7 +14,7 @@
  */
 
 import { EXTRA_SIGNS, EXTRA_FACES, EXTRA_DICTIONARY } from './avatarSignsExtra.ts';
-import { startOverlap, trimHolds } from './signMotion.ts';
+import { startOverlap, travelTime, trimHolds } from './signMotion.ts';
 
 export type V3 = [number, number, number];
 
@@ -2727,11 +2727,12 @@ export function composeSigns(signs: AvatarSign[], label?: string): AvatarSign {
   const keys: SignKey[] = [];
   let offset = 0;
   let leftUsed = false;
-  for (const s of signs) {
+  signs.forEach((s, i) => {
+    if (i) offset += travelTime(signs[i - 1], s);
     if (s.keys.some((key) => key.l)) leftUsed = true;
     for (const key of s.keys) keys.push({ ...key, t: key.t + offset });
-    offset += (s.keys[s.keys.length - 1]?.t ?? 0) + 0.4;
-  }
+    offset += s.keys[s.keys.length - 1]?.t ?? 0;
+  });
   // A left hand used in one part stays where it was during the others, rather than snapping away
   if (leftUsed && !keys[0].l) {
     const firstLeft = keys.find((key) => key.l)?.l;
@@ -3719,8 +3720,8 @@ export function playPhrase(text: string, speed = 1, reveal = false): boolean {
 }
 
 /** Time the avatar needs for a sign, in seconds, including easing in and out. */
-export const SIGN_EASE_IN = 0.45;
-export const SIGN_EASE_OUT = 0.5;
+export const SIGN_EASE_IN = 0.6;
+export const SIGN_EASE_OUT = 0.65;
 export function signDuration(sign: AvatarSign, speed = 1): number {
   const last = sign.keys[sign.keys.length - 1]?.t ?? 0;
   return SIGN_EASE_IN + Math.max(0, last / speed - startOverlap(sign)) + SIGN_EASE_OUT;

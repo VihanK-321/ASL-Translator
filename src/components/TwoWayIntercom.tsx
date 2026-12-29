@@ -19,6 +19,7 @@ import { PHRASE_VIDEOS } from './PhraseVideoLessons.tsx';
 import { toCaption } from './Conversation.tsx';
 import { speakAloud, stopSpeaking } from '../utils/speech.ts';
 import { AVATAR_SIGNS, AvatarSign, planSigning, playAvatarSign, sentenceMood, sentenceStep, setAvatarMood, signDuration, SIGN_EASE_IN, SIGN_EASE_OUT } from '../utils/avatarSigns.ts';
+import { travelTime } from '../utils/signMotion.ts';
 import { isAppleMobile } from '../utils/gloveLink.ts';
 import { HOME_SCREEN_DICTATION, isHomeScreenApp } from '../utils/homeScreen.ts';
 import { toAslOrder, useAIEnabled } from '../utils/ai.ts';
@@ -306,8 +307,12 @@ export const TwoWayIntercom: React.FC<TwoWayIntercomProps> = ({
   const pace = playbackSpeedMs / 1200;
   const flowInto = (idx: number) => {
     const steps = stepsRef.current;
+    const [last, next] = [steps[idx - 2], steps[idx]];
     return {
-      lead: steps[idx - 2]?.kind === 'sign' ? Math.min(0.8, Math.max(0.4, 0.5 * pace)) : SIGN_EASE_IN,
+      lead:
+        next?.kind === 'sign' && (last?.kind === 'sign' || !idx)
+          ? Math.min(0.95, Math.max(0.36, travelTime(last?.kind === 'sign' ? last.sign : null, next.sign) * pace))
+          : SIGN_EASE_IN,
       more: idx < steps.length - 1,
     };
   };

@@ -50,8 +50,10 @@ export const LIMITS = {
   pron: { soft: 60, max: 88 }, // palm turned down / up from thumb-up
 };
 const CURL_MAX = 50; // how much of a bend straight fingers take over at the knuckles
+const ELBOW_OUT = 75 * D; // how far out it swings with the hand straight up
 const ELBOW_MIN = 20 * D; // the tightest the elbow folds
 
+const AHEAD = new THREE.Vector3(0, 0, 1);
 const clamp = (x: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, x));
 /** +1 / -1: the x direction toward his midline */
 const inward = (side: ArmSide) => (side === 'Right' ? 1 : -1);
@@ -63,10 +65,14 @@ function reach(b: ArmBuild, side: ArmSide, target: THREE.Vector3, swivel: number
   const min = Math.sqrt(b.upper ** 2 + b.fore ** 2 - 2 * b.upper * b.fore * Math.cos(ELBOW_MIN));
   const d = clamp(n.length(), min, (b.upper + b.fore) * 0.995);
   n.normalize();
-  const u = new THREE.Vector3(-m * 0.45, -1, -0.35);
-  u.addScaledVector(n, -u.dot(n));
-  if (u.lengthSq() < 1e-6) u.set(-m, 0, 0).addScaledVector(n, m * n.x);
-  u.normalize().applyAxisAngle(n, -m * swivel);
+  // With the hand straight ahead the elbow hangs down and a little out. For any other direction that
+  // is carried round with the arm, so it changes smoothly everywhere a hand can go, over his head
+  // included. (Its one undefined direction is straight behind his back.)
+  const u = new THREE.Vector3(-m * 0.45, -1, 0).normalize();
+  if (n.z > -0.999) u.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(AHEAD, n));
+  // Reaching up, the elbow swings out to his side
+  const up = clamp((n.y - 0.35) / 0.65, 0, 1);
+  u.applyAxisAngle(n, -m * (swivel + ELBOW_OUT * up * up * (3 - 2 * up)));
   const cosA = clamp((b.upper ** 2 + d * d - b.fore ** 2) / (2 * b.upper * d), -1, 1);
   const elbow = b.shoulder
     .clone()
@@ -168,6 +174,36 @@ export function poseArm(
     r = reach(b, side, target.clone().addScaledVector(fingers, -b.palm), swivel);
   }
   return { ...r, fingers, palmN, ...a, curl };
+}
+
+/** The joint angles of a finished pose, exactly as its arm ended up */
+export function jointsOf(side: ArmSide, p: ArmPose) {
+  return jointAngles(side, p.wrist.clone().sub(p.elbow).normalize(), p.hinge, p.fingers, p.palmN);
+}
+
+/**
+ * Which way the fingers point and the palm faces for a palm at this spot with these joint angles.
+ * Moving between two poses by their joint angles is how a real arm does it. Turning the hand in space
+ * instead can ask the wrist to twist past its limit halfway, where it would snap round the other way.
+ */
+export function handFromJoints(b: ArmBuild, side: ArmSide, palmAt: THREE.Vector3, j: { pron: number; flex: number; dev: number }, swivel: number) {
+  const m = inward(side);
+  const fingers = palmAt.clone().sub(b.shoulder).normalize();
+  const palmN = new THREE.Vector3();
+  for (let i = 0; i < 8; i++) {
+    const r = reach(b, side, palmAt.clone().addScaledVector(fingers, -b.palm), swivel);
+    const f = r.wrist.sub(r.elbow).normalize();
+    const p0 = r.hinge.multiplyScalar(-m).applyAxisAngle(f, -m * j.pron);
+    const q0 = new THREE.Vector3().crossVectors(f, p0);
+    fingers
+      .copy(f)
+      .multiplyScalar(Math.cos(j.dev) * Math.cos(j.flex))
+      .addScaledVector(p0, Math.cos(j.dev) * Math.sin(j.flex))
+      .addScaledVector(q0, m * Math.sin(j.dev))
+      .normalize();
+    palmN.copy(p0).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(f, fingers));
+  }
+  return { fingers, palmN };
 }
 
 /**
