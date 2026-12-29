@@ -247,11 +247,8 @@ export const ConnectionTips: React.FC = () => (
       time.
     </li>
     <li>
-      The glove sketch must start with <code className="font-mono bg-white px-1 rounded">Serial.begin(9600);</code>
-    </li>
-    <li>
       Two gloves: plug both in, press <strong>Connect glove</strong> and pick one, then{' '}
-      <strong>Connect left glove</strong> and pick the other. The left glove has its own, quicker code (Setup → User guide → For builders: how the glove works → Arduino code → Left glove), but the standard sketch works on it too.
+      <strong>Connect left glove</strong> and pick the other.
     </li>
   </ol>
 );

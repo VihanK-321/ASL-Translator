@@ -6,7 +6,6 @@ import { playPhrase } from './utils/avatarSigns.ts';
 import { SensorControlPanel } from './components/SensorControlPanel.tsx';
 import { WebSerialConnector } from './components/WebSerialConnector.tsx';
 import { TranslationPanel } from './components/TranslationPanel.tsx';
-import { ArduinoCodeViewer } from './components/ArduinoCodeViewer.tsx';
 import { TwoWayIntercom } from './components/TwoWayIntercom.tsx';
 import { useAutoSpeak } from './utils/useAutoSpeak.ts';
 import { Conversation, toCaption, type ChatMessage } from './components/Conversation.tsx';

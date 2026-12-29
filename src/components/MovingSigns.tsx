@@ -175,13 +175,13 @@ export const MovingSigns: React.FC = () => {
           {glove.connected ? (
             <>
               <strong className="block text-[#0d1321]">Your glove isn't sending finger readings</strong>
-              Moving signs need the <strong>Moving signs</strong> glove code. Get it from Setup → User guide → For
-              builders, upload it to your glove, then connect again.
+              Moving signs need the <strong>Moving signs</strong> glove code. Ask whoever built your
+              glove to upload it, then connect again.
             </>
           ) : (
             <>
               <strong className="block text-[#0d1321]">Connect your glove to record</strong>
-              It needs the <strong>Moving signs</strong> glove code, from Setup → User guide → For builders.
+              It needs the <strong>Moving signs</strong> code on the glove.
             </>
           )}
         </div>

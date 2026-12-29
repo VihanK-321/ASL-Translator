@@ -4,7 +4,6 @@ import { useGloveStatus } from '../utils/gloveLink.ts';
 import { zoneName } from '../utils/aslRules.ts';
 import { isRelaxedShape } from '../utils/idleHand.ts';
 import { FINGER_NAMES, FINGER_ORDER, type GloveHand } from '../utils/pinMap.ts';
-import { GloveCode } from './GloveCode.tsx';
 import { ConnectControls } from './WebSerialConnector.tsx';
 
 /** What the app makes of a glove right now, to see whether the tuning worked */
@@ -51,15 +50,10 @@ export const ReadingsNotice: React.FC<{ side: GloveHand; rawSensors: SensorReadi
             glove runs the {side === 'left' ? 'Left glove' : 'Standard'} code, which sends only letters, so there is nothing here to tune.
           </p>
           <p>
-            Upload the <strong>Moving signs</strong> code to the {side} glove instead. It sends finger readings, and
-            your letters and two-handed signs still work. Disconnect the glove here before you upload, and plug in only the {side} one.
+            To tune it, the {side} glove needs the <strong>Moving signs</strong> code instead, from whoever built the
+            glove. It sends finger readings, and your letters and two-handed signs still work. Disconnect the glove here
+            before uploading, and plug in only the {side} one.
           </p>
-          <details>
-            <summary className="cursor-pointer font-semibold text-signal-700">Get the Moving signs code</summary>
-            <div className="pt-3">
-              <GloveCode start="asl_glove_moving" />
-            </div>
-          </details>
         </div>
       )}
     </>

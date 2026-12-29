@@ -228,7 +228,7 @@ export const UserGuide: React.FC<{
         Your right hand still fingerspells as usual.
       </p>
       <p>
-        <strong>Two gloves of the same model:</strong> upload the newest glove code to both, then connect each one once
+        <strong>Two gloves of the same model:</strong> with the newest glove code on both, connect each one once
         with its own button. Each glove remembers its hand, so after that both connect on the right side by
         themselves. With older code, pick the right glove each time you open the app and the left one follows.
       </p>
@@ -251,8 +251,8 @@ export const UserGuide: React.FC<{
 
     <Part icon={Hand} title="Moving signs">
       <p>
-        The app can learn signs where your fingers move, like MILK or NO. Upload the <strong>Moving signs</strong> glove
-        code first (in For builders, below).
+        The app can learn signs where your fingers move, like MILK or NO. The glove needs the{' '}
+        <strong>Moving signs</strong> code on it first; whoever built it can upload that.
       </p>
       <Steps
         items={[
@@ -330,7 +330,7 @@ export const UserGuide: React.FC<{
         </span>
         <span>
           <span className="panel-title block">For builders: how the glove works</span>
-          <span className="panel-sub block">Sensors, wiring, how letters are read, and the Arduino code</span>
+          <span className="panel-sub block">Sensors, wiring and how letters are read</span>
         </span>
       </span>
       <ChevronRight className="w-5 h-5 shrink-0 text-[#5b6372]" aria-hidden="true" />

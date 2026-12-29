@@ -29,8 +29,7 @@ the 3D hand, the trainer, calibration and text-to-speech, works offline.
 
 ## Glove sketch (standard ASL)
 
-Upload **arduino/asl_glove_standard/asl_glove_standard.ino** to the glove (or copy it from the app's
-code panel, or download a calibrated copy from the Calibration tab). It sorts each finger into
+Upload **arduino/asl_glove_standard/asl_glove_standard.ino** to the glove with the Arduino IDE. It sorts each finger into
 straight / curved / bent and prints one letter per sign, after the sign is held for about half a second.
 
 For a second glove on the left hand (two-handed signs), upload **arduino/asl_glove_left/asl_glove_left.ino** to

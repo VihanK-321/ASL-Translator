@@ -18,7 +18,6 @@ import {
 } from 'lucide-react';
 import { STANDARD_ASL_RULES, WORD_SIGN_RULES, STRAIGHT_MAX, BENT_MIN, bendLevel, BendLevel } from '../utils/aslRules.ts';
 import { SensorReading } from '../types.ts';
-import { GloveCode } from './GloveCode.tsx';
 import { GlovePicture, MotionWiringPicture, SensorWiringPicture } from './GuidePictures.tsx';
 import { SubTabs } from './PageNav.tsx';
 
@@ -29,7 +28,6 @@ export const GUIDE_PARTS = [
   { id: 'words', label: 'Word signs' },
   { id: 'connect', label: 'Connecting' },
   { id: 'wiring', label: 'Wiring' },
-  { id: 'code', label: 'Arduino code' },
 ] as const;
 export type GuidePart = (typeof GUIDE_PARTS)[number]['id'];
 
@@ -436,8 +434,9 @@ export const GloveGuide: React.FC<Props & { part: GuidePart; onPart: (p: GuidePa
             </li>
           </ul>
           <p className="text-[13px] text-[#5b6372]">
-            To check, upload the <strong>Sensor test</strong> code (under Arduino code) and bend one finger
-            at a time: only that finger's bar should move.
+            To check, use <strong>Check fingers</strong> in Setup → Tune &amp; my signs and bend one finger at a time: only
+            that finger should change. The glove must be sending finger readings, as the <strong>Moving signs</strong> and{' '}
+            <strong>Sensor test</strong> codes do.
           </p>
         </Section>
         )}
@@ -487,7 +486,7 @@ export const GloveGuide: React.FC<Props & { part: GuidePart; onPart: (p: GuidePa
             <li className="flex gap-2">
               <CheckCircle2 className="w-4 h-4 mt-0.5 text-[#1fb57a] shrink-0" aria-hidden="true" />
               <span>
-                Upload the <strong>Moving signs</strong> code and connect the glove. Setup → Connect then shows
+                With the <strong>Moving signs</strong> code on the glove, connect it. Setup → Connect then shows
                 the motion sensor live. For the hand picture to tilt the right way, point the sensor's X arrow towards your
                 fingers.
               </span>
@@ -544,36 +543,9 @@ export const GloveGuide: React.FC<Props & { part: GuidePart; onPart: (p: GuidePa
             );
           })}
         </div>
-        <div className="rounded-2xl border border-[#eef0f3] p-4 text-[14px] space-y-1.5">
-          <details className="space-y-1.5">
-          <summary className="font-semibold cursor-pointer">Glove sketches: which one to use</summary>
-          <p>
-            <strong>asl_glove_standard</strong>: the glove matches the letter itself and sends it once you've held the
-            sign. Use this one normally.
-          </p>
-          <p>
-            <strong>asl_glove_left</strong>: only for a second glove on your left hand. It is the same, but reports its
-            hand shape sooner and more often, so it's ready when your right hand signs.
-          </p>
-          <p>
-            <strong>asl_glove_moving</strong>: sends the five readings 20 times a second and the app does the matching.
-            Use it to record and read moving signs; it works on either glove, with or without a motion sensor.
-          </p>
-          <p>
-            <strong>asl_glove_sensor_test</strong>: sends the five raw readings ten times a second, so the bars and the avatar move live and the app does the matching. Use it to check wiring.
-          </p>
-          <p className="text-[13px] text-[#5b6372]">
-            Close the Arduino IDE's Serial Monitor before connecting: only one program can use the port at a time.
-          </p>
-          </details>
-        </div>
-      </Section>
-      )}
-
-      {/* The Arduino code */}
-      {part === 'code' && (
-      <Section icon={Usb} title="The glove's code" sub="The Arduino sketches to upload to the glove">
-        <GloveCode />
+        <p className="text-[13px] text-[#5b6372]">
+          Close the Arduino IDE's Serial Monitor before connecting: only one program can use the port at a time.
+        </p>
       </Section>
       )}
     </div>
