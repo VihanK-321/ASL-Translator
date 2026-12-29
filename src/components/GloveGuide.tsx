@@ -19,6 +19,7 @@ import {
 import { STANDARD_ASL_RULES, WORD_SIGN_RULES, STRAIGHT_MAX, BENT_MIN, bendLevel, BendLevel } from '../utils/aslRules.ts';
 import { SensorReading } from '../types.ts';
 import { GloveCode } from './GloveCode.tsx';
+import { GlovePicture, MotionWiringPicture, SensorWiringPicture } from './GuidePictures.tsx';
 import { SubTabs } from './PageNav.tsx';
 
 export const GUIDE_PARTS = [
@@ -155,6 +156,12 @@ export const GloveGuide: React.FC<Props & { part: GuidePart; onPart: (p: GuidePa
           })}
         </ol>
       </section>
+      )}
+
+      {part === 'sensors' && (
+      <Section icon={Hand} title="Where everything goes" sub="Each part's place on the glove">
+        <GlovePicture pins />
+      </Section>
       )}
 
       {part === 'sensors' && (
@@ -413,16 +420,7 @@ export const GloveGuide: React.FC<Props & { part: GuidePart; onPart: (p: GuidePa
         {/* Wiring */}
         {part === 'wiring' && (
         <Section icon={Cable} title="Wiring each sensor" sub="A voltage divider per finger, so bending raises the reading">
-          <div
-            className="rounded-2xl bg-[#0d1321] text-white p-4 font-mono text-[13px] leading-relaxed overflow-x-auto"
-            role="img"
-            aria-label="5 volts to a 10 to 47 kilo-ohm resistor, to the analog pin, then through the flex sensor to ground"
-          >
-            <div>
-              <span className="text-[#ffc24b]">5V</span> ── resistor (10k–47k) ──┬── <span className="text-[#ff9e7d]">A0…A4</span>
-            </div>
-            <div>{'                                  '}└── flex sensor ── <span className="text-[#3ddc97]">GND</span></div>
-          </div>
+          <SensorWiringPicture />
           <ul className="space-y-2 text-[14px]">
             <li className="flex gap-2">
               <CheckCircle2 className="w-4 h-4 mt-0.5 text-[#1fb57a] shrink-0" aria-hidden="true" />
@@ -449,6 +447,7 @@ export const GloveGuide: React.FC<Props & { part: GuidePart; onPart: (p: GuidePa
             Use an <strong>MPU-6050</strong> on a GY-521 board, one for each glove. Unplug the glove from USB, then
             connect four wires to the Arduino Uno:
           </p>
+          <MotionWiringPicture />
           <table className="w-full max-w-[420px] text-[14px] text-left">
             <thead>
               <tr className="border-b border-[#e3e6eb]">

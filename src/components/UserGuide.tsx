@@ -12,7 +12,9 @@ import {
   ChevronLeft,
   ChevronRight,
   Wrench,
+  Map as MapIcon,
 } from 'lucide-react';
+import { GlovePicture, OtherDevicePicture, ScreenPicture, TwoGlovesPicture } from './GuidePictures.tsx';
 import { READABLE_TWO_HAND_SIGNS } from '../utils/twoHandSigns.ts';
 
 /** One part of the guide: tap the heading to read it. Opening one closes the others, so the page stays short. */
@@ -73,6 +75,7 @@ export const UserGuide: React.FC<{
   return (
   <div className="space-y-3">
     <Part icon={Rocket} title="Getting started" startOpen>
+      <GlovePicture />
       <Steps
         items={[
           <>Put the glove on and plug it into your computer or Android phone with its USB cable.</>,
@@ -83,6 +86,18 @@ export const UserGuide: React.FC<{
           <>Sign a letter to check it works. Then you're ready.</>,
         ]}
       />
+      <ScreenPicture
+        name="connect"
+        alt="The Connect page in Setup"
+        items={[
+          ['menu', <><strong>Setup</strong> in the menu</>],
+          ['tabs', <><strong>Connect</strong>, <strong>Tune &amp; my signs</strong> and this <strong>User guide</strong></>],
+          ['device', <>Choose this where the glove is plugged in</>],
+          ['other', <>Choose this on an iPhone or iPad</>],
+          ['connect', <><strong>Connect glove</strong>: press it, then pick your glove from the list</>],
+          ['left', <><strong>Connect left glove</strong>: only if you have two</>],
+        ]}
+      />
       <p className="text-[14px] text-[#5b6372]">
         No glove with you? Choose <strong>No glove</strong> on Sign to Speech and tap letters to try things out.
       </p>
@@ -91,7 +106,41 @@ export const UserGuide: React.FC<{
       </button>
     </Part>
 
+    <Part icon={MapIcon} title="Finding your way around">
+      <p>
+        The four pages are in the menu: down the left side on a computer, along the bottom on a phone. These buttons are
+        at the top of every page:
+      </p>
+      <ScreenPicture
+        name="top"
+        alt="The buttons at the top of every page"
+        items={[
+          ['goto', <><strong>Go to</strong>: search for any page or topic</>],
+          ['help', <><strong>How to use</strong>: a short tour of the app</>],
+          ['sound', <><strong>Sound</strong> on or off</>],
+          ['ask', <><strong>Ask a question</strong> about the app or ASL</>],
+          ['history', <><strong>History</strong>: what you signed and heard</>],
+          ['access', <><strong>Accessibility</strong>: bigger text, high contrast, less motion</>],
+          ['feedback', <><strong>Send feedback</strong></>],
+        ]}
+      />
+    </Part>
+
     <Part icon={Hand} title="Sign to Speech: your signs, out loud">
+      <ScreenPicture
+        name="glove"
+        alt="The Sign to Speech page"
+        items={[
+          ['menu', <><strong>Sign to Speech</strong> in the menu</>],
+          ['ring', <><strong>The letter you're signing</strong>. It counts when the ring closes</>],
+          ['bars', <><strong>Your fingers</strong>: how far each one is bent</>],
+          ['sentence', <><strong>Your sentence</strong></>],
+          ['edit', <><strong>Space</strong>, <strong>Backspace</strong> and <strong>Clear</strong></>],
+          ['speak', <><strong>Speak Aloud</strong> and <strong>Copy</strong></>],
+          ['avatar', <><strong>The avatar</strong> makes the same sign</>],
+          ['letters', <><strong>Show a letter</strong>: tap one to see how to sign it</>],
+        ]}
+      />
       <Steps
         items={[
           <>Fingerspell with the glove. Hold each letter still for a moment; it counts when the ring closes. A hand that rests
@@ -112,6 +161,19 @@ export const UserGuide: React.FC<{
     </Part>
 
     <Part icon={MessageCircle} title="Speech to Sign: their words, signed and written">
+      <ScreenPicture
+        name="speech"
+        alt="The Speech to Sign page"
+        items={[
+          ['menu', <><strong>Speech to Sign</strong> in the menu</>],
+          ['type', <><strong>Type</strong> what to say here</>],
+          ['dictate', <><strong>Dictate</strong>: press the microphone and speak</>],
+          ['sign', <><strong>Sign it</strong> starts the avatar</>],
+          ['speed', <><strong>Speed</strong> of the signing</>],
+          ['quick', <><strong>Quick replies</strong>: tap one to sign it straight away</>],
+          ['avatar', <><strong>The avatar</strong> signs the words</>],
+        ]}
+      />
       <Steps
         items={[
           <>
@@ -130,6 +192,15 @@ export const UserGuide: React.FC<{
     </Part>
 
     <Part icon={GraduationCap} title="Practice">
+      <ScreenPicture
+        name="practice"
+        alt="The Practice page"
+        items={[
+          ['menu', <><strong>Practice</strong> in the menu</>],
+          ['lessons', <><strong>Pick what to practice</strong> here</>],
+          ['start', <><strong>Start</strong> the one you picked</>],
+        ]}
+      />
       <p>
         Brush up on letters with <strong>Flashcards</strong>, test your speed with the <strong>Timed Challenge</strong>,
         spell your own words, or watch <strong>Phrase Videos</strong> of real signers and have the avatar sign them.
@@ -137,6 +208,7 @@ export const UserGuide: React.FC<{
     </Part>
 
     <Part icon={Smartphone} title="Using an iPhone or iPad">
+      <OtherDevicePicture />
       <p>
         iPhones and iPads can't plug the glove in, but they can show it. Sign in to the same account on both devices,
         plug the glove into your computer or Android phone, and on the iPhone choose{' '}
@@ -149,6 +221,7 @@ export const UserGuide: React.FC<{
     </Part>
 
     <Part icon={Hand} title="Two gloves: two-handed signs">
+      <TwoGlovesPicture />
       <p>
         With a second glove on your left hand, the app can read signs that use both hands. Connect the right glove
         first, then <strong>Connect left glove</strong> (in Setup → Connect, or the Gloves panel on Sign to Speech).
@@ -198,6 +271,15 @@ export const UserGuide: React.FC<{
     </Part>
 
     <Part icon={Plug} title="Tuning and your own signs">
+      <ScreenPicture
+        name="tune"
+        alt="The Tune and my signs page in Setup"
+        items={[
+          ['menu', <><strong>Setup</strong> in the menu, then <strong>Tune &amp; my signs</strong></>],
+          ['hand', <><strong>Which glove</strong> to tune</>],
+          ['parts', <><strong>What to do</strong>: Flat hand and fist, Record a sign, Moving signs, My signs or Check fingers</>],
+        ]}
+      />
       <p>
         If letters come out wrong, use <strong>Setup → Tune &amp; my signs</strong>. <strong>Flat hand and fist</strong> teaches the app
         how your hand bends and how it looks at rest, and <strong>Check fingers</strong> fixes sensors that are on the wrong finger. You can also record your own signs (a name sign, for example) so the glove
