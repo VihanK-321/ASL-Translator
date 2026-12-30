@@ -2637,7 +2637,7 @@ export const Hand3DVisualizer: React.FC<Hand3DVisualizerProps> = ({
     const animate = () => {
       animationFrameId = requestAnimationFrame(animate);
       // Save the computer's effort: draw nothing while the avatar is off screen, and draw at half
-      // speed while she is only standing still (no sign playing, and the glove hasn't changed lately)
+      // speed while he is only standing still (no sign playing, and the glove hasn't changed lately)
       if (!onScreen) return;
       const nowS = performance.now() / 1000;
       if (signingNow() || targetPoseRef.current !== lastTarget || shownLetterRef.current !== lastLetter) {
@@ -2773,6 +2773,7 @@ export const Hand3DVisualizer: React.FC<Hand3DVisualizerProps> = ({
           shot.y = shot.aimY = CAMERA_Y;
           camera.updateProjectionMatrix();
           renderer.setSize(w, h);
+          renderer.render(scene, camera); // resizing wipes the picture, and the next frame may be skipped
         }
       }
     });

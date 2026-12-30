@@ -36482,6 +36482,8 @@ export const EXTRA_DICTIONARY: Record<string, string[]> = {
   builder: ['build', 'person'],
   builders: ['build', 'person'],
   camper: ['camping', 'person'],
+  'camper van': ['camping', 'car'],
+  'camper vans': ['camping', 'car'],
   collector: ['collecting', 'person'],
   collectors: ['collecting', 'person'],
   colonist: ['colonysettle', 'person'],
