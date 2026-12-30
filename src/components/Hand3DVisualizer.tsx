@@ -692,7 +692,8 @@ let sharedRenderer: THREE.WebGLRenderer | null = null;
 const getRenderer = () => {
   if (!sharedRenderer) {
     sharedRenderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
-    sharedRenderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    // 1.5 looks the same at this size and draws about half the pixels of 2 on sharp screens
+    sharedRenderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
     sharedRenderer.shadowMap.enabled = true;
     sharedRenderer.shadowMap.type = THREE.PCFSoftShadowMap;
   }
@@ -2578,6 +2579,16 @@ export const Hand3DVisualizer: React.FC<Hand3DVisualizerProps> = ({
 
     // 6. Smooth Lerp Animation Loop
     let animationFrameId: number;
+    let onScreen = true;
+    let lastDrawn = 0;
+    let busyUntil = 0;
+    let lastTarget = targetPoseRef.current;
+    let lastLetter = shownLetterRef.current;
+    const signingNow = () => !!play.sign || !modelReady;
+    const visibility = new IntersectionObserver((entries) => {
+      for (const e of entries) onScreen = e.isIntersecting;
+    });
+    visibility.observe(container);
 
     const lerp = (start: number, end: number, factor: number) => start + (end - start) * factor;
 
@@ -2625,6 +2636,17 @@ export const Hand3DVisualizer: React.FC<Hand3DVisualizerProps> = ({
 
     const animate = () => {
       animationFrameId = requestAnimationFrame(animate);
+      // Save the computer's effort: draw nothing while the avatar is off screen, and draw at half
+      // speed while she is only standing still (no sign playing, and the glove hasn't changed lately)
+      if (!onScreen) return;
+      const nowS = performance.now() / 1000;
+      if (signingNow() || targetPoseRef.current !== lastTarget || shownLetterRef.current !== lastLetter) {
+        lastTarget = targetPoseRef.current;
+        lastLetter = shownLetterRef.current;
+        busyUntil = nowS + 2;
+      }
+      if (nowS > busyUntil && nowS - lastDrawn < 1 / 31) return;
+      lastDrawn = nowS;
       const frameAt = performance.now() / 1000;
       if (lastFrameAt) frameDt = Math.min(0.25, frameAt - lastFrameAt);
       lastFrameAt = frameAt;
@@ -2764,6 +2786,7 @@ export const Hand3DVisualizer: React.FC<Hand3DVisualizerProps> = ({
       unsubscribeSteps();
       cancelAnimationFrame(animationFrameId);
       resizeObserver.disconnect();
+      visibility.disconnect();
 
       if (container.contains(renderer.domElement)) {
         container.removeChild(renderer.domElement);
