@@ -164,7 +164,7 @@ export async function transcribeSpeech(audio: Blob, heard: string): Promise<stri
   }).catch(() => '');
   if (!data) return null;
   const system = `You transcribe short English speech for a sign language app. Write exactly what the speaker
-said, with normal spelling and no punctuation except apostrophes. A rough guess from another speech recogniser is
+said, with normal spelling, numbers and times as digits (like 3:30), and no other punctuation except apostrophes. A rough guess from another speech recogniser is
 given; use it only as a hint. Reply with only the words. If nobody speaks, reply with nothing.`;
   try {
     const call = model(FAST_MODEL, system).generateContent([
@@ -177,6 +177,8 @@ given; use it only as a hint. Reply with only the words. If nobody speaks, reply
     ]);
     aiStatus.lastError = '';
     const text = result.response.text().replace(/["`]/g, '').replace(/\s+/g, ' ').trim();
+    // Far longer than what the browser heard means it wrote a comment or made words up
+    if (text.split(' ').length > heard.split(' ').length * 2 + 4) return null;
     return text || null;
   } catch (err) {
     aiStatus.lastError = err instanceof Error ? err.message : String(err);

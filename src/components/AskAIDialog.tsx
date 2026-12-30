@@ -94,7 +94,7 @@ export const AskAIDialog: React.FC<Props> = ({ open, onClose }) => {
 
         <div className="flex items-center justify-between gap-2 text-[13px] text-[#5b6372]">
           <span>{on
-              ? 'Your questions, signed sentences and spoken sentences are sent to Google (Gemini) for AI help.'
+              ? 'Your questions, signed sentences and spoken sentences, including voice recordings from Dictate, are sent to Google (Gemini) for AI help.'
               : 'AI help is turned off. Nothing is sent to Google.'}</span>
           <button
             onClick={() => setAIEnabled(!on)}

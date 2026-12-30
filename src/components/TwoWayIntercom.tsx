@@ -106,10 +106,17 @@ export const TwoWayIntercom: React.FC<TwoWayIntercomProps> = ({
   const [micNote, setMicNote] = useState<{ text: string; error: boolean } | null>(null);
   const sendRef = useRef<(t?: string) => void>(() => {});
   const stopRecorderRef = useRef<(() => void) | null>(null);
+  // Dictate is starting up, or AI is checking the last words: ignore another press until it's done
+  const dictateBusyRef = useRef(false);
+  const onPageRef = useRef(true);
+  const inputTextRef = useRef('');
+  inputTextRef.current = inputText;
 
   // Stop listening and tidy up when leaving Talk
   useEffect(() => {
+    onPageRef.current = true;
     return () => {
+      onPageRef.current = false;
       setAvatarMood(null);
       // Words heard so far stay in the box; don't send them after the page is gone
       if (recognitionRef.current) recognitionRef.current.onend = null;
@@ -138,6 +145,7 @@ export const TwoWayIntercom: React.FC<TwoWayIntercomProps> = ({
       recognitionRef.current?.stop();
       return;
     }
+    if (dictateBusyRef.current) return;
     const homeScreen = isAppleMobile() && isHomeScreenApp();
     const SpeechRecognition = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
     if (!SpeechRecognition) {
@@ -158,19 +166,30 @@ export const TwoWayIntercom: React.FC<TwoWayIntercomProps> = ({
     // Offline: use the speech pack saved on this device (newer Chrome). Online, keep the cloud service
     // and save the pack in the background so dictation works next time there's no internet.
     const offline = !navigator.onLine;
-    const local = await onDeviceSpeech(SpeechRecognition, offline);
-    if (offline) {
-      if (!local) {
-        setMicNote({
-          text: 'Dictation without internet needs Chrome 139 or newer, opened once online so it can save English speech to this device. Type instead for now.',
-          error: true,
-        });
-        return;
+    let recorder: Recorder | null = null;
+    if (!offline) void onDeviceSpeech(SpeechRecognition, false);
+    dictateBusyRef.current = true;
+    try {
+      // iPhones and iPads have their own speech recognition, which may work offline, so let them try
+      if (offline && !isAppleMobile()) {
+        if (!(await onDeviceSpeech(SpeechRecognition, true))) {
+          setMicNote({
+            text: "Dictation isn't saved on this device yet, so it needs the internet. In Chrome on a computer, press Dictate once while online to save it. Type instead for now.",
+            error: true,
+          });
+          return;
+        }
+        recognition.processLocally = true;
       }
-      recognition.processLocally = true;
+      // Online with AI on: also record, so Gemini can check the words afterwards
+      if (!offline && aiEnabled() && canRecordWhileListening()) recorder = await startRecorder();
+    } finally {
+      dictateBusyRef.current = false;
     }
-    // Online with AI on: also record, so Gemini can check the words afterwards
-    const recorder = !offline && aiEnabled() ? await startRecorder() : null;
+    if (!onPageRef.current) {
+      void recorder?.stop(); // left the page while the microphone was opening
+      return;
+    }
     stopRecorderRef.current = () => void recorder?.stop();
     let finalText = '';
     let failed = false;
@@ -208,7 +227,10 @@ export const TwoWayIntercom: React.FC<TwoWayIntercomProps> = ({
 
     recognition.onstart = () => {
       setIsListening(true);
-      setMicNote({ text: 'Listening… speak now.', error: false });
+      setMicNote({
+        text: recorder ? 'Listening… speak now. The recording goes to Google so AI can check the words.' : 'Listening… speak now.',
+        error: false,
+      });
       // Give up after 8 s with no words, and say why
       watchdog = setTimeout(check, 8000);
     };
@@ -239,22 +261,28 @@ export const TwoWayIntercom: React.FC<TwoWayIntercomProps> = ({
       setIsListening(false);
       if (recognitionRef.current === recognition) recognitionRef.current = null;
       const said = finalText.trim();
+      // However this try ended, let go of the microphone
+      const recording = recorder?.stop();
       stopRecorderRef.current = null;
-      if (said && recorder && navigator.onLine) {
+      if (said && recording && navigator.onLine) {
+        const heard = said.toUpperCase();
+        setInputText(heard);
         setMicNote({ text: 'Checking the words with AI…', error: false });
-        recorder.stop().then(async (audio) => {
-          const better = audio ? await transcribeSpeech(audio, said) : null;
-          const text = better || said;
-          setInputText(text.toUpperCase());
-          setMicNote(null);
-          sendRef.current(text);
-        });
+        dictateBusyRef.current = true;
+        void recording
+          .then((audio) => (audio ? transcribeSpeech(audio, said) : null))
+          .catch(() => null)
+          .then((better) => {
+            dictateBusyRef.current = false;
+            if (!onPageRef.current) return;
+            setMicNote(null);
+            // They changed the words or pressed Sign it while waiting: theirs wins
+            if (inputTextRef.current === heard) sendRef.current(better || said);
+          });
       } else if (said) {
-        void recorder?.stop();
         setMicNote(null);
         sendRef.current(said);
       } else if (!failed) {
-        void recorder?.stop();
         setMicNote((n) => (n && !n.error ? { text: "Didn't catch that. Press Dictate and try again.", error: true } : n));
       }
     };
@@ -263,6 +291,8 @@ export const TwoWayIntercom: React.FC<TwoWayIntercomProps> = ({
     try {
       recognition.start();
     } catch {
+      void recorder?.stop();
+      stopRecorderRef.current = null;
       setMicNote({ text: 'Dictation is busy. Wait a second and press Dictate again.', error: true });
     }
   };
@@ -692,11 +722,18 @@ async function onDeviceSpeech(SR: any, offline: boolean): Promise<boolean> {
   return false;
 }
 
+type Recorder = { stop: () => Promise<Blob | null> };
+
+/** Phones and Safari give the microphone to one listener at a time, so recording would break dictation there. */
+const canRecordWhileListening = () => 'userAgentData' in navigator && !/Android|Mobile/i.test(navigator.userAgent);
+
 /** Record the microphone; stop() gives back the audio (or null). */
-async function startRecorder(): Promise<{ stop: () => Promise<Blob | null> } | null> {
+async function startRecorder(): Promise<Recorder | null> {
   if (typeof MediaRecorder === 'undefined' || !navigator.mediaDevices?.getUserMedia) return null;
+  let stream: MediaStream | null = null;
+  const letGo = () => stream?.getTracks().forEach((t) => t.stop());
   try {
-    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    stream = await navigator.mediaDevices.getUserMedia({ audio: true });
     const type = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4'].find((t) => MediaRecorder.isTypeSupported(t));
     const rec = new MediaRecorder(stream, type ? { mimeType: type } : undefined);
     const chunks: Blob[] = [];
@@ -712,7 +749,7 @@ async function startRecorder(): Promise<{ stop: () => Promise<Blob | null> } | n
         (done ??= new Promise((resolve) => {
           clearTimeout(limit);
           const finish = () => {
-            stream.getTracks().forEach((t) => t.stop());
+            letGo();
             resolve(chunks.length ? new Blob(chunks, { type: rec.mimeType }) : null);
           };
           if (rec.state === 'inactive') finish();
@@ -723,6 +760,7 @@ async function startRecorder(): Promise<{ stop: () => Promise<Blob | null> } | n
         })),
     };
   } catch {
+    letGo();
     return null;
   }
 }
