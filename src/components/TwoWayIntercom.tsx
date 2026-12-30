@@ -22,7 +22,7 @@ import { AVATAR_SIGNS, AvatarSign, planSigning, playAvatarSign, sentenceMood, se
 import { travelTime } from '../utils/signMotion.ts';
 import { isAppleMobile } from '../utils/gloveLink.ts';
 import { HOME_SCREEN_DICTATION, isHomeScreenApp } from '../utils/homeScreen.ts';
-import { aiEnabled, toAslOrder, transcribeSpeech, useAIEnabled } from '../utils/ai.ts';
+import { aiEnabled, toAslOrder, transcribeSpeech, useAIEnabled, warmUpAI } from '../utils/ai.ts';
 
 // One beat of the avatar's script: a whole sign, a fingerspelled letter, or a pause between words
 type Step =
@@ -319,6 +319,7 @@ export const TwoWayIntercom: React.FC<TwoWayIntercomProps> = ({
   };
   const [reordering, setReordering] = useState(false);
   const aiOn = useAIEnabled();
+  useEffect(warmUpAI, [aiOn]);
 
   const handleSendAndPlay = async (textToPlay?: string) => {
     const text = (textToPlay || inputText).trim().toUpperCase();

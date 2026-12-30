@@ -7,7 +7,7 @@
  * terms require; the owner makes sure of that).
  */
 import { getAI, getGenerativeModel, GoogleAIBackend, type GenerativeModel } from 'firebase/ai';
-import { initializeAppCheck, ReCaptchaEnterpriseProvider } from 'firebase/app-check';
+import { getToken, initializeAppCheck, ReCaptchaEnterpriseProvider, type AppCheck } from 'firebase/app-check';
 import { useEffect, useState } from 'react';
 import { app } from '../firebase.ts';
 
@@ -46,6 +46,7 @@ const FAST_MODEL = 'gemini-3.5-flash-lite'; // quick, frequent jobs
 // The larger gemini-3.8-flash left free-plan requests waiting a minute and then refused them (429)
 const CHAT_MODEL = 'gemini-3.5-flash-lite'; // answering questions
 
+let appCheck: AppCheck | null = null;
 let appCheckStarted = false;
 const startAppCheck = () => {
   if (appCheckStarted) return;
@@ -55,9 +56,19 @@ const startAppCheck = () => {
       // Local testing: Firebase prints a debug token in the browser console to register once
       (self as unknown as { FIREBASE_APPCHECK_DEBUG_TOKEN?: boolean }).FIREBASE_APPCHECK_DEBUG_TOKEN = true;
     }
-    initializeAppCheck(app, { provider: new ReCaptchaEnterpriseProvider(RECAPTCHA_SITE_KEY), isTokenAutoRefreshEnabled: true });
+    appCheck = initializeAppCheck(app, { provider: new ReCaptchaEnterpriseProvider(RECAPTCHA_SITE_KEY), isTokenAutoRefreshEnabled: true });
   } catch {}
 };
+
+/**
+ * Google's check that a request comes from this app can take many seconds the first time, longer than we wait
+ * for an answer. Start it when a page that uses AI opens, so it's done by the time it's needed.
+ */
+export function warmUpAI(): void {
+  if (!aiEnabled() || !navigator.onLine) return;
+  startAppCheck();
+  if (appCheck) getToken(appCheck).catch(() => {}); // the request itself will say if it's still failing
+}
 
 const models = new Map<string, GenerativeModel>();
 const model = (name: string, systemInstruction: string) => {
@@ -110,7 +121,7 @@ plain language. If you are not sure, say so. Never ask for personal information.
     .slice(-8)
     .map((m) => `${m.from === 'you' ? 'User' : 'Helper'}: ${m.text}`)
     .join('\n');
-  return run(CHAT_MODEL, system, `${convo}${convo ? '\n' : ''}User: ${question}\nHelper:`, 20000);
+  return run(CHAT_MODEL, system, `${convo}${convo ? '\n' : ''}User: ${question}\nHelper:`, 35000);
 }
 
 /**

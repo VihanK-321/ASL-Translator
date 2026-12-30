@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Send, Sparkles, X } from 'lucide-react';
-import { askAI, setAIEnabled, useAIEnabled } from '../utils/ai.ts';
+import { askAI, setAIEnabled, useAIEnabled, warmUpAI } from '../utils/ai.ts';
 
 interface Props {
   open: boolean;
@@ -38,6 +38,10 @@ export const AskAIDialog: React.FC<Props> = ({ open, onClose }) => {
       before?.focus?.({ preventScroll: true });
     };
   }, [open]);
+
+  useEffect(() => {
+    if (open) warmUpAI();
+  }, [open, on]);
 
   useEffect(() => {
     listRef.current?.scrollTo({ top: listRef.current.scrollHeight });
