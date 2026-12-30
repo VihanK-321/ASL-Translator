@@ -36,6 +36,8 @@ export interface ArmPose {
   flex: number;
   dev: number;
   pron: number;
+  /** How far the elbow is swung out from hanging down, all told (radians) */
+  swing: number;
   /** Bend the wrist couldn't manage, left for the knuckles to finish (radians) */
   curl: number;
 }
@@ -58,8 +60,14 @@ const clamp = (x: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, x
 /** +1 / -1: the x direction toward his midline */
 const inward = (side: ArmSide) => (side === 'Right' ? 1 : -1);
 
-/** Elbow and wrist for a wrist target, with the elbow swung `swivel` radians out from hanging down */
-function reach(b: ArmBuild, side: ArmSide, target: THREE.Vector3, swivel: number) {
+/** Reaching up, the elbow swings out to his side: how far, for a wrist here (radians) */
+function raised(b: ArmBuild, wrist: THREE.Vector3): number {
+  const up = clamp((wrist.clone().sub(b.shoulder).normalize().y - 0.35) / 0.65, 0, 1);
+  return ELBOW_OUT * up * up * (3 - 2 * up);
+}
+
+/** Elbow and wrist for a wrist target, with the elbow swung `swing` radians out from hanging down */
+function reach(b: ArmBuild, side: ArmSide, target: THREE.Vector3, swing: number) {
   const m = inward(side);
   const n = target.clone().sub(b.shoulder);
   const min = Math.sqrt(b.upper ** 2 + b.fore ** 2 - 2 * b.upper * b.fore * Math.cos(ELBOW_MIN));
@@ -70,9 +78,7 @@ function reach(b: ArmBuild, side: ArmSide, target: THREE.Vector3, swivel: number
   // included. (Its one undefined direction is straight behind his back.)
   const u = new THREE.Vector3(-m * 0.45, -1, 0).normalize();
   if (n.z > -0.999) u.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(AHEAD, n));
-  // Reaching up, the elbow swings out to his side
-  const up = clamp((n.y - 0.35) / 0.65, 0, 1);
-  u.applyAxisAngle(n, -m * (swivel + ELBOW_OUT * up * up * (3 - 2 * up)));
+  u.applyAxisAngle(n, -m * swing);
   const cosA = clamp((b.upper ** 2 + d * d - b.fore ** 2) / (2 * b.upper * d), -1, 1);
   const elbow = b.shoulder
     .clone()
@@ -126,7 +132,12 @@ export function clearBody(b: ArmBuild, p: THREE.Vector3, margin: number): number
   return moved;
 }
 
-/** The arm for a palm target at a given elbow swing, kept within the joint limits and out of his body */
+/**
+ * The arm for a palm target at a given elbow swing, kept within the joint limits and out of his body.
+ * A pose he holds adds the swing of a raised arm to `swivel`. A moving arm (`moving`) gives the whole
+ * swing itself: worked out from the hand's height, it would all happen in the instant the hand passes
+ * his shoulder.
+ */
 export function poseArm(
   b: ArmBuild,
   side: ArmSide,
@@ -134,13 +145,17 @@ export function poseArm(
   fingersWanted: THREE.Vector3,
   palmWanted: THREE.Vector3,
   swivel: number,
-  limit = true
+  limit = true,
+  moving = false
 ): ArmPose {
   const m = inward(side);
   const target = palmAt.clone();
   const fingers = fingersWanted.clone().normalize();
   const palmN = palmWanted.clone().addScaledVector(fingers, -palmWanted.dot(fingers)).normalize();
-  let r = reach(b, side, target.clone().addScaledVector(fingers, -b.palm), swivel);
+  const swingAt = (wrist: THREE.Vector3) => swivel + (moving ? 0 : raised(b, wrist));
+  let wrist = target.clone().addScaledVector(fingers, -b.palm);
+  let swing = swingAt(wrist);
+  let r = reach(b, side, wrist, swing);
   let a = { pron: 0, flex: 0, dev: 0 };
   let curl = 0;
   for (let i = 0; i < 4; i++) {
@@ -171,9 +186,11 @@ export function poseArm(
       clearBody(b, tip, 0.06);
       target.z += tip.z - z;
     }
-    r = reach(b, side, target.clone().addScaledVector(fingers, -b.palm), swivel);
+    wrist = target.clone().addScaledVector(fingers, -b.palm);
+    swing = swingAt(wrist);
+    r = reach(b, side, wrist, swing);
   }
-  return { ...r, fingers, palmN, ...a, curl };
+  return { ...r, fingers, palmN, ...a, swing, curl };
 }
 
 /** The joint angles of a finished pose, exactly as its arm ended up */
@@ -186,12 +203,12 @@ export function jointsOf(side: ArmSide, p: ArmPose) {
  * Moving between two poses by their joint angles is how a real arm does it. Turning the hand in space
  * instead can ask the wrist to twist past its limit halfway, where it would snap round the other way.
  */
-export function handFromJoints(b: ArmBuild, side: ArmSide, palmAt: THREE.Vector3, j: { pron: number; flex: number; dev: number }, swivel: number) {
+export function handFromJoints(b: ArmBuild, side: ArmSide, palmAt: THREE.Vector3, j: { pron: number; flex: number; dev: number }, swing: number) {
   const m = inward(side);
   const fingers = palmAt.clone().sub(b.shoulder).normalize();
   const palmN = new THREE.Vector3();
   for (let i = 0; i < 8; i++) {
-    const r = reach(b, side, palmAt.clone().addScaledVector(fingers, -b.palm), swivel);
+    const r = reach(b, side, palmAt.clone().addScaledVector(fingers, -b.palm), swing);
     const f = r.wrist.sub(r.elbow).normalize();
     const p0 = r.hinge.multiplyScalar(-m).applyAxisAngle(f, -m * j.pron);
     const q0 = new THREE.Vector3().crossVectors(f, p0);

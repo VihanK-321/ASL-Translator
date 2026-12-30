@@ -1971,7 +1971,7 @@ export const Hand3DVisualizer: React.FC<Hand3DVisualizerProps> = ({
     interface HandSample {
       pos: THREE.Vector3; // middle of the palm
       q: THREE.Quaternion;
-      swivel: number; // how far the elbow swings out
+      swing: number; // how far the elbow swings out
       curl: number; // extra knuckle bend, when the wrist alone can't point the fingers there
       shape: string;
       joints: { pron: number; flex: number; dev: number }; // forearm turn and wrist bend
@@ -1996,7 +1996,7 @@ export const Hand3DVisualizer: React.FC<Hand3DVisualizerProps> = ({
         return {
           pos: p.wrist.clone().addScaledVector(p.fingers, rig.build.palm),
           q: handQuatFor(side, p.fingers, p.palmN),
-          swivel,
+          swing: p.swing,
           curl: p.curl,
           shape: r.h.shape,
           joints: jointsOf(side, p),
@@ -2058,18 +2058,18 @@ export const Hand3DVisualizer: React.FC<Hand3DVisualizerProps> = ({
       const far = A.pos.distanceTo(B.pos);
       if (far > 0.8 * body.unit) pos.z += 0.16 * far * Math.sin(Math.PI * smooth(u)) ** 2;
       const mix = (a: number, b: number) => a + (b - a) * e;
-      const swivel = mix(A.swivel, B.swivel);
+      const swing = mix(A.swing, B.swing);
       const joints = {
         pron: mix(A.joints.pron, B.joints.pron),
         flex: mix(A.joints.flex, B.joints.flex),
         dev: mix(A.joints.dev, B.joints.dev),
       };
-      const hand = handFromJoints(rig.build, side, pos, joints, swivel);
+      const hand = handFromJoints(rig.build, side, pos, joints, swing);
       return {
         pos,
         q: handQuatFor(side, hand.fingers, hand.palmN),
         joints,
-        swivel,
+        swing,
         curl: A.curl + (B.curl - A.curl) * e,
         shape: u < 0.4 ? A.shape : B.shape, // a little early: fingers take a moment to follow
       };
@@ -2122,7 +2122,7 @@ export const Hand3DVisualizer: React.FC<Hand3DVisualizerProps> = ({
     // Where a placed hand's skin is, in half shoulder widths, after his arm has reached for it
     const skinAt = (side: Side, h: HandSample, shift: THREE.Vector3): Capsule[] => {
       const b = armRig(side)!.build;
-      const p = poseArm(b, side, h.pos.clone().add(shift), fingersOf(side, h.q), palmOf(side, h.q), h.swivel);
+      const p = poseArm(b, side, h.pos.clone().add(shift), fingersOf(side, h.q), palmOf(side, h.q), h.swing, true, true);
       const q = handQuatFor(side, p.fingers, p.palmN);
       const u = body.unit;
       const at = p.wrist.clone().addScaledVector(p.fingers, b.palm).divideScalar(u);
@@ -2547,7 +2547,7 @@ export const Hand3DVisualizer: React.FC<Hand3DVisualizerProps> = ({
         const saved = ARM_BONES.map((n, i) => from[i]?.clone() ?? mBones[side + n]?.quaternion.clone());
         const now = rigNow(side, rig);
         const at = smp.pos.clone().add(bodyShift(smp.pos));
-        applyArm(side, now, poseArm(now.build, side, at, fingersOf(side, smp.q), palmOf(side, smp.q), smp.swivel));
+        applyArm(side, now, poseArm(now.build, side, at, fingersOf(side, smp.q), palmOf(side, smp.q), smp.swing, true, true));
         ARM_BONES.forEach((n, i) => {
           const b = mBones[side + n];
           const s0 = saved[i];
