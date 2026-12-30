@@ -22,7 +22,7 @@ import { AVATAR_SIGNS, AvatarSign, planSigning, playAvatarSign, sentenceMood, se
 import { travelTime } from '../utils/signMotion.ts';
 import { isAppleMobile } from '../utils/gloveLink.ts';
 import { HOME_SCREEN_DICTATION, isHomeScreenApp } from '../utils/homeScreen.ts';
-import { toAslOrder, useAIEnabled } from '../utils/ai.ts';
+import { aiEnabled, toAslOrder, transcribeSpeech, useAIEnabled } from '../utils/ai.ts';
 
 // One beat of the avatar's script: a whole sign, a fingerspelled letter, or a pause between words
 type Step =
@@ -105,6 +105,7 @@ export const TwoWayIntercom: React.FC<TwoWayIntercomProps> = ({
   // What the microphone is doing, shown under the text box
   const [micNote, setMicNote] = useState<{ text: string; error: boolean } | null>(null);
   const sendRef = useRef<(t?: string) => void>(() => {});
+  const stopRecorderRef = useRef<(() => void) | null>(null);
 
   // Stop listening and tidy up when leaving Talk
   useEffect(() => {
@@ -113,6 +114,7 @@ export const TwoWayIntercom: React.FC<TwoWayIntercomProps> = ({
       // Words heard so far stay in the box; don't send them after the page is gone
       if (recognitionRef.current) recognitionRef.current.onend = null;
       recognitionRef.current?.abort?.();
+      stopRecorderRef.current?.();
       if (playbackTimerRef.current) clearTimeout(playbackTimerRef.current);
     };
   }, []);
@@ -131,7 +133,7 @@ export const TwoWayIntercom: React.FC<TwoWayIntercomProps> = ({
 
   // Dictate: listen once, put the words in the box, and sign them when you stop talking.
   // A fresh recogniser each time, so a stuck one can't block the next try.
-  const toggleListening = () => {
+  const toggleListening = async () => {
     if (isListening) {
       recognitionRef.current?.stop();
       return;
@@ -153,6 +155,23 @@ export const TwoWayIntercom: React.FC<TwoWayIntercomProps> = ({
     recognition.continuous = false;
     recognition.interimResults = true;
     recognition.lang = 'en-US';
+    // Offline: use the speech pack saved on this device (newer Chrome). Online, keep the cloud service
+    // and save the pack in the background so dictation works next time there's no internet.
+    const offline = !navigator.onLine;
+    const local = await onDeviceSpeech(SpeechRecognition, offline);
+    if (offline) {
+      if (!local) {
+        setMicNote({
+          text: 'Dictation without internet needs Chrome 139 or newer, opened once online so it can save English speech to this device. Type instead for now.',
+          error: true,
+        });
+        return;
+      }
+      recognition.processLocally = true;
+    }
+    // Online with AI on: also record, so Gemini can check the words afterwards
+    const recorder = !offline && aiEnabled() ? await startRecorder() : null;
+    stopRecorderRef.current = () => void recorder?.stop();
     let finalText = '';
     let failed = false;
     // How far this try got, so a stuck try can say where it stuck
@@ -220,10 +239,22 @@ export const TwoWayIntercom: React.FC<TwoWayIntercomProps> = ({
       setIsListening(false);
       if (recognitionRef.current === recognition) recognitionRef.current = null;
       const said = finalText.trim();
-      if (said) {
+      stopRecorderRef.current = null;
+      if (said && recorder && navigator.onLine) {
+        setMicNote({ text: 'Checking the words with AI…', error: false });
+        recorder.stop().then(async (audio) => {
+          const better = audio ? await transcribeSpeech(audio, said) : null;
+          const text = better || said;
+          setInputText(text.toUpperCase());
+          setMicNote(null);
+          sendRef.current(text);
+        });
+      } else if (said) {
+        void recorder?.stop();
         setMicNote(null);
         sendRef.current(said);
       } else if (!failed) {
+        void recorder?.stop();
         setMicNote((n) => (n && !n.error ? { text: "Didn't catch that. Press Dictate and try again.", error: true } : n));
       }
     };
@@ -645,3 +676,53 @@ export const TwoWayIntercom: React.FC<TwoWayIntercomProps> = ({
     </div>
   );
 };
+
+// ---- Dictation helpers ----
+
+/** Whether English speech can be turned into text on this device; online, saves it for later. */
+async function onDeviceSpeech(SR: any, offline: boolean): Promise<boolean> {
+  if (typeof SR?.available !== 'function') return false;
+  try {
+    const state = await SR.available({ langs: ['en-US'], processLocally: true });
+    if (state === 'available') return true;
+    if (!offline && (state === 'downloadable' || state === 'downloading') && typeof SR.install === 'function') {
+      SR.install({ langs: ['en-US'], processLocally: true }).catch(() => {});
+    }
+  } catch {}
+  return false;
+}
+
+/** Record the microphone; stop() gives back the audio (or null). */
+async function startRecorder(): Promise<{ stop: () => Promise<Blob | null> } | null> {
+  if (typeof MediaRecorder === 'undefined' || !navigator.mediaDevices?.getUserMedia) return null;
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    const type = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4'].find((t) => MediaRecorder.isTypeSupported(t));
+    const rec = new MediaRecorder(stream, type ? { mimeType: type } : undefined);
+    const chunks: Blob[] = [];
+    rec.ondataavailable = (e) => {
+      if (e.data.size) chunks.push(e.data);
+    };
+    rec.start();
+    // Never record longer than a minute
+    const limit = setTimeout(() => rec.state !== 'inactive' && rec.stop(), 60000);
+    let done: Promise<Blob | null> | null = null;
+    return {
+      stop: () =>
+        (done ??= new Promise((resolve) => {
+          clearTimeout(limit);
+          const finish = () => {
+            stream.getTracks().forEach((t) => t.stop());
+            resolve(chunks.length ? new Blob(chunks, { type: rec.mimeType }) : null);
+          };
+          if (rec.state === 'inactive') finish();
+          else {
+            rec.onstop = finish;
+            rec.stop();
+          }
+        })),
+    };
+  } catch {
+    return null;
+  }
+}

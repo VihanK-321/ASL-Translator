@@ -149,3 +149,38 @@ punctuation, no explanation.`;
   const gloss = out.toUpperCase().replace(/[^A-Z0-9' ]/g, ' ').replace(/\s+/g, ' ').trim();
   return gloss || null;
 }
+
+/**
+ * Listen to a short recording of someone speaking and write down exactly what they said.
+ * `heard` is what the browser's own speech recognition got, as a hint. Returns null if AI is off or fails.
+ */
+export async function transcribeSpeech(audio: Blob, heard: string): Promise<string | null> {
+  if (!aiEnabled() || audio.size < 1000 || audio.size > 8_000_000) return null;
+  const data = await new Promise<string>((resolve, reject) => {
+    const r = new FileReader();
+    r.onload = () => resolve(String(r.result).split(',')[1] ?? '');
+    r.onerror = () => reject(r.error);
+    r.readAsDataURL(audio);
+  }).catch(() => '');
+  if (!data) return null;
+  const system = `You transcribe short English speech for a sign language app. Write exactly what the speaker
+said, with normal spelling and no punctuation except apostrophes. A rough guess from another speech recogniser is
+given; use it only as a hint. Reply with only the words. If nobody speaks, reply with nothing.`;
+  try {
+    const call = model(FAST_MODEL, system).generateContent([
+      { inlineData: { mimeType: audio.type.split(';')[0] || 'audio/webm', data } },
+      { text: `Rough guess: ${heard || '(none)'}` },
+    ]);
+    const result = await Promise.race([
+      call,
+      new Promise<never>((_, reject) => setTimeout(() => reject(new Error('timed out')), 8000)),
+    ]);
+    aiStatus.lastError = '';
+    const text = result.response.text().replace(/["`]/g, '').replace(/\s+/g, ' ').trim();
+    return text || null;
+  } catch (err) {
+    aiStatus.lastError = err instanceof Error ? err.message : String(err);
+    console.warn('AI transcription unavailable:', aiStatus.lastError);
+    return null;
+  }
+}
