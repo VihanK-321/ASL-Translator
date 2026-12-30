@@ -18,7 +18,7 @@ import { soundFx } from '../utils/soundEffects.ts';
 import { PHRASE_VIDEOS } from './PhraseVideoLessons.tsx';
 import { toCaption } from './Conversation.tsx';
 import { speakAloud, stopSpeaking } from '../utils/speech.ts';
-import { AVATAR_SIGNS, AvatarSign, planSigning, playAvatarSign, sentenceMood, sentenceStep, setAvatarMood, signDuration, SIGN_EASE_IN, SIGN_EASE_OUT } from '../utils/avatarSigns.ts';
+import { AVATAR_SIGNS, AvatarSign, planSigning, playAvatarSign, prepareAvatarSigns, sentenceMood, sentenceStep, setAvatarMood, signDuration, SIGN_EASE_IN, SIGN_EASE_OUT } from '../utils/avatarSigns.ts';
 import { travelTime } from '../utils/signMotion.ts';
 import { isAppleMobile } from '../utils/gloveLink.ts';
 import { HOME_SCREEN_DICTATION, isHomeScreenApp } from '../utils/homeScreen.ts';
@@ -458,6 +458,7 @@ export const TwoWayIntercom: React.FC<TwoWayIntercomProps> = ({
     setActiveWord(text);
     setIsPlaying(true);
     runFrom(0);
+    prepareAvatarSigns(steps.flatMap((s) => (s.kind === 'sign' ? [s.sign] : [])));
   };
 
   const togglePlaybackPause = () => {

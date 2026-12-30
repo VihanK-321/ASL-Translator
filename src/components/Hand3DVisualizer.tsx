@@ -17,9 +17,11 @@ import {
   LETTER_AIMS,
   onAvatarMood,
   onAvatarSign,
+  onPrepareSigns,
   onSentenceStep,
   playAvatarSign,
   SPELL,
+  type HandKey,
   type SignKey,
 } from '../utils/avatarSigns.ts';
 import { settleArm, handFromJoints, jointsOf, poseArm, type ArmBuild, type ArmPose } from '../utils/armPose.ts';
@@ -1977,30 +1979,72 @@ export const Hand3DVisualizer: React.FC<Hand3DVisualizerProps> = ({
       shape: string;
       joints: { pron: number; flex: number; dev: number }; // forearm turn and wrist bend
     }
+    // The most comfortable arm for one hand of a key. Finding it is slow, so each is found once
+    const findEasiest = (h: HandKey, side: Side, rig: ArmRig) => {
+      const fingers = bodyDir(h.fingers);
+      const pos = bodyPos(h.pos);
+      return { h, fingers, pos, ...settleArm(rig.build, side, pos, fingers, bodyDir(h.palm)) };
+    };
+    const easiestArms = {
+      Right: new WeakMap<HandKey, ReturnType<typeof findEasiest>>(),
+      Left: new WeakMap<HandKey, ReturnType<typeof findEasiest>>(),
+    };
+    const easiest = (h: HandKey, side: Side, rig: ArmRig) => {
+      let a = easiestArms[side].get(h);
+      if (!a) easiestArms[side].set(h, (a = findEasiest(h, side, rig)));
+      return a;
+    };
+    // Works out a sign's arms until the time is up; says whether they are all done
+    const prepare = (sign: AvatarSign, until: number): boolean => {
+      for (const [which, side] of [['r', 'Right'], ['l', 'Left']] as const) {
+        const rig = frames[side].ready ? armRig(side) : null;
+        if (!rig) continue;
+        for (const key of sign.keys) {
+          const h = key[which];
+          if (!h || easiestArms[side].has(h)) continue;
+          if (performance.now() >= until) return false;
+          easiest(h, side, rig);
+        }
+      }
+      return true;
+    };
+    // Signs still to come in this sentence
+    let upcoming: AvatarSign[] = [];
+    const unsubscribePrepare = onPrepareSigns((signs) => {
+      upcoming = [...signs];
+    });
+    const prepareNext = () => {
+      if (!upcoming.length || !body.ready || !frames.Right.ready || !frames.Left.ready) return;
+      const until = performance.now() + 3;
+      if (prepare(upcoming[0], until) && contactPlan(upcoming[0], Math.max(0.5, until - performance.now())).readyAt) upcoming.shift();
+    };
     // Each key's hand, settled once into a pose his arm can really make
     const settled = new WeakMap<AvatarSign, Partial<Record<Side, HandSample[]>>>();
     const settle = (sign: AvatarSign, ks: SignKey[], which: 'r' | 'l', side: Side, rig: ArmRig): HandSample[] => {
       const known = settled.get(sign) ?? {};
       if (known[side]) return known[side]!;
-      const raw = ks.map((key) => {
-        const h = key[which]!;
-        const fingers = bodyDir(h.fingers);
-        const palmN = bodyDir(h.palm);
-        const pos = bodyPos(h.pos);
-        return { h, fingers, pos, ...settleArm(rig.build, side, pos, fingers, palmN) };
+      const raw = ks.map((key) => easiest(key[which]!, side, rig));
+      // Tapping or sliding with the hand held one way, he keeps the same wrist all through
+      const same = (a: Vec3, b: Vec3) => a.every((x, i) => x === b[i]);
+      const held = raw.map((r, i) => !!i && same(raw[i - 1].h.fingers, r.h.fingers) && same(raw[i - 1].h.palm, r.h.palm));
+      raw.forEach((r, i) => {
+        if (held[i]) raw[i] = { ...r, palmN: raw[i - 1].palmN };
       });
       // The elbow stays fairly steady through a sign instead of flapping
       const mean = raw.reduce((t, r) => t + r.swivel, 0) / raw.length;
-      const out = raw.map((r) => {
+      let turned: number | undefined;
+      const out = raw.map((r, i) => {
         const swivel = mean + Math.max(-0.35, Math.min(0.35, r.swivel - mean));
-        const p = poseArm(rig.build, side, r.pos, r.fingers, r.palmN, swivel);
+        const p = poseArm(rig.build, side, r.pos, r.fingers, r.palmN, swivel, true, false, held[i] ? turned : undefined);
+        const joints = jointsOf(side, p);
+        turned = joints.pron;
         return {
           pos: p.wrist.clone().addScaledVector(p.fingers, rig.build.palm),
           q: handQuatFor(side, p.fingers, p.palmN),
           swing: p.swing,
           curl: p.curl,
           shape: r.h.shape,
-          joints: jointsOf(side, p),
+          joints,
         };
       });
       known[side] = out;
@@ -2334,6 +2378,11 @@ export const Hand3DVisualizer: React.FC<Hand3DVisualizerProps> = ({
       if (!frames.Right.ready) measureHand('Right');
       if (!frames.Left.ready) measureHand('Left');
       if (!body.ready || !frames.Right.ready) return null;
+      // A long phrase can take a few frames to work out: wait for it, arms still, rather than skip ahead
+      if (now - play.start < 250 && !prepare(sign, performance.now() + 6)) {
+        play.start = now;
+        return { w: 0, el: 0, entering: true, holding: true, R: null, L: null, face: 'neutral', mood: sign.mood ?? null };
+      }
       const el = (now - play.start) / 1000;
       const last = sign.keys[sign.keys.length - 1]?.t ?? 0;
       const overlap = startOverlap(sign);
@@ -2347,7 +2396,7 @@ export const Hand3DVisualizer: React.FC<Hand3DVisualizerProps> = ({
         return null;
       }
       const t = Math.min(last, Math.max(0, (el - play.lead + overlap) * play.speed));
-      if (frames.Left.ready) contactPlan(sign, 6);
+      if (frames.Left.ready) contactPlan(sign, 4);
       const w = el < play.lead ? gentle(el / play.lead) : el > playEnd ? 1 - gentle((el - playEnd) / SIGN_EASE_OUT) : 1;
       return {
         w,
@@ -2650,6 +2699,8 @@ export const Hand3DVisualizer: React.FC<Hand3DVisualizerProps> = ({
       const frameAt = performance.now() / 1000;
       if (lastFrameAt) frameDt = Math.min(0.25, frameAt - lastFrameAt);
       lastFrameAt = frameAt;
+      // If the device stalls for a moment, he carries on from where he was instead of jumping ahead
+      if (play.sign && frameDt > 0.12) play.start = Math.min(frameAt * 1000, play.start + (frameDt - 0.034) * 1000);
 
       // A whole sign in progress takes over the arms and sets the hand shape
       const signFrame = sampleSign(performance.now());
@@ -2755,6 +2806,7 @@ export const Hand3DVisualizer: React.FC<Hand3DVisualizerProps> = ({
           );
         }
         trailArms(tNow);
+        prepareNext();
       }
       moveCamera(performance.now() / 1000);
       renderer.render(scene, camera);
@@ -2783,6 +2835,7 @@ export const Hand3DVisualizer: React.FC<Hand3DVisualizerProps> = ({
     return () => {
       disposed = true;
       unsubscribeSigns();
+      unsubscribePrepare();
       unsubscribeMood();
       unsubscribeSteps();
       cancelAnimationFrame(animationFrameId);

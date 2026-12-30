@@ -146,7 +146,8 @@ export function poseArm(
   palmWanted: THREE.Vector3,
   swivel: number,
   limit = true,
-  moving = false
+  moving = false,
+  before?: number // how far the forearm was turned in the pose before this one
 ): ArmPose {
   const m = inward(side);
   const target = palmAt.clone();
@@ -162,6 +163,8 @@ export function poseArm(
     const f = r.wrist.clone().sub(r.elbow).normalize();
     a = jointAngles(side, f, r.hinge, fingersWanted.clone().normalize(), palmWanted.clone().addScaledVector(fingersWanted, -palmWanted.dot(fingersWanted) / fingersWanted.lengthSq()).normalize());
     if (!limit) break;
+    // Past its limit both ways round, the forearm stays on the side it was already turned to
+    if (before !== undefined && Math.abs(a.pron) > 110 * D && Math.abs(before) > 30 * D && a.pron * before < 0) a.pron += 2 * Math.PI * Math.sign(before);
     curl = clamp(a.flex - LIMITS.flex.soft * D * 1.4, 0, CURL_MAX * D);
     a.flex -= curl;
     a.pron = clamp(a.pron, -LIMITS.pron.max * D, LIMITS.pron.max * D);
@@ -234,8 +237,21 @@ export function settleArm(b: ArmBuild, side: ArmSide, palmAt: THREE.Vector3, fin
   const free = Math.abs(base.dot(fingers)) > 0.93;
   if (free) base.set(0, Math.abs(fingers.y) > 0.8 ? 0 : -1, Math.abs(fingers.y) > 0.8 ? -1 : 0);
   base.addScaledVector(fingers, -base.dot(fingers)).normalize();
+  // The elbow is in the same place however the palm turns, so each swing is worked out once
+  const wrist = palmAt.clone().addScaledVector(fingers, -b.palm);
+  const lift = raised(b, wrist);
+  const arms = new Map<number, ReturnType<typeof reach> & { f: THREE.Vector3 }>();
+  const armAt = (s: number) => {
+    let r = arms.get(s);
+    if (!r) {
+      const at = reach(b, side, wrist, s + lift);
+      arms.set(s, (r = { ...at, f: at.wrist.clone().sub(at.elbow).normalize() }));
+    }
+    return r;
+  };
   const cost = (s: number, palmN: THREE.Vector3) => {
-    const p = poseArm(b, side, palmAt, fingers, palmN, s, false);
+    const { elbow, hinge, f } = armAt(s);
+    const p = { elbow, ...jointAngles(side, f, hinge, fingers, palmN) };
     // The knuckles can finish a bend toward the palm
     if (p.flex > 0) p.flex = Math.max(Math.min(p.flex, LIMITS.flex.soft * D * 1.2), p.flex - CURL_MAX * D);
     let c =

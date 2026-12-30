@@ -14,7 +14,7 @@
  */
 
 import { EXTRA_SIGNS, EXTRA_FACES, EXTRA_DICTIONARY } from './avatarSignsExtra.ts';
-import { startOverlap, travelTime, trimHolds } from './signMotion.ts';
+import { humanPace, startOverlap, travelTime, trimHolds } from './signMotion.ts';
 
 export type V3 = [number, number, number];
 
@@ -2888,8 +2888,8 @@ Object.assign(AVATAR_SIGNS, EXTRA_SIGNS);
 Object.assign(SIGN_FACES, EXTRA_FACES);
 for (const [id, s] of Object.entries(AVATAR_SIGNS)) {
   if (s.keys.length) s.keys[0] = { ...s.keys[0], face: SIGN_FACES[s.id] ?? 'neutral' };
-  // Keep moving through the sign (J and Z are drawn at their own pace)
-  if (!id.startsWith('letter-')) AVATAR_SIGNS[id] = trimHolds(s);
+  // Keep moving through the sign, no faster than a person can (J and Z are drawn at their own pace)
+  if (!id.startsWith('letter-')) AVATAR_SIGNS[id] = humanPace(trimHolds(s));
 }
 
 AVATAR_SIGNS.seeyoulater = composeSigns(
@@ -3720,8 +3720,8 @@ export function playPhrase(text: string, speed = 1, reveal = false): boolean {
 }
 
 /** Time the avatar needs for a sign, in seconds, including easing in and out. */
-export const SIGN_EASE_IN = 0.6;
-export const SIGN_EASE_OUT = 0.65;
+export const SIGN_EASE_IN = 0.75;
+export const SIGN_EASE_OUT = 0.8;
 export function signDuration(sign: AvatarSign, speed = 1): number {
   const last = sign.keys[sign.keys.length - 1]?.t ?? 0;
   return SIGN_EASE_IN + Math.max(0, last / speed - startOverlap(sign)) + SIGN_EASE_OUT;
@@ -3740,6 +3740,18 @@ const listeners = new Set<Listener>();
 /** Ask the avatar to sign this. `speed` 1 is normal; 0.5 is half speed. */
 export function playAvatarSign(sign: AvatarSign, speed = 1, flow: SignFlow = {}): void {
   listeners.forEach((f) => f(sign, speed, flow));
+}
+
+// Signs that are about to be played: the avatar works out their arm poses in spare moments, so
+// nothing has to wait for them mid-sentence
+type PrepareListener = (signs: AvatarSign[]) => void;
+const prepareListeners = new Set<PrepareListener>();
+export function prepareAvatarSigns(signs: AvatarSign[]): void {
+  prepareListeners.forEach((f) => f(signs));
+}
+export function onPrepareSigns(f: PrepareListener): () => void {
+  prepareListeners.add(f);
+  return () => prepareListeners.delete(f);
 }
 
 // A sentence's mood (a question) shows on her face across all its signs and spelled words
